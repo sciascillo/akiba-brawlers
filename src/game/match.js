@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY } from "../data.js?v=1.0.7";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.0.7";
-import { sfx, voice } from "../audio.js?v=1.0.7";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.0.8";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.0.8";
+import { sfx, voice } from "../audio.js?v=1.0.8";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -23,7 +23,8 @@ export function makeFighter(charIdx, side) {
 
 export class Match {
   constructor({ mode, difficulty, chosen, hooks }) {
-    this.mode = mode; this.difficulty = difficulty; this.chosen = chosen;
+    this.mode = mode; this.difficulty = difficulty;
+    this.chosen = chosen.map(resolveCharIdx); // CPU/random mai personaggi bloccati
     this.hooks = hooks || {};
     this.time = 0; this.phase = "intro"; this.phaseT = 0;
     this.round = 1; this.wins = [0, 0]; this.timer = 60; this.winner = -1;

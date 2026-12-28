@@ -1,32 +1,60 @@
 export const W = 1280, H = 720, GROUND = 628;
 
 export const CHARS = [
-  { id:"sciascillo", name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
+  { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
     accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
     portrait:"assets/portraits/sciascillo-v8.png", eyes:"assets/eyes/sciascillo-v8.jpg", theme:"assets/tema-sciascillo-v2.mp3",
     anim:{idle:[0,1,2,3],walk:[8,0,9,1],crouch:[12,13],jump:[14],punch:[17,15,16],cpunch:[18],kick:[19,20,21],sweep:[19],special:[23,24],block:[26],hurt:[27],ko:[28],win:[5],taunt:[5]} },
-  { id:"bass", name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
+  { id:"bass", unlocked:true, name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
     accent:0xff2233, accentCss:"#ff2233", scale:1.82, speed:1.13, power:.96, jump:1.09, maxHp:96,
     portrait:"assets/portraits/bass-v5.png", eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass.mp3",
     anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
-  { id:"zechs", name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
+  { id:"zechs", unlocked:true, name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
     special:"La cometa rossa", super:"Impatto della cometa", quote:"Brucia. Come i tuoi piani.",
     accent:0xff6a2e, accentCss:"#ff6a2e", scale:1.78, speed:1.0, power:1.09, jump:1.0, maxHp:106,
     portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs.mp3",
     anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,13,11],crouch:[14,15],jump:[19,20,21],punch:[22,23,24],cpunch:[25],kick:[27,28,29],sweep:[26],special:[30,31,32],block:[33],hurt:[34,35],ko:[37],win:[30],taunt:[30]} },
-  { id:"momo", name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
+  { id:"momo", unlocked:false, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:1.82, speed:1.02, power:1.05, jump:1.0, maxHp:104,
     portrait:"assets/portraits/momo-v7.png", eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3",
     anim:{idle:[0,1,2,3,4,5,6],walk:[7,0,8,1],crouch:[9,10],jump:[11,12],punch:[14,15],cpunch:[16],kick:[17,18,19],sweep:[13],special:[20],block:[21,22],hurt:[23,24],ko:[25],win:[20],taunt:[20]} },
-  { id:"enigmimmo", name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
+  { id:"enigmimmo", unlocked:false, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
     accent:0xb44dff, accentCss:"#b44dff", scale:1.82, speed:1.05, power:1.0, jump:1.05, maxHp:100,
     portrait:"assets/portraits/enigmimmo-v7.png", eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo.mp3",
     anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
 ];
+
+// Personaggi sbloccati uno alla volta: per ora sciascillo, Bass e Zechs.
+// Momo ed Enigmimmo sono bloccati; per aprirne uno basta il flag `unlocked`.
+export const isCharUnlocked = i => !!CHARS[i]?.unlocked;
+export const unlockedCharIndexes = () =>
+  CHARS.map((c, i) => i).filter(i => CHARS[i].unlocked);
+/** Indice personaggio sicuro: bloccato/invalido -> primo sbloccato. */
+export function resolveCharIdx(idx) {
+  if (isCharUnlocked(idx)) return idx;
+  const open = unlockedCharIndexes();
+  return open.length ? open[0] : 0;
+}
+/** Personaggio casuale solo tra quelli sbloccati (CPU/random). */
+export function randomUnlockedCharIdx(rng = Math.random) {
+  const open = unlockedCharIndexes();
+  if (!open.length) return 0;
+  return open[Math.min(open.length - 1, Math.floor(rng() * open.length))];
+}
+/** Ordine Arcade: avversari sbloccati (mai bloccati), finale mirror. */
+export function arcadeOrderFor(idx, rng = Math.random) {
+  const me = resolveCharIdx(idx);
+  const others = unlockedCharIndexes().filter(j => j !== me);
+  for (let i = others.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [others[i], others[j]] = [others[j], others[i]];
+  }
+  return [...others, me];
+}
 
 export const STAGES = [
   { id:"akihabara", unlocked:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, insegne e cavalcavia.", file:"assets/stages/akihabara.jpg", rain:0, tint:0xffffff },

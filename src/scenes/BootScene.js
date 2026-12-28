@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.7";
-import { installKeyboard } from "../input.js?v=1.0.7";
+import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.8";
+import { installKeyboard } from "../input.js?v=1.0.8";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }

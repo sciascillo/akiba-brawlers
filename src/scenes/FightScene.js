@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx } from "../data.js?v=1.0.7";
-import { Match } from "../game/match.js?v=1.0.7";
-import { aiInput } from "../game/ai.js?v=1.0.7";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.7";
-import { audioInit, playTrack, sfx, pauseBgm, resumeBgm, toggleMute } from "../audio.js?v=1.0.7";
-import { smoothstep, pingpongIndex, breath, trainMotion, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.7";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.8";
+import { Match } from "../game/match.js?v=1.0.8";
+import { aiInput } from "../game/ai.js?v=1.0.8";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.8";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.8";
+import { smoothstep, pingpongIndex, breath, trainMotion, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.8";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -20,7 +20,8 @@ export class FightScene extends Phaser.Scene {
   create() {
     this.mode = this.registry.get("mode");
     this.difficulty = this.registry.get("difficulty");
-    this.chosen = this.registry.get("chosen");
+    this.chosen = this.registry.get("chosen").map(resolveCharIdx); // mai bloccati in partita
+    this.registry.set("chosen", this.chosen);
     // Mai uno stage bloccato in partita, qualunque modalità (VS, 2P,
     // allenamento, CPU vs CPU, Arcade): fallback al primo sbloccato.
     this.stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
@@ -870,7 +871,7 @@ export class FightScene extends Phaser.Scene {
     pollPads();
     if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
     if (wasPressed("KeyF") && this.match.phase === "matchEnd") this.scale.toggleFullscreen();
-    if (wasPressed("KeyQ")) { clearPressed(); resumeBgm(); this.scene.start("Title"); return; }
+    if (wasPressed("KeyQ")) { clearPressed(); stopVoices(); resumeBgm(); this.scene.start("Title"); return; }
     if (this.mode === "training" && wasPressed("KeyB")) this.showHitbox = !this.showHitbox;
     if (wasPressed("KeyP") && this.match.phase !== "matchEnd") this.setPaused(!this.paused);
     if (this.paused) {
