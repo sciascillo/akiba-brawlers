@@ -1,0 +1,112 @@
+// Boot + Preload con barra di caricamento vera, stile console.
+import { W, H, CHARS, STAGES } from "../data.js";
+import { installKeyboard } from "../input.js";
+
+export class BootScene extends Phaser.Scene {
+  constructor() { super("Boot"); }
+  preload() {
+    installKeyboard();
+    this.cameras.main.setBackgroundColor(0x0d0d14);
+    const title = this.add.text(W/2, H/2 - 90, "AKIBA BRAWLERS ALPHA", {
+      fontFamily: "Arial Black, sans-serif", fontSize: "44px", fontStyle: "italic", color: "#ffffff",
+      stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
+    this.add.text(W/2, H/2 - 38, "CARICAMENTO…", {
+      fontFamily: "Arial, sans-serif", fontSize: "20px", color: "#ffb020" }).setOrigin(.5);
+    const barBg = this.add.graphics().fillStyle(0x14141c, 1).fillRoundedRect(W/2 - 280, H/2, 560, 22, 11)
+      .lineStyle(2, 0x5a1a24, 1).strokeRoundedRect(W/2 - 280, H/2, 560, 22, 11);
+    const bar = this.add.graphics();
+    const pct = this.add.text(W/2, H/2 + 52, "0%", {
+      fontFamily: "Arial, sans-serif", fontSize: "20px", color: "#ffffff" }).setOrigin(.5);
+    this.load.on("progress", v => {
+      bar.clear().fillStyle(0xff2233, 1).fillRoundedRect(W/2 - 276, H/2 + 4, 552 * v, 14, 7);
+      pct.setText(Math.round(v * 100) + "%");
+    });
+    this.load.on("loaderror", file => {
+      // Il logo Alpha vero viene reinserito in pubblicazione: se manca in
+      // locale si usa il titolo testuale, senza bloccare il caricamento.
+      if (file.key !== "logo-alpha") console.warn("Asset non caricato:", file.key, file.src);
+    });
+
+    const L = this.load;
+    L.image("logo-alpha", "assets/logo-alpha.png");
+    L.image("sprites", "assets/sprites.webp");
+    L.image("sprites-mirror", "assets/sprites-mirror.webp");
+    L.json("atlas", "assets/atlas.json");
+    L.json("atlas-mirror", "assets/atlas-mirror.json");
+    L.image("bg", "assets/bg-akihabara.jpg");
+    L.image("intro", "assets/intro-aislop-v2.png");
+    L.image("maids", "assets/maids-v2.png");
+    for (const st of STAGES) L.image("stage-" + st.id, st.file);
+    L.image("akiba0", "assets/stages/akihabara-0.jpg");
+    L.image("akiba1", "assets/stages/akihabara-1.jpg");
+    L.image("akiba2", "assets/stages/akihabara-2.jpg");
+    L.image("torre", "assets/stages/den-den-town-torre.png");
+    L.image("npc", "assets/stages/kabukicho-npc.png");
+    L.image("kiryu", "assets/stages/kabukicho-kiryu.png");
+    L.image("majima", "assets/stages/kabukicho-majima.png");
+    L.image("odaiba-sheet", "assets/stages/odaiba-sheet.jpg");
+    L.image("odaiba-crowd", "assets/stages/odaiba-folla.png");
+    for (const n of ["round1","round2","round3","fight","ko","tempo","vs"]) L.image("ann-" + n, `assets/annunci/${n}.png`);
+    for (const c of CHARS) {
+      L.image("portrait-" + c.id, c.portrait);
+      L.image("eyes-" + c.id, c.eyes);
+    }
+    for (const id of ["zaku","emil","renault-ft","lettera","cart-0","cart-1","cart-2","cart-3","cart-4","cart-5"])
+      L.image("spec-" + id, `assets/specials/${id}.png`);
+    title.setDepth(2); barBg.setDepth(1);
+  }
+  create() {
+    // Frame sprite dagli atlas del principale (ancora ai piedi via ax).
+    for (const [texKey, atlasKey, prefix] of [["sprites","atlas","f-"],["sprites-mirror","atlas-mirror","fm-"]]) {
+      const tex = this.textures.get(texKey);
+      const atlas = this.cache.json.get(atlasKey);
+      for (const name in atlas) {
+        const [x, y, w, h] = atlas[name];
+        if (!tex.has(prefix + name)) tex.add(prefix + name, 0, x, y, w, h);
+      }
+    }
+    // Crop stage/NPC riusabili.
+    const crops = [
+      ["maids", "maid-", [[7,0,139,232],[167,0,128,232],[331,0,111,232],[489,0,111,232],[645,0,120,232],[774,0,150,232],[932,0,145,232],[0,232,154,232],[154,232,154,232],[308,232,154,232],[462,232,154,232],[616,232,137,232],[799,232,102,232],[951,232,106,232],[7,464,139,232],[154,464,154,232],[308,464,146,232],[463,464,153,232],[616,464,154,232],[775,464,140,232],[933,464,143,232],[21,696,111,232],[163,696,133,232],[330,696,113,232],[490,696,104,232],[621,696,148,232],[770,696,149,232],[929,696,149,232]]],
+    ];
+    for (const [texKey, prefix, rects] of crops) {
+      const tex = this.textures.get(texKey);
+      rects.forEach((r, i) => { if (!tex.has(prefix + i)) tex.add(prefix + i, 0, r[0], r[1], r[2], r[3]); });
+    }
+    const npcTex = this.textures.get("npc");
+    for (let i = 0; i < 6; i++) for (let pose = 0; pose < 3; pose++)
+      if (!npcTex.has(`npc-${i}-${pose}`)) npcTex.add(`npc-${i}-${pose}`, 0, i * 160, pose * 280, 160, 280);
+    for (const [key, n] of [["kiryu", 17], ["majima", 24]]) {
+      const tex = this.textures.get(key);
+      for (let i = 0; i < n; i++) if (!tex.has(key + "-" + i)) tex.add(key + "-" + i, 0, i * 84, 0, 84, 100);
+    }
+    // Texture generate: punto radiale per particelle/glow, ombra ellittica.
+    if (!this.textures.exists("dot")) {
+      const cv = this.textures.createCanvas("dot", 128, 128);
+      const cx = cv.getContext();
+      const g = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(255,255,255,1)");
+      g.addColorStop(.4, "rgba(255,255,255,.55)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      cx.fillStyle = g; cx.fillRect(0, 0, 128, 128);
+      cv.refresh();
+    }
+    if (!this.textures.exists("shadow")) {
+      const cv = this.textures.createCanvas("shadow", 192, 32);
+      const cx = cv.getContext();
+      const g = cx.createRadialGradient(96, 16, 4, 96, 16, 94);
+      g.addColorStop(0, "rgba(0,0,0,.85)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      cx.fillStyle = g;
+      cx.save(); cx.translate(96, 16); cx.scale(1, 32 / 192); cx.translate(-96, -16);
+      cx.beginPath(); cx.arc(96, 16, 94, 0, Math.PI * 2); cx.fill(); cx.restore();
+      cv.refresh();
+    }
+    this.registry.set("mode", "cpu");
+    this.registry.set("difficulty", "normale");
+    this.registry.set("chosen", [0, 2]);
+    this.registry.set("stageIdx", 0);
+    this.registry.set("arcade", null);
+    this.scene.start("Intro");
+  }
+}

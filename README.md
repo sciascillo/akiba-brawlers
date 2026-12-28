@@ -1,61 +1,43 @@
 # 🥊 Akiba Brawlers Alpha
 
-![Akiba Brawlers Alpha](assets/logo-alpha.png)
-
-Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore nuovo.
+Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
-resta il gioco stabile in Canvas 2D; qui si sperimenta con **PixiJS su WebGL**
-e sistemi di combattimento più complessi.
+resta il gioco stabile; qui si sperimenta con sistemi di combattimento più complessi.
 
-## Cosa c'è di nuovo rispetto all'originale
+## Motore: Phaser 3 — gratuito, browser, nessuna dipendenza a pagamento
 
-- **Renderer PixiJS/WebGL** invece di Canvas 2D: glow con blur GPU sulle
-  speciali e sulle super, afterimage, RGB split all'impatto, onde d'urto,
-  particelle additive, pioggia sugli stage, flash e shake su layer GPU.
-- **Codice modulare**: `src/data.js` (personaggi, stage, frame data),
-  `src/combat.js` (regole pure, testate), `src/main.js` (motore e rendering).
-  Niente più singolo file monolitico.
-- **Combo universali** con input buffer e cancel solo a segno:
-  F→F→G, F→F→F, F→G, G→F, S+F→S+F→S+G, S+F→F→G, cancel in speciale/super,
-  salto+G→F→G, dash+G. Damage scaling 100/85/70%, massimo 3 colpi.
-- **Camminata indietro animata**: la posa di parata compare solo quando un
-  colpo sta arrivando.
-- **Sistemi nuovi**: dash e backdash con scia, presa (J/K, spezzabile),
-  parata perfetta con tocco indietro (slow-motion e contrattacco),
-  super da 50 energia (U / '), wall bounce in angolo, juggle.
-- **Modalità Allenamento**: vita ed energia infinite, hitbox visibili (B),
-  frame data dell'ultima mossa a schermo.
-- Arcade, VS CPU con 3 difficoltà, 2 giocatori, CPU vs CPU, touch e controller.
-- **Tutto l'originale importato**: intro AiSlop (immagine e video), annunci
-  grafici ROUND/FIGHT/K.O./VS/TEMPO, primi piani degli occhi con cut-in sulle
-  speciali, ritratti più recenti, voci menu, maid, NPC di Kabukicho con Kiryu
-  e Majima, folla di Odaiba, grafiche e audio completi.
-- **Rianimazione PixiJS**: personaggi con respiro, lean in camminata, bob,
-  polvere ai piedi, stretch in salto e squash in atterraggio; maid che
-  camminano, respirano e festeggiano ai colpi pesanti e al K.O.; stage vivi
-  con treno e schermi TV ad Akihabara, Gundam animato a Odaiba, torre LED
-  cangiante a Den Den Town, sakura al Sensoji, lanterne a Mitaka, neon
-  tremolanti e sfondo titolo rotante tra gli stage.
-- Logo dedicato **Akiba Brawlers Alpha**.
+- **Phaser 3.60** è open source con **licenza MIT**: gratuito per uso commerciale
+  e non, gira interamente nel browser, nessuna build a pagamento, nessun plugin
+  commerciale. È vendorizzato in `lib/phaser.min.js` con la sua licenza in
+  `lib/PHASER-LICENSE.md`: il gioco non dipende da CDN.
+- Struttura da gioco da console: scene Boot/Preload con barra di caricamento,
+  Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
+  Scale Manager FIT + schermo intero, tween, particelle, input
+  tastiera/gamepad/touch unificati.
+- Codice modulare: `src/data.js` (personaggi, stage, frame data),
+  `src/combat.js` (regole pure testate), `src/game/match.js` (logica partita),
+  `src/game/ai.js` (IA), `src/scenes/` (Boot, menu, Fight), `src/input.js`,
+  `src/audio.js`. Niente monolite.
+- Base di gameplay, sprite, stage e NPC dall'ultima versione del principale:
+  sciascillo blu con mirror nera, occhi solo del vincitore (più cut-in breve
+  su speciale/super).
 
-## v0.3.2 — Fix giocabilità (diagnostica 28/12/2026)
+## Sistemi Alpha
 
-- Cut-in degli occhi solo su speciale e super, non a ogni attacco.
-- Sprite dell'ultima versione dell'originale (WebP + atlas aggiornati):
-  sciascillo blu, mirror nera.
-- IA con probabilità al secondo e decisione chain unica: la difficoltà
-  conta davvero e non dipende dagli Hz del monitor.
-- Stordimento con decadimento, super ribilanciate (sciascillo 60→32 danni
-  potenziali, energia dei proiettili ridotta), Renault FT a 1 colpo
-  (2 in super), lettera super potenziata.
-- Avanti+calcio = calcio normale, dashkick solo da dash; buffer generale
-  per attacchi, salto, dash e presa; niente più pattinamento.
-- Inquadratura stage e NPC come nell'originale, frame KO visibili per
-  tutti, camminata ping-pong, speciali solide senza blend additivo.
-- Caricamento parallelo con barra, niente preload inutili, sheet Odaiba
-  caricata solo se serve; via i BlurFilter, cache delle texture, pool
-  effetti, risoluzione con DPR limitato, touch completo di presa/dash/
-  provocazione, menu navigabili da tastiera e controller.
+- **Combo universali** con buffer generale e cancel solo a segno:
+  F→F→G, F→F→F, F→G, G→F, S+F→S+F→S+G, cancel in speciale/super,
+  salto+G→F→G, dash+G. Scaling 100/85/70/55%, massimo 3 colpi melee.
+- **Dash/backdash** Shift+direzione (avanti+calcio resta calcio normale,
+  dashkick solo da dash), **presa** J/K spezzabile col tempismo,
+  **parata perfetta** con tocco indietro (solo melee, slow-motion).
+- **Super** da 50 energia (U / ') ribilanciate: sciascillo ~32 danni totali,
+  Bass ~25, Zechs ~26, Momo carro 1 colpo in speciale e 2 in super,
+  Enigmimmo danno + confusione.
+- **Stordimento con decadimento**, IA con probabilità al secondo e decisione
+  chain unica, 3 difficoltà (◀ ▶ nel menu).
+- **Allenamento**: vita/energia infinite, hitbox (B) e frame data a schermo.
+- Arcade, VS CPU, 2 giocatori, CPU vs CPU, touch completo, controller
+  PlayStation con menu navigabili da pad.
 
 ## Come si gioca
 
@@ -71,22 +53,11 @@ e sistemi di combattimento più complessi.
 | Provocazione | T | L |
 
 **P** pausa • **M** audio • **Q** menu • **B** hitbox in allenamento.
-Controller PlayStation: □ pugno, △ calcio, R1 speciale, R2 super,
-L1 provocazione, L2 dash, L3 presa, ○ salto/conferma.
-
-## Tecnica
-
-- **PixiJS 8** vendorizzato in `lib/` (import map, nessuna dipendenza da CDN), renderer WebGL, scene graph a layer
-  (stage con parallasse, lottatori, proiettili, effetti, HUD DOM).
-- Sprite sheet e atlas JSON riutilizzati dall'originale: ogni frame è una
-  `Texture` ritagliata con `Rectangle`, ancorata ai piedi del personaggio.
-- Logica di combattimento deterministica a frame data (`src/data.js`),
-  regole pure in `src/combat.js` verificate da `tests/combat.test.mjs`.
-- Audio: effetti sintetizzati Web Audio, musiche e voce dell'annunciatore
-  fornite da Francesco.
+Controller PlayStation: ○ conferma/salto, ✕ annulla, □ pugno, △ calcio,
+R1 speciale, R2 super, L1 provocazione, L2 dash, L3 presa, Start pausa.
 
 ```sh
-npm test          # test delle regole di combattimento
+npm test          # regole combat + simulazione headless della logica
 npm run serve     # server locale su http://localhost:8000
 ```
 

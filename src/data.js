@@ -69,3 +69,12 @@ export const DIFFICULTY = {
   normale:  { label:"Normale",  react:.45, chain:.50, aggression:.88, dmgTaken:1.0 },
   difficile:{ label:"Difficile",react:.62, chain:.80, aggression:1.15, dmgTaken:.92 },
 };
+
+/** Danno totale potenziale speciale/super per personaggio (bilanciamento). */
+export const PROJ_DAMAGE = {
+  sciascillo: { special: 6 * 3, super: 8 * 4 },
+  bass:       { special: 15,    super: 25 },
+  zechs:      { special: 16,    super: 26 },
+  momo:       { special: 2 + 10, super: 2 + 12 + 12 },
+  enigmimmo:  { special: 1,     super: 8 },
+};

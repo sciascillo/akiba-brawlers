@@ -4,66 +4,39 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Akiba Brawlers Alpha</title>
-<link rel="icon" href="assets/favicon-alpha.png">
-<meta name="description" content="Akiba Brawlers Alpha: picchiaduro 2D sperimentale con PixiJS/WebGL, combo ed effetti avanzati.">
-<link rel="stylesheet" href="src/styles.css?v=0.3.2">
-<script type="importmap">
-{ "imports": { "pixi.js": "./lib/pixi.min.mjs" } }
-</script>
+<link rel="icon" href="assets/favicon.png">
+<meta name="description" content="Akiba Brawlers Alpha: picchiaduro 2D sperimentale con Phaser 3, combo, dash, presa, parata perfetta e super.">
+<meta property="og:title" content="Akiba Brawlers Alpha">
+<meta property="og:description" content="Picchiaduro 2D giocabile nel browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sciascillo.github.io/akiba-brawlers-alpha/">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#08080d;color:#fff;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 10px 26px;background-image:radial-gradient(900px 500px at 50% -10%,#4a0d16 0%,#08080d 62%)}
+  header{text-align:center;margin-bottom:10px}
+  #logoHead{width:min(540px,92vw);display:block;margin:0 auto;filter:drop-shadow(0 6px 18px rgba(225,6,27,.35))}
+  .logoFallback{font-family:"Arial Black",sans-serif;font-style:italic;font-size:clamp(28px,6vw,52px);text-shadow:0 4px 0 #8f0a18,0 8px 24px #000}
+  .sub{color:#ffb020;letter-spacing:5px;font-size:clamp(10px,1.8vw,14px);font-weight:800;margin-top:2px}
+  #wrap{position:relative;width:min(1180px,98vw);aspect-ratio:16/9;border:3px solid #4a121c;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #000,0 18px 60px rgba(225,6,27,.3);background:#0d0d14}
+  #wrap:fullscreen{width:100%;height:100%;border:0;border-radius:0}
+  #game,#game canvas{width:100%;height:100%;display:block}
+  #bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  #bar button{background:#14141c;color:#f2f4f8;border:2px solid #5a1a24;border-radius:999px;padding:8px 16px;font-weight:800;letter-spacing:1px;cursor:pointer;font-size:13px}
+  #bar button:hover{border-color:#ff2233}
+  #help{width:min(1180px,98vw);text-align:center;color:#b8c0cf;font-size:13px;line-height:1.65;margin-top:8px}
+  #help b{color:#ff4657}
+  footer{color:#7d8698;font-size:12px;margin-top:14px;text-align:center}
+  @media (pointer:coarse){body{padding:6px 4px 10px}#wrap{width:99vw;touch-action:none}#help,footer{display:none}}
+</style>
 </head>
 <body>
 <header>
-  <img id="logo" src="assets/logo-alpha.png" alt="Akiba Brawlers Alpha">
-  <div class="sub">PIXIJS / WEBGL</div>
+  <img id="logoHead" src="assets/logo-alpha.png" alt="Akiba Brawlers Alpha"
+       onerror="this.outerHTML='&lt;div class=&quot;logoFallback&quot;&gt;AKIBA BRAWLERS ALPHA&lt;/div&gt;'">
+  <div class="sub">PHASER 3 • v1.0</div>
 </header>
 
-<div id="wrap">
-  <div id="stage"></div>
-  <div id="loading"><div id="loadTitle">CARICAMENTO…</div><div id="loadTrack"><div id="loadBar"></div></div><div id="loadPct">0%</div></div>
-
-  <div id="hud" class="hidden">
-    <div class="side left">
-      <div class="name" id="name0">P1</div>
-      <div class="bar hp"><div class="ghost" id="ghost0"></div><div class="fill" id="hp0"></div></div>
-      <div class="bar energy"><div class="fill" id="en0"></div><span class="mark" style="left:25%"></span><span class="mark" style="left:50%"></span></div>
-      <div class="wins" id="wins0"></div>
-    </div>
-    <div id="timer">60</div>
-    <div class="side right">
-      <div class="name" id="name1">P2</div>
-      <div class="bar hp"><div class="ghost" id="ghost1"></div><div class="fill" id="hp1"></div></div>
-      <div class="bar energy"><div class="fill" id="en1"></div><span class="mark" style="left:25%"></span><span class="mark" style="left:50%"></span></div>
-      <div class="wins" id="wins1"></div>
-    </div>
-    <div id="announce"></div>
-    <img id="announceImg" alt="">
-    <div id="combo0" class="combo left"></div>
-    <div id="combo1" class="combo right"></div>
-    <div id="training" class="hidden"></div>
-  </div>
-
-  <div id="overlay">
-    <div id="panel"></div>
-  </div>
-
-  <div id="touch">
-    <div class="tgroup">
-      <button class="tbtn" data-code="KeyA" aria-label="Sinistra">◀</button>
-      <button class="tbtn" data-code="KeyD" aria-label="Destra">▶</button>
-      <button class="tbtn" data-code="KeyW">SALTO</button>
-      <button class="tbtn" data-code="KeyS">GIÙ</button>
-    </div>
-    <div class="tgroup">
-      <button class="tbtn" data-code="KeyF">PUGNO</button>
-      <button class="tbtn" data-code="KeyG">CALCIO</button>
-      <button class="tbtn" data-code="KeyH">SPECIALE</button>
-      <button class="tbtn" data-code="KeyU">SUPER</button>
-      <button class="tbtn" data-code="KeyJ">PRESA</button>
-      <button class="tbtn" data-code="ShiftLeft">DASH</button>
-      <button class="tbtn" data-code="KeyT">PROVOCA</button>
-    </div>
-  </div>
-</div>
+<div id="wrap"><div id="game"></div></div>
 
 <div id="bar">
   <button id="btnSound">AUDIO: ON</button>
@@ -75,11 +48,30 @@
 <div id="help">
   <b>P1:</b> A/D muoviti • W salto • S accovacciato • F pugno • G calcio • H speciale (25) • U super (50) • J presa • Shift dash • T provocazione • indietro = parata, tocco indietro = parata perfetta<br>
   <b>P2:</b> ←/→ • ↑ salto • ↓ • , pugno • . calcio • / speciale • ' super • K presa • Shift destro dash • L provocazione<br>
-  <b>Combo:</b> F→F→G • F→F→F • F→G • G→F • S+F→S+F→S+G • S+F→F→G • cancel in H/U • salto+G→F→G • dash+G &nbsp;|&nbsp; <b>P</b> pausa • <b>B</b> hitbox (allenamento) • <b>Q</b> menu
+  <b>Combo:</b> F→F→G • F→F→F • F→G • G→F • S+F→S+F→S+G • cancel in H/U • salto+G→F→G • dash+G &nbsp;|&nbsp; <b>P</b> pausa • <b>M</b> audio • <b>B</b> hitbox (allenamento) • <b>Q</b> menu<br>
+  <b>Controller PlayStation:</b> ○ conferma/salto • ✕ annulla • □ pugno • △ calcio • R1 speciale • R2 super • L1 provocazione • L2 dash • L3 presa • Start pausa
 </div>
 
-<footer>Akiba Brawlers Alpha v0.3.2 — laboratorio sperimentale PixiJS/WebGL. Sprite, stage, musiche e voce forniti da Francesco.</footer>
+<footer>Akiba Brawlers Alpha v1.0 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
+Sprite, stage, musiche e voce forniti da Francesco. Progetto fan-made non commerciale.</footer>
 
-<script type="module" src="src/main.js?v=0.3.2"></script>
+<script src="lib/phaser.min.js"></script>
+<script type="module" src="src/main.js"></script>
+<script>
+  const press = code => {
+    window.dispatchEvent(new KeyboardEvent("keydown", { code }));
+    setTimeout(() => window.dispatchEvent(new KeyboardEvent("keyup", { code })), 60);
+  };
+  document.getElementById("btnSound").onclick = e => { press("KeyM"); e.target.textContent = e.target.textContent.includes("ON") ? "AUDIO: OFF" : "AUDIO: ON"; };
+  document.getElementById("btnPause").onclick = () => press("KeyP");
+  document.getElementById("btnMenu").onclick = () => press("KeyQ");
+  document.getElementById("btnFull").onclick = async () => {
+    const w = document.getElementById("wrap");
+    try {
+      if (w.requestFullscreen) await w.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
+    } catch (e) {}
+  };
+</script>
 </body>
 </html>

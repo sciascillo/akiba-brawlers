@@ -1,0 +1,312 @@
+// Scene menu stile console: Intro, Title, Select, StageSelect, Versus, MatchEnd.
+import { W, H, CHARS, STAGES, DIFFICULTY } from "../data.js";
+import { wasPressed, pollPads, clearPressed } from "../input.js";
+import { audioInit, playTrack, voice, sfx, toggleMute, audioState } from "../audio.js";
+
+const FONT = "Arial Black, Arial, sans-serif";
+export function stageBg(scene, idx, alpha = 1) {
+  const st = STAGES[idx ?? scene.registry.get("stageIdx") ?? 0];
+  const img = scene.add.image(W/2, H/2, "stage-" + st.id).setAlpha(alpha);
+  const scale = Math.max((W + 90) / img.width, H / img.height);
+  img.setScale(scale);
+  scene.add.rectangle(W/2, H/2, W, H, 0x05050c, .45);
+  return img;
+}
+export function logoOrText(scene, x, y, width) {
+  if (scene.textures.exists("logo-alpha") && scene.textures.get("logo-alpha").key !== "__MISSING") {
+    const img = scene.add.image(x, y, "logo-alpha");
+    img.setScale(width / img.width);
+    return img;
+  }
+  // Placeholder finché il logo Alpha vero non viene reinserito in pubblicazione.
+  const t = scene.add.text(x, y, "AKIBA BRAWLERS\nALPHA", {
+    fontFamily: FONT, fontSize: "64px", fontStyle: "italic", align: "center",
+    color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
+  scene.add.text(x, y + 92, "v1.0 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
+  return t;
+}
+
+/** Lista menu navigabile tastiera/gamepad/mouse/touch. */
+export class MenuList {
+  constructor(scene, items, x, y, w = 760, rowH = 76) {
+    this.scene = scene; this.items = items; this.cursor = 0; this.rows = [];
+    items.forEach((it, i) => {
+      const cy = y + i * rowH;
+      const bg = scene.add.rectangle(x, cy, w, rowH - 12, 0x14141c, .88)
+        .setStrokeStyle(2, 0x5a1a24).setInteractive({ useHandCursor: true });
+      const label = scene.add.text(x, cy - (it.desc ? 14 : 0), it.label, {
+        fontFamily: FONT, fontSize: "28px", color: "#f2f4f8" }).setOrigin(.5);
+      const desc = it.desc ? scene.add.text(x, cy + 20, it.desc, {
+        fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#9fb0c3" }).setOrigin(.5) : null;
+      bg.on("pointerover", () => { this.cursor = i; this.refresh(); });
+      bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.confirm(); });
+      this.rows.push({ bg, label, desc });
+    });
+    this.refresh();
+  }
+  refresh() {
+    this.rows.forEach((r, i) => {
+      const on = i === this.cursor;
+      r.bg.setFillStyle(on ? 0x3a0d16 : 0x14141c, .92).setStrokeStyle(on ? 3 : 2, on ? 0xff2233 : 0x5a1a24);
+      r.label.setColor(on ? "#ffffff" : "#c9d2e0");
+    });
+  }
+  confirm() { sfx.confirm(); this.items[this.cursor].action(); }
+  update() {
+    pollPads();
+    const up = wasPressed("ArrowUp") || wasPressed("KeyW");
+    const down = wasPressed("ArrowDown") || wasPressed("KeyS");
+    if (up || down) {
+      this.cursor = (this.cursor + (down ? 1 : -1) + this.items.length) % this.items.length;
+      sfx.select(); this.refresh();
+    }
+    if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.confirm(); }
+    clearPressed();
+  }
+}
+
+export class IntroScene extends Phaser.Scene {
+  constructor() { super("Intro"); }
+  create() {
+    this.cameras.main.setBackgroundColor(0x0d0630);
+    const img = this.add.image(W/2, H/2, "intro");
+    img.setScale(Math.min(W / img.width, H / img.height));
+    img.setAlpha(0);
+    this.tweens.add({ targets: img, alpha: 1, duration: 400, yoyo: true, hold: 2400,
+      onComplete: () => this.scene.start("Title") });
+    this.input.on("pointerdown", () => { audioInit(); this.scene.start("Title"); });
+    this.time.delayedCall(3600, () => { if (this.scene.isActive()) this.scene.start("Title"); });
+  }
+  update() {
+    pollPads();
+    if (wasPressed("Enter") || wasPressed("Space") || wasPressed("Escape")) { audioInit(); this.scene.start("Title"); }
+    clearPressed();
+  }
+}
+
+const MODES = [
+  { mode:"arcade", label:"ARCADE", desc:"Scala 5 avversari, finale mirror" },
+  { mode:"cpu", label:"VS CPU", desc:"Una sfida singola contro il computer" },
+  { mode:"2p", label:"2 GIOCATORI", desc:"Due lottatori sulla stessa tastiera" },
+  { mode:"training", label:"ALLENAMENTO", desc:"Vita ed energia infinite, hitbox e frame data" },
+  { mode:"cpucpu", label:"CPU VS CPU", desc:"Guarda le CPU picchiarsi da sole" },
+];
+
+export class TitleScene extends Phaser.Scene {
+  constructor() { super("Title"); }
+  create() {
+    stageBg(this, Math.floor(Math.random() * STAGES.length));
+    playTrack("assets/musica.mp3");
+    logoOrText(this, W/2, 118, 560);
+    this.menu = new MenuList(this, MODES.map(m => ({
+      label: m.label, desc: m.desc,
+      action: () => {
+        this.registry.set("mode", m.mode);
+        this.registry.set("arcade", null);
+        if (m.mode === "arcade") voice("arcade");
+        this.scene.start("Select", { step: 0 });
+      },
+    })), W/2, 300, 720, 68);
+    const diff = this.registry.get("difficulty");
+    this.diffText = this.add.text(W/2, 668,
+      `Difficoltà: ◀ ${DIFFICULTY[diff].label} ▶   •   M audio ${audioState.muted ? "OFF" : "ON"}   •   F schermo intero`,
+      { fontFamily: "Arial, sans-serif", fontSize: "19px", color: "#ffb020" }).setOrigin(.5);
+    this.input.on("pointerdown", () => audioInit());
+  }
+  update() {
+    const keys = Object.keys(DIFFICULTY);
+    let i = keys.indexOf(this.registry.get("difficulty"));
+    if (wasPressed("ArrowLeft") || wasPressed("KeyA")) i = (i + keys.length - 1) % keys.length;
+    if (wasPressed("ArrowRight") || wasPressed("KeyD")) i = (i + 1) % keys.length;
+    if (keys[i] !== this.registry.get("difficulty")) {
+      this.registry.set("difficulty", keys[i]); sfx.select();
+      this.diffText.setText(`Difficoltà: ◀ ${DIFFICULTY[keys[i]].label} ▶   •   M audio ${audioState.muted ? "OFF" : "ON"}   •   F schermo intero`);
+    }
+    if (wasPressed("KeyM")) { audioInit(); toggleMute(); this.scene.restart(); return; }
+    if (wasPressed("KeyF")) this.scale.toggleFullscreen();
+    this.menu.update();
+  }
+}
+
+export class SelectScene extends Phaser.Scene {
+  constructor() { super("Select"); }
+  init(data) { this.step = data.step || 0; }
+  create() {
+    stageBg(this, this.registry.get("stageIdx"));
+    playTrack("assets/musica-selezione.mp3");
+    voice("scegli-eroe");
+    const mode = this.registry.get("mode");
+    const who = mode === "arcade" || this.step === 0 ? "Scegli il tuo lottatore" :
+      mode === "2p" ? "Giocatore 2: scegli il lottatore" : "Scegli l'avversario";
+    this.add.text(W/2, 56, who, { fontFamily: FONT, fontSize: "38px", color: "#fff",
+      stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
+    this.cursor = 0; this.cards = [];
+    CHARS.forEach((c, i) => {
+      const x = 150 + i * 245, y = 360;
+      const bg = this.add.rectangle(x, y, 228, 470, 0x10101c, .9)
+        .setStrokeStyle(2, 0x5a1a24).setInteractive({ useHandCursor: true });
+      this.add.rectangle(x, y - 232, 228, 8, c.accent);
+      const img = this.add.image(x, y - 60, "portrait-" + c.id);
+      img.setScale(Math.min(210 / img.width, 300 / img.height));
+      this.add.text(x, y + 118, c.name, { fontFamily: FONT, fontSize: "24px", color: "#fff" }).setOrigin(.5);
+      this.add.text(x, y + 150, c.title, { fontFamily: "Arial", fontSize: "16px", color: "#aebdd2" }).setOrigin(.5);
+      this.add.text(x, y + 186, `Speciale: ${c.special}\nSuper: ${c.super}`,
+        { fontFamily: "Arial", fontSize: "15px", color: "#c9d2e0", align: "center" }).setOrigin(.5);
+      this.add.text(x, y + 222, `VITA ${c.maxHp} • POT ${Math.round(c.power*100)} • VEL ${Math.round(c.speed*100)}`,
+        { fontFamily: "Arial", fontSize: "14px", color: "#ffd21f" }).setOrigin(.5);
+      bg.on("pointerover", () => { this.cursor = i; this.refresh(); });
+      bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.confirm(); });
+      this.cards.push(bg);
+    });
+    this.add.text(W/2, 676, "◀ ▶ scegli • ○/Invio conferma • ✕/Esc indietro",
+      { fontFamily: "Arial", fontSize: "18px", color: "#9fb0c3" }).setOrigin(.5);
+    this.refresh();
+  }
+  refresh() {
+    this.cards.forEach((bg, i) => bg.setStrokeStyle(i === this.cursor ? 4 : 2, i === this.cursor ? 0xffd21f : 0x5a1a24));
+  }
+  confirm() {
+    sfx.confirm();
+    const mode = this.registry.get("mode"), i = this.cursor;
+    const chosen = [...this.registry.get("chosen")];
+    if (mode === "arcade") {
+      chosen[0] = i;
+      const others = CHARS.map((c, j) => j).filter(j => j !== i).sort(() => Math.random() - .5);
+      this.registry.set("arcade", { step: 0, order: [...others, i] });
+      chosen[1] = others[0];
+      this.registry.set("chosen", chosen);
+      this.scene.start("StageSelect");
+    } else if (this.step === 0) {
+      chosen[0] = i; this.registry.set("chosen", chosen);
+      this.scene.start("Select", { step: 1 });
+    } else {
+      chosen[1] = i; this.registry.set("chosen", chosen);
+      this.scene.start("StageSelect");
+    }
+  }
+  update() {
+    pollPads();
+    if (wasPressed("ArrowLeft") || wasPressed("KeyA")) { this.cursor = (this.cursor + 4) % 5; sfx.select(); this.refresh(); }
+    if (wasPressed("ArrowRight") || wasPressed("KeyD")) { this.cursor = (this.cursor + 1) % 5; sfx.select(); this.refresh(); }
+    if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.confirm(); }
+    if (wasPressed("Escape")) { sfx.back(); this.scene.start(this.step === 1 ? "Select" : "Title", { step: 0 }); }
+    clearPressed();
+  }
+}
+
+export class StageSelectScene extends Phaser.Scene {
+  constructor() { super("StageSelect"); }
+  create() {
+    stageBg(this, this.registry.get("stageIdx"));
+    voice("scegli-livello");
+    const chosen = this.registry.get("chosen");
+    this.add.text(W/2, 52, "Scegli lo stage", { fontFamily: FONT, fontSize: "38px", color: "#fff",
+      stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
+    this.add.text(W/2, 98, `${CHARS[chosen[0]].name} VS ${CHARS[chosen[1]].name}`,
+      { fontFamily: "Arial", fontSize: "20px", color: "#ffb020" }).setOrigin(.5);
+    this.cursor = this.registry.get("stageIdx") || 0; this.cards = [];
+    STAGES.forEach((st, i) => {
+      const col = i % 4, row = Math.floor(i / 4);
+      const x = 175 + col * 310, y = 270 + row * 250;
+      const bg = this.add.rectangle(x, y, 292, 228, 0x10101c, .9)
+        .setStrokeStyle(2, 0x5a1a24).setInteractive({ useHandCursor: true });
+      const img = this.add.image(x, y - 28, "stage-" + st.id);
+      img.setScale(Math.max(276 / img.width, 140 / img.height));
+      img.setCrop((img.width - 276 / img.scaleX) / 2, (img.height - 140 / img.scaleY) / 2, 276 / img.scaleX, 140 / img.scaleY);
+      this.add.text(x, y + 62, st.name, { fontFamily: FONT, fontSize: "21px", color: "#fff" }).setOrigin(.5);
+      this.add.text(x, y + 92, st.sub, { fontFamily: "Arial", fontSize: "15px", color: "#aebdd2" }).setOrigin(.5);
+      bg.on("pointerover", () => { this.cursor = i; this.refresh(); });
+      bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.confirm(); });
+      this.cards.push(bg);
+    });
+    this.refresh();
+  }
+  refresh() {
+    this.cards.forEach((bg, i) => bg.setStrokeStyle(i === this.cursor ? 4 : 2, i === this.cursor ? 0xffd21f : 0x5a1a24));
+  }
+  confirm() {
+    sfx.confirm();
+    this.registry.set("stageIdx", this.cursor);
+    this.scene.start("Versus");
+  }
+  update() {
+    pollPads();
+    let c = this.cursor;
+    if (wasPressed("ArrowLeft") || wasPressed("KeyA")) c = (c + STAGES.length - 1) % STAGES.length;
+    if (wasPressed("ArrowRight") || wasPressed("KeyD")) c = (c + 1) % STAGES.length;
+    if (wasPressed("ArrowUp") || wasPressed("KeyW")) c = (c + STAGES.length - 4) % STAGES.length;
+    if (wasPressed("ArrowDown") || wasPressed("KeyS")) c = (c + 4) % STAGES.length;
+    if (c !== this.cursor) { this.cursor = c; sfx.select(); this.refresh(); }
+    if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.confirm(); }
+    if (wasPressed("Escape")) { sfx.back(); this.scene.start("Select", { step: 0 }); }
+    clearPressed();
+  }
+}
+
+export class VersusScene extends Phaser.Scene {
+  constructor() { super("Versus"); }
+  create() {
+    const chosen = this.registry.get("chosen"), st = STAGES[this.registry.get("stageIdx")];
+    stageBg(this);
+    voice("versus");
+    const themeChar = chosen[Math.random() < .5 ? 0 : 1];
+    playTrack(CHARS[themeChar].theme);
+    this.add.text(W/2, 64, `${st.name}  ${st.sub}`, { fontFamily: FONT, fontSize: "34px", color: "#fff",
+      stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
+    chosen.forEach((ci, side) => {
+      const c = CHARS[ci], x = side === 0 ? 330 : 950;
+      this.add.rectangle(x, 370, 400, 500, 0x10101c, .92).setStrokeStyle(3, c.accent);
+      const img = this.add.image(x, 330, "portrait-" + c.id);
+      img.setScale(Math.min(360 / img.width, 400 / img.height));
+      this.add.text(x, 560, c.name, { fontFamily: FONT, fontSize: "34px", color: "#fff" }).setOrigin(.5);
+      this.add.text(x, 600, `“${c.quote}”`, { fontFamily: "Arial", fontSize: "17px", color: "#c9d2e0",
+        wordWrap: { width: 370 }, align: "center" }).setOrigin(.5);
+    });
+    const vs = this.add.image(W/2, 370, "ann-vs");
+    vs.setScale(Math.min(320 / vs.width, 320 / vs.height));
+    this.tweens.add({ targets: vs, scale: vs.scale * 1.12, duration: 220, yoyo: true, repeat: 3 });
+    this.time.delayedCall(2600, () => this.scene.start("Fight"));
+    this.input.on("pointerdown", () => { audioInit(); this.scene.start("Fight"); });
+  }
+  update() {
+    pollPads();
+    if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.scene.start("Fight"); }
+    clearPressed();
+  }
+}
+
+export class MatchEndScene extends Phaser.Scene {
+  constructor() { super("MatchEnd"); }
+  create() {
+    stageBg(this);
+    const chosen = this.registry.get("chosen");
+    const winnerSide = this.registry.get("winner") ?? 0;
+    const w = CHARS[chosen[winnerSide]];
+    const eyes = this.add.image(W/2, 128, "eyes-" + w.id);
+    eyes.setScale(Math.max(W / eyes.width, 210 / eyes.height));
+    eyes.setCrop(0, eyes.height * .18, eyes.width, 210 / eyes.scaleY);
+    this.add.rectangle(W/2, 236, W, 8, 0xe1061b);
+    this.add.text(W/2, 300, `${w.name} VINCE!`, { fontFamily: FONT, fontSize: "58px", fontStyle: "italic",
+      color: "#fff", stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
+    this.add.text(W/2, 356, `“${w.quote}”`, { fontFamily: "Arial", fontSize: "22px", color: "#c9d2e0" }).setOrigin(.5);
+    const mode = this.registry.get("mode"), arcade = this.registry.get("arcade");
+    const items = [];
+    if (mode === "arcade" && winnerSide === 0 && arcade && arcade.step < arcade.order.length - 1) {
+      items.push({ label: "PROSSIMA TAPPA ARCADE →", action: () => {
+        arcade.step++;
+        const ch = [...chosen]; ch[1] = arcade.order[arcade.step];
+        this.registry.set("chosen", ch);
+        this.registry.set("arcade", arcade);
+        this.registry.set("stageIdx", Math.floor(Math.random() * STAGES.length));
+        this.scene.start("Versus");
+      }});
+    }
+    items.push(
+      { label: "RIVINCITA", action: () => this.scene.start("Versus") },
+      { label: "CAMBIA LOTTATORI", action: () => this.scene.start("Select", { step: 0 }) },
+      { label: "MENU PRINCIPALE", action: () => this.scene.start("Title") },
+    );
+    this.menu = new MenuList(this, items, W/2, 450, 640, 66);
+  }
+  update() { this.menu.update(); }
+}
