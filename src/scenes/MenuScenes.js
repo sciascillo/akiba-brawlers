@@ -1,8 +1,8 @@
 // Scene menu stile console: Intro, Title, Select, StageSelect, Versus, MatchEnd.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.0.10";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.0.10";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.0.10";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.0.11";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.0.11";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.0.11";
 
 const FONT = "Arial Black, Arial, sans-serif";
 export function stageBg(scene, idx, alpha = 1) {
@@ -30,7 +30,7 @@ export function logoOrText(scene, x, y, width) {
   const t = scene.add.text(x, y, "AKIBA BRAWLERS\nALPHA", {
     fontFamily: FONT, fontSize: "64px", fontStyle: "italic", align: "center",
     color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
-  scene.add.text(x, y + 92, "v1.0.10 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
+  scene.add.text(x, y + 92, "v1.0.11 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
   return t;
 }
 
@@ -364,6 +364,25 @@ export class VersusScene extends Phaser.Scene {
   constructor() { super("Versus"); }
   create() {
     this.leaving = false; // scene Phaser riusate: senza reset la rivincita si blocca qui
+    // Transizione armata PRIMA di audio/immagini/tween: anche se un asset
+    // o l'audio lanciassero un'eccezione più sotto, il VS deve avanzare.
+    // Doppio binario: timer Phaser + watchdog setTimeout reale (se il
+    // Clock della scena restasse fermo) + skip click/Invio in update.
+    this.versusStartedAt = Date.now();
+    const go = () => {
+      if (this.leaving) return;
+      this.leaving = true;
+      if (this.versusWatchdog) { clearTimeout(this.versusWatchdog); this.versusWatchdog = null; }
+      console.info("[ABA] Versus -> Fight");
+      this.scene.start("Fight");
+    };
+    this.goFight = go;
+    this.time.delayedCall(2600, go);
+    this.versusWatchdog = setTimeout(go, 3400);
+    this.events.once("shutdown", () => {
+      if (this.versusWatchdog) { clearTimeout(this.versusWatchdog); this.versusWatchdog = null; }
+    });
+    this.input.on("pointerdown", () => { try { audioInit(); } catch (e) { console.warn("[ABA] audioInit VS:", e); } go(); });
     const chosen = this.registry.get("chosen").map(resolveCharIdx); // mai bloccati
     this.registry.set("chosen", chosen);
     const stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
@@ -388,15 +407,14 @@ export class VersusScene extends Phaser.Scene {
     const vs = this.add.image(W/2, 370, "ann-vs");
     vs.setScale(Math.min(420 / vs.width, 300 / vs.height));
     this.tweens.add({ targets: vs, scale: vs.scale * 1.12, duration: 220, yoyo: true, repeat: 3 });
-    const go = () => { if (this.leaving) return; this.leaving = true; this.scene.start("Fight"); };
-    this.goFight = go;
-    this.time.delayedCall(2600, go);
-    this.input.on("pointerdown", () => { audioInit(); go(); });
   }
   update() {
-    pollPads();
-    if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
-    if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.goFight(); }
+    // Fallback temporale in update: se Clock/tween fossero fermi ma la
+    // scena si aggiorna, dopo 3,2s reali si entra comunque in Fight.
+    if (!this.leaving && this.versusStartedAt && Date.now() - this.versusStartedAt > 3200) this.goFight();
+    try { pollPads(); } catch (e) { console.warn("[ABA] pollPads VS:", e); }
+    if (wasPressed("KeyM")) { try { audioInit(); toggleMute(); } catch (e) { console.warn("[ABA] audio VS:", e); } }
+    if (wasPressed("Enter") || wasPressed("Space")) { try { audioInit(); } catch (e) { console.warn("[ABA] audioInit VS:", e); } this.goFight(); }
     clearPressed();
   }
 }

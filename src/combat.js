@@ -1,5 +1,5 @@
 // Regole pure di combattimento: niente Phaser, niente DOM. Testate in tests/.
-import { GROUND } from "./data.js?v=1.0.10";
+import { GROUND } from "./data.js?v=1.0.11";
 
 export const CHAIN_SCALING = [1, .85, .7, .55];
 export const comboScale = chainHits => CHAIN_SCALING[Math.min(chainHits, 3)];

@@ -1,11 +1,11 @@
 {
   "name": "akiba-brawlers-alpha",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": true,
   "type": "module",
   "description": "Akiba Brawlers Alpha — picchiaduro 2D sperimentale con Phaser 3 (MIT, gratuito, browser)",
   "scripts": {
-    "test": "node tests/combat.test.mjs && node tests/anim.test.mjs && node tests/menu.test.mjs && node tests/stages.test.mjs && node tests/graphics.test.mjs && node tests/chars-audio.test.mjs && node tests/video-stage.test.mjs && node tests/simulate.mjs",
+    "test": "node tests/combat.test.mjs && node tests/anim.test.mjs && node tests/menu.test.mjs && node tests/stages.test.mjs && node tests/graphics.test.mjs && node tests/chars-audio.test.mjs && node tests/video-stage.test.mjs && node tests/transition.test.mjs && node tests/simulate.mjs",
     "serve": "python3 -m http.server 8000"
   }
 }

@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.10";
-import { Match } from "../game/match.js?v=1.0.10";
-import { aiInput } from "../game/ai.js?v=1.0.10";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.10";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.10";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.10";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.11";
+import { Match } from "../game/match.js?v=1.0.11";
+import { aiInput } from "../game/ai.js?v=1.0.11";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.11";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.11";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.11";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -80,6 +80,17 @@ export class FightScene extends Phaser.Scene {
       this.destroyStageVideo();
       for (const k in touchState) touchState[k] = false;
     });
+    console.info("[ABA] Fight create OK, match avviato");
+    // Video solo DOPO match/HUD/listener, fuori dal percorso critico:
+    // qualsiasi errore qui lascia poster + partita giocabile.
+    if (this.pendingStageVideo) {
+      const { bw, bh, imgY } = this.pendingStageVideo;
+      this.pendingStageVideo = null;
+      setTimeout(() => {
+        try { this.startStageVideoAsync(bw, bh, imgY); }
+        catch (e) { console.warn("[ABA] video stage non avviato, resta poster:", e); }
+      }, 0);
+    }
   }
 
   /* ---------- Stage ---------- */
@@ -100,7 +111,11 @@ export class FightScene extends Phaser.Scene {
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
-    if (st.id === "akihabara") this.startStageVideoAsync(bw, bh, img.y);
+    // NON avviare qui il video: in Phaser 3.60 load.start() processa il
+    // VideoFile in modo sincrono ed emette filecomplete dentro create(),
+    // prima di match/HUD. Un'eccezione in attach/play congelava il gioco
+    // sull'ultimo frame VS. Lo agganciamo a fine create(), differito.
+    this.pendingStageVideo = st.id === "akihabara" ? { bw, bh, imgY: img.y } : null;
     // Raccordi morbidi cielo/pavimento + vignetta HUD, come il principale:
     // niente banda piatta sotto lo stage né taglio netto in alto.
     const blend = this.add.graphics().setDepth(2);
@@ -677,20 +692,36 @@ export class FightScene extends Phaser.Scene {
   }
 
   startStageVideoAsync(bw, bh, imgY) {
+    // Phaser 3.60 Video.play()/stop() chiamano requestVideoFrameCallback /
+    // cancelVideoFrameCallback senza guardie: dove mancano, meglio poster
+    // giocabile che un'eccezione che congela il game loop.
+    const probe = typeof document !== "undefined" && document.createElement
+      ? document.createElement("video") : null;
+    if (!probe || typeof probe.requestVideoFrameCallback !== "function") {
+      console.warn("[ABA] requestVideoFrameCallback assente: sfondo poster, niente video");
+      return;
+    }
     const token = this.stageVideoToken;
     const attach = () => {
-      if (token !== this.stageVideoToken || this.stageVideo) return;
-      if (!this.cache.video.exists("akihabara-3d-loop")) return;
-      // Stessa area del poster (bw=W*1.04, fondo H-bh-58): strada del
-      // video coerente coi piedi dei lottatori (GROUND=628).
-      const vid = this.add.video(W / 2, imgY + bh / 2, "akihabara-3d-loop")
-        .setOrigin(.5, .5).setDepth(1).setVisible(false);
-      vid.setDisplaySize(bw, bh);
-      vid.setMute(true);
-      vid.on("error", () => this.destroyStageVideo()); // fallback: resta il poster
-      vid.on("playing", () => { if (this.stageVideo === vid) vid.setVisible(true); });
-      this.stageVideo = vid;
-      if (!this.paused && !document.hidden) vid.play(true); // loop, muto
+      try {
+        if (token !== this.stageVideoToken || this.stageVideo) return;
+        if (!this.cache.video.exists("akihabara-3d-loop")) return;
+        // Stessa area del poster (bw=W*1.04, fondo H-bh-58): strada del
+        // video coerente coi piedi dei lottatori (GROUND=628).
+        const vid = this.add.video(W / 2, imgY + bh / 2, "akihabara-3d-loop")
+          .setOrigin(.5, .5).setDepth(1).setVisible(false);
+        vid.setDisplaySize(bw, bh);
+        vid.setMute(true);
+        vid.on("error", () => this.destroyStageVideo()); // fallback: resta il poster
+        vid.on("unsupported", () => this.destroyStageVideo());
+        vid.on("playing", () => { if (this.stageVideo === vid) vid.setVisible(true); });
+        this.stageVideo = vid;
+        if (!this.paused && !document.hidden) vid.play(true); // loop, muto
+        console.info("[ABA] video stage agganciato");
+      } catch (e) {
+        console.warn("[ABA] attach video fallito, resta poster:", e);
+        this.destroyStageVideo();
+      }
     };
     if (this.cache.video.exists("akihabara-3d-loop")) { attach(); return; }
     // Caricamento asincrono NON bloccante: create() è già avvenuta, il
@@ -712,24 +743,39 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", onErr);
     this.stageVideoTimeout = this.time.delayedCall(8000, () => {
       if (settled) return; settled = true; cleanup();
+      console.warn("[ABA] video stage timeout 8s: resta poster");
     });
-    this.load.video("akihabara-3d-loop",
-      "assets/stages/akihabara-3d-loop.mp4?v=1.0.10", "canplay", false, true);
-    this.load.start();
+    try {
+      // Firma Phaser 3.60: load.video(key, url, noAudio). La vecchia
+      // firma pre-3.60 ("canplay", asBlob, noAudio) non va usata.
+      this.load.video("akihabara-3d-loop",
+        "assets/stages/akihabara-3d-loop.mp4?v=1.0.11", true);
+      this.load.start();
+    } catch (e) {
+      settled = true; cleanup();
+      console.warn("[ABA] load video fallito, resta poster:", e);
+    }
   }
-  pauseStageVideo() { if (this.stageVideo && this.stageVideo.isPlaying()) this.stageVideo.pause(); }
+  pauseStageVideo() {
+    try { if (this.stageVideo && this.stageVideo.isPlaying()) this.stageVideo.pause(); }
+    catch (e) { console.warn("[ABA] pausa video:", e); }
+  }
   resumeStageVideo() {
-    if (!this.stageVideo || document.hidden) return;
-    if (this.stageVideo.isPaused()) this.stageVideo.resume();
-    else if (!this.stageVideo.isPlaying()) this.stageVideo.play(true);
+    try {
+      if (!this.stageVideo || document.hidden) return;
+      if (this.stageVideo.isPaused()) this.stageVideo.resume();
+      else if (!this.stageVideo.isPlaying()) this.stageVideo.play(true);
+    } catch (e) { console.warn("[ABA] resume video:", e); this.destroyStageVideo(); }
   }
   destroyStageVideo() {
     this.stageVideoToken = (this.stageVideoToken || 0) + 1; // invalida attach tardivi
-    if (this.stageVideoCleanup) { this.stageVideoCleanup(); this.stageVideoCleanup = null; }
+    this.pendingStageVideo = null;
+    try { if (this.stageVideoCleanup) { this.stageVideoCleanup(); this.stageVideoCleanup = null; } }
+    catch (e) { console.warn("[ABA] cleanup video:", e); this.stageVideoCleanup = null; }
     if (!this.stageVideo) return;
     const vid = this.stageVideo; this.stageVideo = null;
-    try { vid.stop(); } catch (e) {}
-    vid.destroy();
+    try { vid.stop(); } catch (e) { console.warn("[ABA] stop video:", e); }
+    try { vid.destroy(); } catch (e) { console.warn("[ABA] destroy video:", e); }
   }
   setPaused(on) {
     this.paused = on;

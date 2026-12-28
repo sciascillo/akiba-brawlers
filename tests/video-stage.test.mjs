@@ -17,8 +17,10 @@ check("video ~2,3 MB", statSync(new URL("assets/stages/akihabara-3d-loop.mp4", r
 check("data dichiara video Akihabara", data.includes('video:"assets/stages/akihabara-3d-loop.mp4"'));
 check("NESSUN preload video bloccante in Fight (bug VS v1.0.9)",
   !/^\s*preload\s*\(/m.test(fight) && !boot.includes("akihabara-3d-loop.mp4"));
-check("video asincrono da create sopra poster, load.start esplicito",
-  fight.includes("startStageVideoAsync(bw, bh, img.y)") &&
+check("video differito a fine create sopra poster, load.start esplicito",
+  fight.includes("this.pendingStageVideo = st.id") &&
+  fight.includes("setTimeout(() => {") &&
+  fight.includes("this.startStageVideoAsync(bw, bh, imgY)") &&
   fight.includes('this.load.video("akihabara-3d-loop"') &&
   fight.includes("this.load.start()") &&
   fight.includes("filecomplete-video-akihabara-3d-loop"));
@@ -28,8 +30,9 @@ check("timeout 8s e loaderror: fallback poster, partita giocabile",
   fight.includes("settled = true; cleanup();"));
 check("video nascosto finche non playing, niente frame nero sul poster",
   fight.includes(".setVisible(false)") && fight.includes('vid.on("playing"'));
-check("streaming senza audio, cache-busting versione",
-  fight.includes(`akihabara-3d-loop.mp4?v=${pkg.version}", "canplay", false, true`));
+check("firma loader Phaser 3.60 (key,url,noAudio), cache-busting versione",
+  fight.includes(`akihabara-3d-loop.mp4?v=${pkg.version}", true`) &&
+  !fight.includes('"canplay", false, true'));
 check("loop muto autoplay", fight.includes("vid.setMute(true)") && fight.includes("vid.play(true)"));
 check("stessa area stage precedente bw=W*1.04 fondo H-bh-58",
   fight.includes("const bw = W * 1.04") && fight.includes("H - bh - 58") &&

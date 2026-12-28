@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.10
+# 🥊 Akiba Brawlers Alpha — v1.0.11
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -24,6 +24,12 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   HUD a contorno chiaro (niente cerchi neri sotto le barre), descrizioni
   menu con margine vero, CPU Normale ribilanciata (meno chain/aggressività,
   max 2 anelli, danno ridotto) con test difensore a tocchi.
+- **v1.0.11 — fix blocco VS persistente**: transizione Versus armata
+  prima di audio/asset, con timer Phaser + watchdog reale + skip
+  click/Invio; video Akihabara agganciato solo a fine Fight.create(),
+  differito e protetto da eccezioni (firma loader Phaser 3.60, guardia
+  requestVideoFrameCallback): se il video fallisce resta il poster e la
+  partita è giocabile, mai freeze sull'ultimo frame VS.
 - **v1.0.10 — fix blocco VS**: il video-sfondo Akihabara non è più nel
   preload di Fight (un `canplay` mai arrivato bloccava la schermata VS):
   la partita parte subito sul poster, il video si carica in asincrono con
@@ -33,13 +39,13 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   ARRIVO", conferma impossibile con feedback). Arcade e tutte le modalità
   usano solo stage sbloccati; per aprire il prossimo livello basta il flag
   `unlocked` in `src/data.js`.
-- **v1.0.9 — personaggi uno alla volta + audio pulito**: sbloccati solo
+- **v1.0.8 — personaggi uno alla volta + audio pulito**: sbloccati solo
   sciascillo, Bass e Zechs; Momo Gunplagirl ed Enigmimmo bloccati con
   lucchetto finché non arriva il loro turno. Comparto sonoro anti-
   accavallamento: una sola musica con crossfade, voci annunciatore in coda
   (mai due insieme), SFX menu deduplicati, pausa/blur che sospendono
   musica e voce.
-- **v1.0.6 — fix blocco scelta livello**: card stage senza maschera
+- **v1.0.5 — fix blocco scelta livello**: card stage senza maschera
   geometrica (frame ritagliato in Boot), cache-busting `?v=` su tutti i
   moduli (il browser non tiene più codice vecchio dopo una pubblicazione),
   reset flag scene riusate (rivincita/Versus non si bloccano).
