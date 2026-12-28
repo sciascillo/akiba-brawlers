@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS } from "../data.js";
-import { Match } from "../game/match.js";
-import { aiInput } from "../game/ai.js";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js";
-import { audioInit, playTrack, sfx, pauseBgm, resumeBgm, toggleMute } from "../audio.js";
-import { smoothstep, pingpongIndex, breath, trainCrossfade, lerpColor, rgbToHex } from "../game/anim.js";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS } from "../data.js?v=1.0.5";
+import { Match } from "../game/match.js?v=1.0.5";
+import { aiInput } from "../game/ai.js?v=1.0.5";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.5";
+import { audioInit, playTrack, sfx, pauseBgm, resumeBgm, toggleMute } from "../audio.js?v=1.0.5";
+import { smoothstep, pingpongIndex, breath, trainCrossfade, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.5";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };

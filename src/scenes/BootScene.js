@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES } from "../data.js";
-import { installKeyboard } from "../input.js";
+import { W, H, CHARS, STAGES } from "../data.js?v=1.0.5";
+import { installKeyboard } from "../input.js?v=1.0.5";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -92,6 +92,17 @@ export class BootScene extends Phaser.Scene {
       if (!tex.has("tv0")) tex.add("tv0", 0, 608, 108, 155, 104);
       if (!tex.has("tv1")) tex.add("tv1", 0, 608, 228, 155, 104);
       if (!tex.has("train")) tex.add("train", 0, 930, 55, 563, 165);
+    }
+    // Frame card per StageSelect: crop centrale in proporzione 276x140 su
+    // ogni stage, così le card non usano maschere geometriche a runtime.
+    for (const st of STAGES) {
+      const tex = this.textures.get("stage-" + st.id);
+      if (tex.key === "__MISSING" || tex.has("card")) continue;
+      const src = tex.getSourceImage();
+      const target = 276 / 140;
+      let cw = src.width, ch = src.width / target;
+      if (ch > src.height) { ch = src.height; cw = src.height * target; }
+      tex.add("card", 0, (src.width - cw) / 2, (src.height - ch) / 2, cw, ch);
     }
     const od = this.textures.get("odaiba-sheet");
     if (od.key !== "__MISSING") {

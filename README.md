@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.4
+# 🥊 Akiba Brawlers Alpha — v1.0.5
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -24,6 +24,10 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   HUD a contorno chiaro (niente cerchi neri sotto le barre), descrizioni
   menu con margine vero, CPU Normale ribilanciata (meno chain/aggressività,
   max 2 anelli, danno ridotto) con test difensore a tocchi.
+- **v1.0.5 — fix blocco scelta livello**: card stage senza maschera
+  geometrica (frame ritagliato in Boot), cache-busting `?v=` su tutti i
+  moduli (il browser non tiene più codice vecchio dopo una pubblicazione),
+  reset flag scene riusate (rivincita/Versus non si bloccano).
 - Codice modulare: `src/data.js` (personaggi, stage, frame data),
   `src/combat.js` (regole pure testate), `src/game/match.js` (logica partita),
   `src/game/ai.js` (IA), `src/scenes/` (Boot, menu, Fight), `src/input.js`,

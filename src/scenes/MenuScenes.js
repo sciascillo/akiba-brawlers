@@ -1,7 +1,7 @@
 // Scene menu stile console: Intro, Title, Select, StageSelect, Versus, MatchEnd.
-import { W, H, CHARS, STAGES, DIFFICULTY } from "../data.js";
-import { wasPressed, pollPads, clearPressed } from "../input.js";
-import { audioInit, playTrack, voice, sfx, toggleMute, audioState } from "../audio.js";
+import { W, H, CHARS, STAGES, DIFFICULTY } from "../data.js?v=1.0.5";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.0.5";
+import { audioInit, playTrack, voice, sfx, toggleMute, audioState } from "../audio.js?v=1.0.5";
 
 const FONT = "Arial Black, Arial, sans-serif";
 export function stageBg(scene, idx, alpha = 1) {
@@ -28,7 +28,7 @@ export function logoOrText(scene, x, y, width) {
   const t = scene.add.text(x, y, "AKIBA BRAWLERS\nALPHA", {
     fontFamily: FONT, fontSize: "64px", fontStyle: "italic", align: "center",
     color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
-  scene.add.text(x, y + 92, "v1.0.4 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
+  scene.add.text(x, y + 92, "v1.0.5 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
   return t;
 }
 
@@ -79,6 +79,7 @@ export class MenuList {
 export class IntroScene extends Phaser.Scene {
   constructor() { super("Intro"); }
   create() {
+    this.leaving = false; // scene Phaser riusate: reset a ogni ingresso
     this.cameras.main.setBackgroundColor(0x0d0630);
     const img = this.add.image(W/2, H/2, "intro");
     img.setScale(Math.min(W / img.width, H / img.height));
@@ -152,7 +153,7 @@ export class SelectScene extends Phaser.Scene {
       mode === "2p" ? "Giocatore 2: scegli il lottatore" : "Scegli l'avversario";
     this.add.text(W/2, 56, who, { fontFamily: FONT, fontSize: "38px", color: "#fff",
       stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
-    this.cursor = this.registry.get("chosen")[mode === "arcade" ? 0 : this.step] || 0; this.cards = [];
+    this.confirmed = false; this.cursor = this.registry.get("chosen")[mode === "arcade" ? 0 : this.step] || 0; this.cards = [];
     CHARS.forEach((c, i) => {
       const x = 150 + i * 245, y = 360;
       const bg = this.add.rectangle(x, y, 228, 470, 0x10101c, .9)
@@ -178,6 +179,7 @@ export class SelectScene extends Phaser.Scene {
     this.cards.forEach((bg, i) => bg.setStrokeStyle(i === this.cursor ? 4 : 2, i === this.cursor ? 0xffd21f : 0x5a1a24));
   }
   confirm() {
+    if (this.confirmed) return; this.confirmed = true;
     sfx.confirm();
     const mode = this.registry.get("mode"), i = this.cursor;
     const chosen = [...this.registry.get("chosen")];
@@ -216,17 +218,16 @@ export class StageSelectScene extends Phaser.Scene {
       stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
     this.add.text(W/2, 98, `${CHARS[chosen[0]].name} VS ${CHARS[chosen[1]].name}`,
       { fontFamily: "Arial", fontSize: "20px", color: "#ffb020" }).setOrigin(.5);
-    this.cursor = this.registry.get("stageIdx") || 0; this.cards = [];
+    this.confirmed = false; this.cursor = this.registry.get("stageIdx") || 0; this.cards = [];
     STAGES.forEach((st, i) => {
       const col = i % 4, row = Math.floor(i / 4);
       const x = 175 + col * 310, y = 270 + row * 250;
       const bg = this.add.rectangle(x, y, 292, 228, 0x10101c, .9)
         .setStrokeStyle(2, 0x5a1a24).setInteractive({ useHandCursor: true });
-      const img = this.add.image(x, y - 28, "stage-" + st.id);
-      img.setScale(Math.max(276 / img.width, 140 / img.height));
-      const maskShape = this.make.graphics({ x: 0, y: 0 }, false);
-      maskShape.fillStyle(0xffffff).fillRect(x - 138, y - 98, 276, 140);
-      img.setMask(maskShape.createGeometryMask());
+      // Frame "card" ritagliato in BootScene: niente maschere geometriche
+      // (fragili e causa di blocco scena), immagine già in proporzione card.
+      const img = this.add.image(x, y - 28, "stage-" + st.id, "card");
+      img.setDisplaySize(276, 140);
       this.add.text(x, y + 62, st.name, { fontFamily: FONT, fontSize: "21px", color: "#fff" }).setOrigin(.5);
       this.add.text(x, y + 92, st.sub, { fontFamily: "Arial", fontSize: "15px", color: "#aebdd2" }).setOrigin(.5);
       bg.on("pointerover", () => { this.cursor = i; this.refresh(); });
@@ -239,6 +240,7 @@ export class StageSelectScene extends Phaser.Scene {
     this.cards.forEach((bg, i) => bg.setStrokeStyle(i === this.cursor ? 4 : 2, i === this.cursor ? 0xffd21f : 0x5a1a24));
   }
   confirm() {
+    if (this.confirmed) return; this.confirmed = true;
     sfx.confirm();
     this.registry.set("stageIdx", this.cursor);
     this.scene.start("Versus");
@@ -260,6 +262,7 @@ export class StageSelectScene extends Phaser.Scene {
 export class VersusScene extends Phaser.Scene {
   constructor() { super("Versus"); }
   create() {
+    this.leaving = false; // scene Phaser riusate: senza reset la rivincita si blocca qui
     const chosen = this.registry.get("chosen"), st = STAGES[this.registry.get("stageIdx")];
     stageBg(this);
     voice("versus");
