@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.2.2";
-import { Match } from "../game/match.js?v=1.2.2";
-import { aiInput } from "../game/ai.js?v=1.2.2";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.2";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.2";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.2";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.2.3";
+import { Match } from "../game/match.js?v=1.2.3";
+import { aiInput } from "../game/ai.js?v=1.2.3";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.3";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.3";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.3";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerLegacyFrames, registerPortraitFrames, registerStageExtras,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.2";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.3";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -36,9 +36,9 @@ export class FightScene extends Phaser.Scene {
     this.difficulty = this.registry.get("difficulty");
     this.chosen = this.registry.get("chosen").map(resolveCharIdx); // mai bloccati in partita
     this.registry.set("chosen", this.chosen);
-    // Mai uno stage bloccato/nascosto in partita. Se nessuno stage è
-    // giocabile (nuova Akihabara in arrivo), messaggio e ritorno al menu:
-    // Akihabara Old non è mai un fallback accessibile.
+    // Mai uno stage bloccato/nascosto in partita: bloccato/nascosto/
+    // invalido risolve su Sensōji (unico sbloccato). Akihabara Old non
+    // è mai un fallback accessibile.
     this.stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
     this.registry.set("stageIdx", this.stageIdx);
     this.stage = this.stageIdx >= 0 ? STAGES[this.stageIdx] : null;
@@ -47,7 +47,7 @@ export class FightScene extends Phaser.Scene {
       this.match = null;
       this.cameras.main.setBackgroundColor(0x0d0630);
       this.add.rectangle(W/2, H/2, 900, 300, 0x080a14, .94).setStrokeStyle(3, 0xffb020);
-      this.add.text(W/2, 292, "NUOVA AKIHABARA IN ARRIVO", { fontFamily: FONT,
+      this.add.text(W/2, 292, "NESSUNO STAGE GIOCABILE", { fontFamily: FONT,
         fontSize: "42px", fontStyle: "italic", color: "#ffffff",
         stroke: "#8f0a18", strokeThickness: 7 }).setOrigin(.5);
       this.add.text(W/2, 366,
@@ -126,10 +126,10 @@ export class FightScene extends Phaser.Scene {
     // Video solo DOPO match/HUD/listener, fuori dal percorso critico:
     // qualsiasi errore qui lascia poster + partita giocabile.
     if (this.pendingStageVideo) {
-      const { bw, bh, imgY, src } = this.pendingStageVideo;
+      const { bw, bh, imgX, imgY, src } = this.pendingStageVideo;
       this.pendingStageVideo = null;
       setTimeout(() => {
-        try { this.startStageVideoAsync(bw, bh, imgY, src); }
+        try { this.startStageVideoAsync(bw, bh, imgX, imgY, src); }
         catch (e) { console.warn("[ABA] video stage non avviato, resta poster:", e); }
       }, 0);
     }
@@ -138,24 +138,27 @@ export class FightScene extends Phaser.Scene {
   /* ---------- Stage ---------- */
   buildStage() {
     const st = this.stage;
-    // Canvas trasparente: il video DOM Akihabara sta dietro il canvas,
+    // Canvas trasparente: il video DOM dello stage sta dietro il canvas,
     // lottatori/HUD Phaser restano sopra. Altri stage: fondo opaco.
     this.cameras.main.setBackgroundColor(st.video ? "rgba(0,0,0,0)" : 0x0d0d14);
-    // Akihabara: video-sfondo 3D in loop approvato da Francesco sopra il
-    // poster/fallback akihabara.jpg. Niente più treno/maid/TV/bagliori
-    // disegnati a codice per questo livello: sono tutti nel video.
+    // Stage video (Sensōji attivo): loop 3D approvato da Francesco sopra
+    // il poster/fallback della stessa inquadratura. Petali, fumo, gente
+    // e bambino sono già nel video: niente effetti duplicati a codice.
     // Niente tint sullo stage: colori veri.
     const sky = this.add.graphics().setDepth(0); this.stageSky = sky;
     sky.fillGradientStyle(0x14101f, 0x14101f, 0x0b0b12, 0x0b0b12, 1).fillRect(0, 0, W, H);
     const img = this.add.image(0, 0, "stage-" + st.id)
       .setOrigin(0, 0).setDepth(0);
-    // Cover a tutto canvas: niente barra nera sotto (segnalazione
-    // Francesco v1.0.15, grafica troppo in alto). Stage/video riempiono
-    // 1280x720, ritaglio laterale centrato, piedi a GROUND sulla strada.
-    const cover = Math.max(W / img.width, H / img.height);
+    // Cover a tutto canvas di default. Sensōji usa frameScale/focusX:
+    // quasi tutta la larghezza panoramica, allineata a destra, così il
+    // bambino matsuri vicino alla lanterna resta visibile (col cover
+    // centrato uscirebbe dal canvas) e il centro resta libero.
+    const cover = st.frameScale
+      ? (W / img.width) * st.frameScale
+      : Math.max(W / img.width, H / img.height);
     const bw = img.width * cover, bh = img.height * cover;
     img.setDisplaySize(bw, bh);
-    img.setPosition((W - bw) / 2, (H - bh) / 2);
+    img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2);
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
@@ -163,7 +166,7 @@ export class FightScene extends Phaser.Scene {
     // VideoFile in modo sincrono ed emette filecomplete dentro create(),
     // prima di match/HUD. Un'eccezione in attach/play congelava il gioco
     // sull'ultimo frame VS. Lo agganciamo a fine create(), differito.
-    this.pendingStageVideo = st.video ? { bw, bh, imgY: img.y, src: st.video } : null;
+    this.pendingStageVideo = st.video ? { bw, bh, imgX: img.x, imgY: img.y, src: st.video } : null;
     // Raccordi morbidi cielo/pavimento + vignetta HUD, come il principale:
     // niente banda piatta sotto lo stage né taglio netto in alto.
     const blend = this.add.graphics().setDepth(2);
@@ -174,7 +177,7 @@ export class FightScene extends Phaser.Scene {
       .fillRect(0, 0, W, 190);
     this.stageFx = this.add.container(0, 0).setDepth(5);
     this.npcLayer = this.add.container(0, 0).setDepth(6);
-    this.maids = []; this.npcs = []; this.lights = []; this.petals = []; this.lanterns = [];
+    this.maids = []; this.npcs = []; this.lights = []; this.lanterns = [];
     this.extra = {};
 
     const lightCols = {
@@ -232,14 +235,6 @@ export class FightScene extends Phaser.Scene {
       this.extra.flashes = this.add.graphics(); this.stageFx.add(this.extra.flashes);
       this.extra.crowd = this.add.image(W/2, 0, "odaiba-crowd").setOrigin(.5, 1).setAlpha(0);
       this.stageFx.add(this.extra.crowd);
-    }
-    if (st.id === "sensoji") {
-      for (let i = 0; i < 46; i++) {
-        const s = this.add.image(0, 0, "dot").setTint(i % 3 === 0 ? 0xffd7e6 : i % 3 === 1 ? 0xffb7d1 : 0xfff0f5).setAlpha(.6);
-        s.setScale(.07 + (i % 4) * .025);
-        this.stageFx.add(s);
-        this.petals.push({ s, seed: i * 97.31 });
-      }
     }
     if (st.id === "mitaka") {
       [[282,345,120],[755,314,130],[1027,412,95],[555,386,55],[470,372,42]].forEach((l, i) => {
@@ -365,17 +360,6 @@ export class FightScene extends Phaser.Scene {
           g.fillStyle(0xffffff, env).fillCircle(x, y, 2.5);
         }
       }
-    }
-    for (const p of this.petals) {
-      // Petali: caduta + deriva + rotazione + flutter di scala continui.
-      const fall = 26 + (p.seed % 5) * 9;
-      p.s.y = ((p.seed * 13 + t * fall) % (H + 60)) - 30;
-      p.s.x = ((p.seed * 71) % (W + 80)) - 40
-        + Math.sin(t * .9 + p.seed) * 30 + Math.sin(t * 2.3 + p.seed * 2) * 8;
-      p.s.setRotation(t * (.7 + (p.seed % 3) * .35) + p.seed);
-      const fl = .75 + .25 * Math.sin(t * 3.1 + p.seed * 4);
-      p.s.setScale((.07 + (p.seed % 4) * .025) * fl, (.07 + (p.seed % 4) * .025) / fl);
-      p.s.setAlpha(.4 + .3 * Math.sin(t * 1.7 + p.seed * 3));
     }
     for (const l of this.lanterns) {
       const flick = .82 + .18 * Math.sin(t * 7 + l.i * 2.7) * Math.sin(t * 3.1 + l.i);
@@ -1086,7 +1070,7 @@ Ultima mossa: ${this.match.lastMove}
     mk(W - 370, H - 70, "PROV.", "KeyT");
   }
 
-  startStageVideoAsync(bw, bh, imgY, src) {
+  startStageVideoAsync(bw, bh, imgX, imgY, src) {
     // Niente Phaser Video: in Phaser 3.60 play()/stop() usano
     // requestVideoFrameCallback senza guardie e la guardia introdotta
     // per evitare freeze impediva proprio il load nei browser senza
@@ -1108,9 +1092,9 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.2.2";
+      vid.src = (src || this.stage?.video || "") + "?v=1.2.3";
       this.stageVideo = vid;
-      this.stageVideoBox = { bw, bh, imgY };
+      this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
       const onPlaying = () => {
         if (token !== this.stageVideoToken || this.stageVideo !== vid) return;
@@ -1174,7 +1158,7 @@ Ultima mossa: ${this.match.lastMove}
       const cr = canvas.getBoundingClientRect();
       const pr = parent.getBoundingClientRect();
       const sx = cr.width / W, sy = cr.height / H;
-      vid.style.left = `${cr.left - pr.left + ((W - box.bw) / 2) * sx}px`;
+      vid.style.left = `${cr.left - pr.left + (box.imgX ?? (W - box.bw) / 2) * sx}px`;
       vid.style.top = `${cr.top - pr.top + box.imgY * sy}px`;
       vid.style.width = `${box.bw * sx}px`;
       vid.style.height = `${box.bh * sy}px`;

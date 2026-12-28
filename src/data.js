@@ -91,7 +91,11 @@ export const STAGES = [
   // Nuova Akihabara: slot preparato, bloccata/in arrivo finché Francesco
   // non fornisce l'immagine e non la creiamo. Nessun file da caricare ora.
   { id:"akihabara", unlocked:false, hidden:false, playable:false, comingSoon:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Nuova Akihabara in arrivo.", file:null, video:null, rain:0, tint:0xffffff },
-  { id:"sensoji", unlocked:false, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi.", file:"assets/stages/sensoji-asakusa.jpg", rain:0, tint:0xffe3c2 },
+  // Sensōji attivo: video-sfondo 3D in loop senza audio approvato da
+  // Francesco (braciere/fumo, ciliegi/petali, gente alle bancarelle,
+  // bambino matsuri in basso a destra). frameScale/focusX tengono il
+  // bambino visibile nel canvas 1280x720 senza deformare la scena.
+  { id:"sensoji", unlocked:true, playable:true, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.05, focusX:1, rain:0, tint:0xffffff },
   { id:"dotonbori", unlocked:false, name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
   { id:"kabukicho", unlocked:false, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
   { id:"denden", unlocked:false, name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
@@ -99,10 +103,10 @@ export const STAGES = [
   { id:"odaiba", unlocked:false, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-new-2.jpg", rain:0, tint:0xffffff },
 ];
 
-// Livelli sbloccati uno alla volta. In questo momento NON c'è nessuno
-// stage giocabile: Akihabara Old è nascosta/irraggiungibile e la nuova
-// Akihabara è solo uno slot bloccato in attesa dell'immagine. Mai usare
-// la Old come fallback: resolve/random restituiscono -1.
+// Livelli sbloccati uno alla volta. Ora è giocabile solo Sensōji:
+// Akihabara Old è nascosta/irraggiungibile e la nuova Akihabara è solo
+// uno slot bloccato in attesa dell'immagine. Mai usare la Old come
+// fallback: resolve/random scelgono solo tra gli sbloccati visibili.
 export const isStageHidden = i => !!STAGES[i]?.hidden;
 export const isStageUnlocked = i => !!STAGES[i]?.unlocked && !STAGES[i]?.hidden;
 export const visibleStageIndexes = () =>

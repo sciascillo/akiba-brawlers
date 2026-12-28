@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.2.2: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.3: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -74,12 +74,14 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   queueStageSelectAssets(s);
   check("StageSelect poster visibili con file: niente Old, niente nuova senza immagine",
     keys(s).filter(k => k.startsWith("stage-")).length === 6 &&
+    keys(s).includes("stage-sensoji") &&
+    s.queued.some(([k, u]) => k === "stage-sensoji" && u === "assets/stages/sensoji-3d-poster.jpg") &&
     !keys(s).includes("stage-akihabara-old") && !keys(s).includes("stage-akihabara"));
   check("StageSelect niente extra/NPC/video bloccati",
     !keys(s).some(k => ["torre", "npc", "kiryu", "majima", "odaiba-sheet", "odaiba-crowd", "maids"].includes(k)));
 }
 
-/* Versus/Fight sciascillo vs Bass senza stage giocabile: solo lottatori/HUD. */
+/* Versus/Fight sciascillo vs Bass su Sensōji (Old forzata risolve lì). */
 {
   // Ritratti/poster/placche già in cache da Boot/Select/StageSelect.
   const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara-old",
@@ -94,6 +96,9 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("speciali solo dei scelti (cartucce+Emil, niente Zaku/carro/lettera)",
     ks.includes("spec-cart-0") && ks.includes("spec-emil") &&
     !ks.includes("spec-zaku") && !ks.includes("spec-renault-ft") && !ks.includes("spec-lettera"));
+  check("Versus accoda poster Sensōji, mai Old/Akihabara",
+    ks.includes("stage-sensoji") && !ks.includes("stage-akihabara-old") &&
+    !ks.includes("stage-akihabara"));
   check("HUD fight senza ready/you-win/player", ks.includes("hud-health-p1") &&
     !ks.includes("hud-ready") && !ks.includes("hud-you-win") && !ks.includes("hud-player1"));
   check("annunci vecchi solo ann-vs", ks.filter(k => k.startsWith("ann-")).join() === "ann-vs");
@@ -114,11 +119,13 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     keys(s).includes("spec-zaku"));
 }
 
-/* Stage bloccato/nascosto mai in Fight: nessun fallback Akihabara Old. */
+/* Stage bloccato/nascosto mai in Fight: Old forzata risolve Sensōji. */
 {
   const s = stubScene();
   queueFightAssets(s, [0, 1], 0); // Akihabara Old nascosta forzata
-  check("Fight con Old forzata: niente poster/video/extra Old",
+  check("Fight con Old forzata: poster Sensōji, niente Old/Akihabara/extra",
+    keys(s).includes("stage-sensoji") &&
+    s.queued.some(([k, u]) => k === "stage-sensoji" && u === "assets/stages/sensoji-3d-poster.jpg") &&
     !keys(s).includes("stage-akihabara-old") && !keys(s).includes("stage-akihabara") &&
     !keys(s).includes("odaiba-sheet"));
 }
@@ -178,9 +185,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.2.2 ovunque",
-    JSON.parse(read("package.json")).version === "1.2.2" &&
-    index.includes("v1.2.2") && !index.includes("v1.2.1"));
+  check("versione 1.2.3 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.3" &&
+    index.includes("v1.2.3") && !index.includes("v1.2.2") &&
+    index.includes("lib/phaser.min.js?v=1.2.3") &&
+    index.includes("src/main.js?v=1.2.3"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

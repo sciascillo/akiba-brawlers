@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.2
+# 🥊 Akiba Brawlers Alpha — v1.2.3
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,17 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.2.3 — Tempio Sensōji attivo in video 3D**: nuovo sfondo-loop
+  panoramico senza audio (`assets/stages/sensoji-3d-loop.mp4`, 11s,
+  poster dalla stessa inquadratura) approvato da Francesco: braciere
+  con fumo che sale, ciliegi che ondeggiano e perdono petali, gente
+  lungo le bancarelle, centro libero per i combattenti e bambino in
+  abito matsuri con mela caramellata in basso a destra vicino alla
+  lanterna di pietra (inquadratura allineata per tenerlo visibile).
+  Sensōji è l'unico stage sbloccato e selezionabile (Arcade/random
+  inclusi); nuova Akihabara resta bloccata/in arrivo, Akihabara Old
+  resta nascosta e irraggiungibile, gli altri stage restano bloccati.
+  Niente petali duplicati a codice: sono già nel video.
 - **v1.2.2 — Intro→menu robusta e stage in transizione**: watchdog
   reale e input DOM in Intro, menu Title con fallback anche se
   sfondo/hero/logo/bottoni/audio falliscono. Akihabara Old è nascosta

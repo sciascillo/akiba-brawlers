@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.2.2): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.2.3): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,7 +13,7 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, personaggi/stage bloccati mai
 // in partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.2";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.3";
 
 export const LOAD_WATCHDOG_MS = 8000;
 export const BOOT_DEADLINE_MS = 7000;
@@ -103,7 +103,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.2.2): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.2.3): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // logo e poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -187,8 +187,8 @@ export function queueFightAssets(scene, chosen, stageIdx) {
       n += queueImage(scene, "spec-" + id, `assets/specials/${id}.png`);
   }
   if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
-  // Extra solo dello stage scelto (mai bloccati/nascosti; nessuno stage
-  // giocabile = nessun extra, in particolare mai Akihabara Old).
+  // Extra solo dello stage scelto (mai bloccati/nascosti; Sensōji usa
+  // solo poster+video, in particolare mai extra di Akihabara Old).
   if (st?.id === "denden") {
     n += queueImage(scene, "torre", "assets/stages/den-den-town-torre.png");
     n += queueImage(scene, "maids", "assets/maids-v2.png");
@@ -338,7 +338,9 @@ export function registerStageCard(scene, stageIdx) {
   const target = 276 / 140;
   let cw = src.width, ch = src.width / target;
   if (ch > src.height) { ch = src.height; cw = src.height * target; }
-  tex.add("card", 0, (src.width - cw) / 2, (src.height - ch) / 2, cw, ch);
+  // focusX (Sensōji=1) tiene visibile il bambino matsuri a destra.
+  tex.add("card", 0, (src.width - cw) * (st.focusX ?? .5),
+    (src.height - ch) * (st.focusY ?? .5), cw, ch);
 }
 
 export function registerPortraitFrames(scene, charIdx) {

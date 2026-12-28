@@ -1,5 +1,5 @@
-// Regressione v1.0.9: Akihabara = video-sfondo 3D in loop approvato,
-// niente animazioni Akihabara disegnate a codice, fallback poster,
+// Regressione video-stage: Sensōji attivo in loop 3D senza audio
+// (v1.2.3), Akihabara Old nascosta conservata, fallback poster,
 // pausa/blur/visibility, destroy senza leak, menu non bloccato.
 import assert from "node:assert";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -16,13 +16,28 @@ const pkg = JSON.parse(read("package.json"));
 check("file video presente in assets/stages", existsSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)));
 check("video ~2,3 MB", statSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)).size > 2_000_000);
 check("data conserva video Akihabara Old nascosta", data.includes('video:"assets/stages/akihabara-3d-loop.mp4"'));
+check("video+poster Sensōji presenti", existsSync(new URL("assets/stages/sensoji-3d-loop.mp4", root)) &&
+  existsSync(new URL("assets/stages/sensoji-3d-poster.jpg", root)) &&
+  statSync(new URL("assets/stages/sensoji-3d-loop.mp4", root)).size > 7_000_000);
+check("data Sensōji sbloccato con video/poster nuovi e tint neutro",
+  data.includes('id:"sensoji", unlocked:true, playable:true') &&
+  data.includes('file:"assets/stages/sensoji-3d-poster.jpg"') &&
+  data.includes('video:"assets/stages/sensoji-3d-loop.mp4"') &&
+  data.includes("frameScale:1.05, focusX:1") && data.includes("tint:0xffffff"));
+{ // MP4 Sensōji: solo traccia video, niente audio (richiesta Francesco).
+  const buf = readFileSync(new URL("assets/stages/sensoji-3d-loop.mp4", root));
+  check("MP4 Sensōji senza traccia audio (niente mp4a/soun, sì avc1)",
+    buf.includes(Buffer.from("avc1")) && !buf.includes(Buffer.from("mp4a")) &&
+    !buf.includes(Buffer.from("soun")));
+}
 check("NESSUN preload video bloccante (bug VS v1.0.9): Fight precarica solo immagini/JSON",
   !fight.includes("load.video") && !boot.includes("akihabara-3d-loop.mp4") &&
-  !loader.includes("akihabara-3d-loop.mp4"));
+  !loader.includes("akihabara-3d-loop.mp4") &&
+  !boot.includes("sensoji-3d-loop.mp4") && !loader.includes("sensoji-3d-loop.mp4"));
 check("video DOM differito a fine create, niente Phaser Video/rVFC bloccante",
   fight.includes("this.pendingStageVideo = st.video") &&
   fight.includes("setTimeout(() => {") &&
-  fight.includes("this.startStageVideoAsync(bw, bh, imgY, src)") &&
+  fight.includes("this.startStageVideoAsync(bw, bh, imgX, imgY, src)") &&
   fight.includes('document.createElement("video")') &&
   !fight.includes("this.load.video") && !fight.includes("this.add.video") &&
   !fight.includes("probe.requestVideoFrameCallback"));
@@ -39,9 +54,12 @@ check("src video da stage.video con cache-busting versione",
 check("loop muto autoplay playsInline",
   fight.includes("vid.muted = true") && fight.includes("vid.loop = true") &&
   fight.includes("vid.playsInline = true") && fight.includes("vid.autoplay = true"));
-check("stage cover tutto canvas, niente barra nera sotto, sync FIT/fullscreen",
+check("stage cover default + framing Sensōji col bambino visibile, sync FIT/fullscreen",
   fight.includes("Math.max(W / img.width, H / img.height)") &&
-  fight.includes("img.setPosition((W - bw) / 2, (H - bh) / 2)") &&
+  fight.includes("(W / img.width) * st.frameScale") &&
+  fight.includes("img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2)") &&
+  fight.includes("box.imgX ?? (W - box.bw) / 2") &&
+  loader.includes("(src.width - cw) * (st.focusX ?? .5)") &&
   !fight.includes("H - bh - 58") &&
   fight.includes("syncStageVideoPosition") &&
   fight.includes('document.addEventListener("fullscreenchange", sync)') &&
@@ -65,6 +83,8 @@ check("destroy a shutdown e uscita menu, niente leak/doppioni",
   fight.includes("this.destroyStageVideo();\n      this.clearSpecialBanner();\n      for (const k in touchState)") &&
   fight.includes('querySelectorAll?.(".stage-video")') &&
   fight.includes("vid.remove?.()"));
+check("niente petali Sensōji a codice (duplicati del video)",
+  !fight.includes("this.petals") && !fight.includes('st.id === "sensoji"'));
 check("altri stage invariati (denden/kabukicho/odaiba presenti)",
   fight.includes('st.id === "denden"') && fight.includes('st.id === "kabukicho"') &&
   fight.includes('st.id === "odaiba"'));

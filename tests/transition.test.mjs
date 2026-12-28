@@ -135,7 +135,7 @@ globalThis.Phaser = { Scene, BlendModes: { ADD: 1 },
 
 const menu = await import("../src/scenes/MenuScenes.js");
 const fightMod = await import("../src/scenes/FightScene.js");
-const data = await import("../src/data.js?v=1.2.2");
+const data = await import("../src/data.js?v=1.2.3");
 const tick = () => new Promise(r => setTimeout(r, 10));
 
 // 0) Intro -> Title robusta: input DOM, watchdog reale/update, asset esplosi.
@@ -172,28 +172,27 @@ const tick = () => new Promise(r => setTimeout(r, 10));
 {
   const title = new menu.TitleScene();
   title.create();
-  check("Title normale: menu centrale 9 voci + messaggio nessuno stage",
-    title.menu.rows.length === 9 && title.lockMsg.text.includes("nessuno stage giocabile"));
+  check("Title normale: menu centrale 9 voci, nessun messaggio nessuno-stage",
+    title.menu.rows.length === 9 && !title.lockMsg.text.includes("nessuno stage"));
 }
-// Nessuno stage giocabile: Versus/Fight forzati non accedono a Old.
+// Stage forzato su Akihabara Old (registry=0): Versus/Fight risolvono
+// su Sensōji attivo, mai sulla Old nascosta.
 {
   const versus = new menu.VersusScene();
   versus.create();
-  check("Versus senza stage: messaggio, niente Fight", versus.noStage && !versus.started);
+  check("Versus con Old forzata: risolve Sensōji, niente noStage",
+    !versus.noStage && versus.registry.get("stageIdx") === 2);
   versus.goFight();
-  check("Versus senza stage skip -> Title", versus.started === "Title");
+  check("Versus con Old forzata skip -> Fight", versus.started === "Fight");
   const fight = new fightMod.FightScene();
   fight.create();
-  check("Fight senza stage: niente match/stage Old", fight.noStage && !fight.match && !fight.stage);
+  check("Fight con Old forzata: match su Sensōji, mai Old",
+    !fight.noStage && !!fight.match && fight.stage?.id === "sensoji");
   fight.update(0, 16);
-  check("Fight senza stage update sicuro", !fight.started);
-  fight.goTitleNoStage();
-  check("Fight senza stage -> Title", fight.started === "Title");
+  check("Fight Sensōji update sicuro", !!fight.match);
 }
-// Simula SOLO nei test la futura nuova Akihabara creata/sbloccata (non la
-// Old): così Versus/Fight/video restano coperti per quando esisterà.
-Object.assign(data.STAGES[1], { unlocked: true, playable: true,
-  file: "assets/stages/akihabara.jpg", video: "assets/stages/akihabara-3d-loop.mp4" });
+check("data condivisa: Sensōji unico sbloccato",
+  data.STAGES.filter(st => st.unlocked).map(st => st.id).join() === "sensoji");
 
 // 1) Versus normale: timer 2,6s registrato, transizione a Fight.
 {
@@ -229,7 +228,7 @@ Object.assign(data.STAGES[1], { unlocked: true, playable: true,
   await tick();
   check("video DOM differito muto loop playsInline",
     !!fight.stageVideo && fight.stageVideo.muted && fight.stageVideo.loop &&
-    fight.stageVideo.playsInline && fight.stageVideo.src.includes("akihabara-3d-loop.mp4?v="));
+    fight.stageVideo.playsInline && fight.stageVideo.src.includes("sensoji-3d-loop.mp4?v=1.2.3"));
   check("video DOM playing: opaco, poster/cielo nascosti",
     fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible && !fight.stageSky.visible);
   check("video DOM posizionato su area stage", !!fight.stageVideo.style.width && !!fight.stageVideo.style.left);

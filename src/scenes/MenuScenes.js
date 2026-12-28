@@ -1,4 +1,4 @@
-// Scene menu v1.2.2 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.2.3 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
@@ -7,12 +7,12 @@
 // bloccati; Akihabara Old nascosta/irraggiungibile, nuova Akihabara bloccata.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.2";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.2";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.2";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.3";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.3";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.3";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.2";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.3";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {
@@ -448,7 +448,7 @@ export class TitleScene extends Phaser.Scene {
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
     if (!hasPlayableStage()) {
-      this.lockMsg.setText("Nuova Akihabara in arrivo: nessuno stage giocabile al momento.")
+      this.lockMsg.setText("Nessuno stage giocabile al momento.")
         .setAlpha(1);
     }
     const titleItems = TITLE_MODES.map(m => ({
@@ -956,7 +956,7 @@ export class StageSelectScene extends Phaser.Scene {
     smallButton(this, 828, 676, "menu-btn-confirm", "CONFIRM", () => this.confirm(), 230, 56);
     this.add.text(W/2, 676, hasPlayableStage()
       ? "○ conferma • ✕ indietro"
-      : "Nuova Akihabara in arrivo • nessuno stage giocabile al momento",
+      : "Nessuno stage giocabile al momento",
       { fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#9fb0c3" }).setOrigin(.5);
     this.refresh();
   }
@@ -974,7 +974,7 @@ export class StageSelectScene extends Phaser.Scene {
     const card = this.cards[this.cursorPos];
     this.lockMsg.setText(hasPlayableStage()
       ? `🔒 ${STAGES[this.cursor].name}: bloccato, in arrivo più avanti.`
-      : `🔒 ${STAGES[this.cursor].name}: in arrivo. Nessuno stage giocabile al momento.`);
+      : `🔒 ${STAGES[this.cursor].name}: bloccato, in arrivo più avanti.`);
     this.tweens.killTweensOf(this.lockMsg);
     this.lockMsg.setAlpha(1);
     this.tweens.add({ targets: this.lockMsg, alpha: 0, delay: 1600, duration: 500 });
@@ -1056,11 +1056,11 @@ export class VersusScene extends Phaser.Scene {
     const st = stageIdx >= 0 ? STAGES[stageIdx] : null;
     posterBg(this, stageIdx, { bg: "menu-menu-bg", shade: .28 });
     if (!st) {
-      // Nessuno stage giocabile: messaggio chiaro e ritorno al menu.
+      // Fallback senza stage giocabili: messaggio chiaro e ritorno al menu.
       // Akihabara Old resta nascosta e irraggiungibile, mai fallback.
       this.noStage = true;
       this.add.rectangle(W/2, H/2, 900, 300, 0x080a14, .94).setStrokeStyle(3, 0xffb020);
-      this.add.text(W/2, 292, "NUOVA AKIHABARA IN ARRIVO", { fontFamily: FONT,
+      this.add.text(W/2, 292, "NESSUNO STAGE GIOCABILE", { fontFamily: FONT,
         fontSize: "42px", fontStyle: "italic", color: "#ffffff",
         stroke: "#8f0a18", strokeThickness: 7 }).setOrigin(.5);
       this.add.text(W/2, 366,

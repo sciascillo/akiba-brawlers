@@ -187,22 +187,25 @@ sel2.registry.set("chosen", [1, 2]); sel2.create(); sel2.confirm();
 check("Select step1 conferma -> StageSelect", sel2.started === "StageSelect");
 
 const stage = new scenes.StageSelectScene(); stage.create();
-check("StageSelect: 7 card visibili, Akihabara Old assente, tutte bloccate",
+check("StageSelect: 7 card, Old assente, solo Sensōji attivo, cursore su Sensōji",
   stage.cards.length === 7 &&
   stage.cards.map(c => c.stageIdx).join() === "1,2,3,4,5,6,7" &&
-  stage.cards.map(c => c.locked).join() === "true,true,true,true,true,true,true" &&
-  stage.cursor === 1);
-stage.confirm();
+  stage.cards.map(c => c.locked).join() === "true,false,true,true,true,true,true" &&
+  stage.cursor === 2 && stage.cursorPos === 1);
+stage.cursorPos = 0; stage.cursor = 1; stage.refresh(); stage.confirm();
 check("nuova Akihabara bloccata non confermabile, messaggio chiaro",
   !stage.started && !stage.confirmed &&
-  stage.lockMsg.text.includes("Nessuno stage giocabile"));
+  stage.lockMsg.text.includes("bloccato, in arrivo"));
 stage.cursorPos = 6; stage.cursor = 7; stage.refresh(); stage.confirm();
-check("ogni stage visibile bloccato non confermabile", !stage.started && !stage.confirmed);
+check("altri stage bloccati non confermabili", !stage.started && !stage.confirmed);
+stage.cursorPos = 1; stage.cursor = 2; stage.refresh(); stage.confirm();
+check("Sensōji confermabile -> Versus", stage.started === "Versus" &&
+  stage.confirmed && stage.registry.get("stageIdx") === 2);
 
 const versus = new scenes.VersusScene(); versus.create();
-check("Versus crea con watchdog armato", !!versus.versusWatchdog);
+check("Versus crea con watchdog armato su Sensōji", !!versus.versusWatchdog && !versus.noStage);
 versus.goFight();
-check("Versus senza stage giocabile -> Title, mai Fight/Old", versus.started === "Title" && versus.noStage);
+check("Versus -> Fight su Sensōji, mai Old", versus.started === "Fight" && !versus.noStage);
 const end = new scenes.MatchEndScene(); end.create();
 check("MatchEnd crea menu placche", end.menu.rows.length >= 3);
 
