@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.0.16";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.0.16";
-import { sfx, voice } from "../audio.js?v=1.0.16";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.0.17";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.0.17";
+import { sfx, voice } from "../audio.js?v=1.0.17";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -44,7 +44,7 @@ export class Match {
     this.projectiles = []; this.combo = [0, 0]; this.comboT = [0, 0];
     this.timer = 60; this.phase = "intro"; this.phaseT = 0;
     this.fightAnnounced = false; this.lastMove = "—";
-    this.fx("clearCutin");
+    this.fx("clearSpecialBanner");
     this.perfectAnnounced = false; this.readyAnnounced = false;
     const finalRound = this.wins[0] === 1 && this.wins[1] === 1;
     this.fx("announce", finalRound ? "FINAL ROUND" : "ROUND " + this.round);
@@ -124,7 +124,7 @@ export class Match {
       loser.ko = ko; loser.attack = null; winner.attack = null; winner.winPose = true;
     } else this.fighters.forEach(f => f.attack = null);
     this.projectiles = [];
-    this.fx("clearProjectiles"); this.fx("clearCutin");
+    this.fx("clearProjectiles"); this.fx("clearSpecialBanner");
     this.phase = "roundEnd"; this.phaseT = 0; this.slow = ko ? .85 : 0; this.flash = ko ? .6 : 0;
     this.perfect = ko && winnerSide >= 0 && this.fighters[winnerSide].hp >= this.fighters[winnerSide].c.maxHp;
     this.fx("announce", ko ? "K.O.!" : winnerSide < 0 ? "DOUBLE K.O." : "TEMPO!");
@@ -152,7 +152,7 @@ export class Match {
     else if (f.y >= GROUND - 1) f.vx = 0;
     else f.vx *= .35;
     this.lastMove = `${f.c.name}: ${kind} (startup ${Math.round(a.from * 60)}f, attivo ${Math.round((a.to - a.from) * 60)}f, totale ${Math.round(a.dur * 60)}f, danno ${a.dmg})`;
-    if (kind === "special" || kind === "super") this.fx("cutin", f, kind === "super");
+    if (kind === "special" || kind === "super") this.fx("specialBanner", f, kind === "super");
     if (kind === "super") {
       sfx.super(); this.flash = Math.max(this.flash, .5); this.slow = Math.max(this.slow, .35);
       this.fx("floater", f.x + f.facing * 160, f.y - 400, f.c.super.toUpperCase() + "!", f.c.accentCss, 38);

@@ -1,4 +1,4 @@
-// Regressione bug grafici v1.0.7: occhi non stirati, barra boot visibile,
+// Regressione bug grafici: occhi solo vincitore, barra boot visibile,
 // glow a scala principale, ombra ancorata al suolo, annunci che svaniscono.
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
@@ -9,13 +9,24 @@ const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name
 const boot = read("src/scenes/BootScene.js");
 const fight = read("src/scenes/FightScene.js");
 const menu = read("src/scenes/MenuScenes.js");
+const match = read("src/game/match.js");
 const index = read("index.html");
 
 check("barra caricamento sopra il fondo", boot.includes("bar.setDepth(2)"));
-check("frame cover occhi band/end registrati", boot.includes('"band"') && boot.includes('"end"'));
+check("frame cover occhi solo end registrato", boot.includes('eyes.add("end"') && !boot.includes('"band"'));
 check("frame cover ritratti card registrato", boot.includes('por.add("card"'));
-check("cut-in usa frame band", fight.includes('"eyes-" + f.c.id, "band"'));
-check("MatchEnd usa frame end", menu.includes('"eyes-" + w.id, "end"'));
+check("niente occhi/cut-in in Fight speciale/super",
+  !fight.includes('"eyes-"') && !/cutin/i.test(fight) && !/cutin/i.test(match));
+check("speciale/super mostrano fascia col nome mossa",
+  match.includes('this.fx("specialBanner", f, kind === "super")') &&
+  fight.includes("showSpecialBanner(f, isSuper)") &&
+  fight.includes("(isSuper ? f.c.super : f.c.special)"));
+check("fascia speciale pulisce tween banner e figli",
+  fight.includes("this.tweens.killTweensOf(banner)") &&
+  fight.includes("for (const child of banner.list) this.tweens.killTweensOf(child)"));
+check("MatchEnd occhi vincitore sopra VINCE",
+  menu.includes('"eyes-" + w.id, "end"') &&
+  menu.indexOf('"eyes-" + w.id, "end"') < menu.indexOf("VINCE!"));
 check("niente tint stage", !fight.includes("setTint(st.tint)"));
 check("glow luci a scala principale", fight.includes("g.setScale(.65 + (i % 5) * .34)"));
 check("ombra solo in aria ancorata al suolo",

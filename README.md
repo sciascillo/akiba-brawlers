@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.16
+# 🥊 Akiba Brawlers Alpha — v1.0.17
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,10 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.0.17 — niente occhi in speciale/super**: rimosso il cut-in
+  occhi per tutti i personaggi e la CPU; resta una fascia sottile col
+  nome della mossa, con effetti e rallentamento super invariati. Gli
+  occhi compaiono solo del vincitore sopra VINCE a fine match.
 - **v1.0.16 — piastra nome HUD**: copertura trapezoidale completa
   dell’etichetta PLAYER 1/2 stampata sulle cornici vita (ombra inclusa),
   nome reale centrato sulla piastra.
@@ -81,8 +85,8 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   `src/game/ai.js` (IA), `src/scenes/` (Boot, menu, Fight), `src/input.js`,
   `src/audio.js`. Niente monolite.
 - Base di gameplay, sprite, stage e NPC dall'ultima versione del principale:
-  sciascillo blu con mirror nera, occhi solo del vincitore (più cut-in breve
-  su speciale/super).
+  sciascillo blu con mirror nera, occhi solo del vincitore sopra VINCE
+  (mai durante speciale/super).
 
 ## Sistemi Alpha
 

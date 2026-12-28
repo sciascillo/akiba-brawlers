@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.16";
-import { Match } from "../game/match.js?v=1.0.16";
-import { aiInput } from "../game/ai.js?v=1.0.16";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.16";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.16";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.16";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.17";
+import { Match } from "../game/match.js?v=1.0.17";
+import { aiInput } from "../game/ai.js?v=1.0.17";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.17";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.17";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.17";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -37,7 +37,7 @@ export class FightScene extends Phaser.Scene {
     this.showHitbox = false;
     this.timeMs = 0;
     this.akibaIdx = 0; this.akibaNext = 0;
-    this.cutin = null;
+    this.specialBanner = null;
 
     this.buildStage();
     this.fighterViews = [this.makeFighterView(0), this.makeFighterView(1)];
@@ -54,8 +54,8 @@ export class FightScene extends Phaser.Scene {
         floater: (x, y, text, color, size) => this.floater(x, y, text, color, size),
         rgbSplit: f => { this.afterimage(f, 0xff2233, .5, -9); this.afterimage(f, 0x33ddff, .5, 9); },
         afterimage: (f, tint, alpha) => this.afterimage(f, tint, alpha, 0),
-        cutin: (f, isSuper) => this.showCutin(f, isSuper),
-        clearCutin: () => this.clearCutin(),
+        specialBanner: (f, isSuper) => this.showSpecialBanner(f, isSuper),
+        clearSpecialBanner: () => this.clearSpecialBanner(),
         announce: txt => this.announce(txt),
         counter: side => this.showCounter(side),
         projectileSpawn: (p, f) => this.spawnProjectileView(p, f),
@@ -79,6 +79,7 @@ export class FightScene extends Phaser.Scene {
       window.removeEventListener("blur", this.onBlur);
       document.removeEventListener("visibilitychange", this.onVisibility);
       this.destroyStageVideo();
+      this.clearSpecialBanner();
       for (const k in touchState) touchState[k] = false;
     });
     console.info("[ABA] Fight create OK, match avviato");
@@ -516,33 +517,40 @@ export class FightScene extends Phaser.Scene {
     this.tweens.add({ targets: s, alpha: 0, x: s.x - f.facing * 14,
       duration: 340, ease: "Quad.easeOut", onComplete: () => s.destroy() });
   }
-  showCutin(f, isSuper) {
-    this.clearCutin();
-    const band = this.add.container(0, 0).setDepth(60);
+  showSpecialBanner(f, isSuper) {
+    this.clearSpecialBanner();
+    // Regola Francesco: niente occhi durante speciale/super. Resta solo
+    // una fascia sottile col nome della mossa, senza coprire l'azione.
+    const banner = this.add.container(0, 0).setDepth(60);
     const bg = this.add.graphics();
-    bg.fillStyle(0x0a0a10, 1).fillRect(-40, 230, W + 80, 212);
-    bg.fillStyle(0xe1061b, 1).fillRect(-40, 230, W + 80, 6).fillRect(-40, 436, W + 80, 6);
-    const eyes = this.add.image(W/2, 336, "eyes-" + f.c.id, "band");
-    eyes.setDisplaySize(W + 140, 196); // frame cover: niente occhi schiacciati
+    bg.fillStyle(0x0a0a10, .88).fillRect(-40, 440, W + 80, 64);
+    bg.fillStyle(0xe1061b, 1).fillRect(-40, 440, W + 80, 5).fillRect(-40, 499, W + 80, 5);
     const label = this.add.text(W/2, 472,
       `${f.c.name.toUpperCase()} — ${(isSuper ? f.c.super : f.c.special).toUpperCase()}`,
       { fontFamily: FONT, fontSize: "32px", fontStyle: "italic", color: "#ffffff",
         stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
-    band.add([bg, eyes, label]);
+    banner.add([bg, label]);
     const dir = f.side === 0 ? 1 : -1;
-    band.x = dir * W * .55; band.alpha = 0;
-    this.tweens.add({ targets: band, x: 0, alpha: 1, duration: 150, ease: "Cubic.easeOut" });
-    // Pan lento degli occhi + pop del nome: cut-in vivo, non statico.
-    this.tweens.add({ targets: eyes, x: W/2 - dir * 26, duration: isSuper ? 830 : 610, ease: "Sine.easeInOut" });
+    banner.x = dir * W * .55; banner.alpha = 0;
+    this.tweens.add({ targets: banner, x: 0, alpha: 1, duration: 150, ease: "Cubic.easeOut" });
     label.setScale(.7);
     this.tweens.add({ targets: label, scale: 1, duration: 200, delay: 60, ease: "Back.easeOut" });
-    this.tweens.add({ targets: band, x: -dir * W * .55, alpha: 0, delay: isSuper ? 650 : 430,
+    this.tweens.add({ targets: banner, x: -dir * W * .55, alpha: 0, delay: isSuper ? 650 : 430,
       duration: 180, ease: "Quad.easeIn",
-      onComplete: () => { band.destroy(); if (this.cutin === band) this.cutin = null; } });
-    this.cutin = band;
+      onComplete: () => {
+        this.tweens.killTweensOf(label);
+        banner.destroy();
+        if (this.specialBanner === banner) this.specialBanner = null;
+      } });
+    this.specialBanner = banner;
   }
-  clearCutin() {
-    if (this.cutin) { this.tweens.killTweensOf(this.cutin); this.cutin.destroy(); this.cutin = null; }
+  clearSpecialBanner() {
+    if (!this.specialBanner) return;
+    const banner = this.specialBanner;
+    this.specialBanner = null;
+    this.tweens.killTweensOf(banner);
+    for (const child of banner.list) this.tweens.killTweensOf(child);
+    banner.destroy();
   }
 
   spawnProjectileView(p, f) {
@@ -980,7 +988,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.0.16";
+      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.0.17";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgY };
       const sync = () => this.syncStageVideoPosition();

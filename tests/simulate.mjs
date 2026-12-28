@@ -17,8 +17,8 @@ function run(match, seconds, inputFn) {
   return result;
 }
 const idle = () => [emptyInput(), emptyInput()];
-function fresh(mode = "cpu", chosen = [0, 1]) {
-  const m = new Match({ mode, difficulty: "normale", chosen, hooks: {} });
+function fresh(mode = "cpu", chosen = [0, 1], hooks = {}) {
+  const m = new Match({ mode, difficulty: "normale", chosen, hooks });
   m.startRound();
   run(m, 1.2, idle); // intro -> fight
   assert.equal(m.phase, "fight");
@@ -107,6 +107,23 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   run(m, .1, () => [press({}, "special"), emptyInput()]);
   run(m, 3, idle);
   check("speciale Momo colpisce", m.fighters[1].hp < 96);
+}
+// Speciale/super: fascia nome per entrambi i lati, effetti super intatti
+{
+  const banners = [], floaters = [];
+  const hooks = {
+    specialBanner: (f, isSuper) => banners.push([f.side, isSuper]),
+    floater: (...args) => floaters.push(args),
+  };
+  const m = fresh("cpu", [0, 2], hooks);
+  m.fighters.forEach(f => f.energy = 100);
+  check("speciale P1 avvia fascia nome", m.startAttack(m.fighters[0], "special"));
+  m.fighters[0].attack = null;
+  check("super CPU/P2 avvia fascia nome", m.startAttack(m.fighters[1], "super"));
+  check("fascia speciale+super senza cut-in occhi",
+    JSON.stringify(banners) === JSON.stringify([[0, false], [1, true]]));
+  check("super mantiene flash/rallentamento/nome floater",
+    m.flash >= .5 && m.slow >= .35 && floaters.some(a => String(a[2]).includes("IMPATTO DELLA COMETA")));
 }
 // Allenamento: niente KO
 {

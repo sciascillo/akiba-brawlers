@@ -85,6 +85,6 @@ check("piastra nome copre PLAYER 1/2 stampato e ombra",
 check("nome reale centrato su piastra con shrink nomi lunghi",
   fight.includes("i === 0 ? 176 : W - 176, 32") &&
   fight.includes("if (t.width > 154 && t.setFontSize)"));
-check("versione 1.0.16 coerente", read("package.json").includes('"1.0.16"') &&
-  read("index.html").includes("v1.0.16") && fight.includes("?v=1.0.16"));
+check("versione 1.0.17 coerente", read("package.json").includes('"1.0.17"') &&
+  read("index.html").includes("v1.0.17") && fight.includes("?v=1.0.17"));
 console.log(`\n${n} TEST HUD SUPERATI`);

@@ -60,7 +60,7 @@ check("blur e scheda nascosta gestiti",
   fight.includes('window.addEventListener("blur", this.onBlur)') &&
   fight.includes('document.addEventListener("visibilitychange", this.onVisibility)'));
 check("destroy a shutdown e uscita menu, niente leak/doppioni",
-  fight.includes("this.destroyStageVideo();\n      for (const k in touchState)") &&
+  fight.includes("this.destroyStageVideo();\n      this.clearSpecialBanner();\n      for (const k in touchState)") &&
   fight.includes('querySelectorAll?.(".stage-video")') &&
   fight.includes("vid.remove?.()"));
 check("altri stage invariati (denden/kabukicho/odaiba presenti)",

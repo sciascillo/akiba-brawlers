@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.16";
-import { installKeyboard } from "../input.js?v=1.0.16";
+import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.17";
+import { installKeyboard } from "../input.js?v=1.0.17";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -101,17 +101,14 @@ export class BootScene extends Phaser.Scene {
       tex.add("card", 0, (src.width - cw) / 2, (src.height - ch) / 2, cw, ch);
     }
     // Frame "cover" occhi/ritratti: crop centrale in proporzione di
-    // destinazione, così cut-in/MatchEnd/card non stirano le immagini
-    // (occhi ~3,1:1 schiacciati in bande 8,5:1 erano il bug più visibile).
+    // destinazione, così MatchEnd/card non stirano le immagini.
+    // Gli occhi compaiono solo a fine match, sopra il vincitore.
     for (const c of CHARS) {
       const eyes = this.textures.get("eyes-" + c.id);
-      if (eyes.key !== "__MISSING") {
-        const s = eyes.getSourceImage();
-        for (const [name, ratio] of [["band", (W + 80) / 196], ["end", W / 168]]) {
-          if (eyes.has(name)) continue;
-          const ch = Math.min(s.height, s.width / ratio);
-          eyes.add(name, 0, 0, (s.height - ch) / 2, s.width, ch);
-        }
+      if (eyes.key !== "__MISSING" && !eyes.has("end")) {
+        const s = eyes.getSourceImage(), ratio = W / 168;
+        const ch = Math.min(s.height, s.width / ratio);
+        eyes.add("end", 0, 0, (s.height - ch) / 2, s.width, ch);
       }
       const por = this.textures.get("portrait-" + c.id);
       if (por.key !== "__MISSING") {
