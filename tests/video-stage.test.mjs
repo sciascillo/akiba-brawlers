@@ -9,14 +9,16 @@ let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
 const fight = read("src/scenes/FightScene.js");
 const boot = read("src/scenes/BootScene.js");
+const loader = read("src/loader.js");
 const data = read("src/data.js");
 const pkg = JSON.parse(read("package.json"));
 
 check("file video presente in assets/stages", existsSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)));
 check("video ~2,3 MB", statSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)).size > 2_000_000);
 check("data dichiara video Akihabara", data.includes('video:"assets/stages/akihabara-3d-loop.mp4"'));
-check("NESSUN preload video bloccante in Fight (bug VS v1.0.9)",
-  !/^\s*preload\s*\(/m.test(fight) && !boot.includes("akihabara-3d-loop.mp4"));
+check("NESSUN preload video bloccante (bug VS v1.0.9): Fight precarica solo immagini/JSON",
+  !fight.includes("load.video") && !boot.includes("akihabara-3d-loop.mp4") &&
+  !loader.includes("akihabara-3d-loop.mp4"));
 check("video DOM differito a fine create, niente Phaser Video/rVFC bloccante",
   fight.includes("this.pendingStageVideo = st.id") &&
   fight.includes("setTimeout(() => {") &&

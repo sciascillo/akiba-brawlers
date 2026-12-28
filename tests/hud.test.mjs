@@ -8,6 +8,7 @@ let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
 
 const boot = read("src/scenes/BootScene.js");
+const loader = read("src/loader.js");
 const fight = read("src/scenes/FightScene.js");
 const menu = read("src/scenes/MenuScenes.js");
 const match = read("src/game/match.js");
@@ -23,7 +24,7 @@ for (const a of assets) {
   const buf = readFileSync(p);
   check(`asset hud/${a}.png è PNG valido`, buf.subarray(1, 4).toString() === "PNG");
 }
-check("Boot carica asset HUD", boot.includes('L.image("hud-" + n, `assets/hud/${n}.png`)'));
+check("HUD caricato lazy in Fight/Versus, non in Boot", loader.includes('queueImage(scene, "hud-" + name') && !boot.includes("assets/hud"));
 check("script estrazione riproducibile", extract.includes("BOXES") && extract.includes("flood"));
 // v1.0.15: asset migliorati a 2x (dimensioni IHDR PNG big-endian).
 const pngSize = a => { const b = readFileSync(new URL(`assets/hud/${a}.png`, root));
@@ -47,7 +48,7 @@ check("stun/guard piccoli", fight.includes("hud-stun-bar") && fight.includes("hu
 check("fallback HUD senza asset", fight.includes("Fallback senza asset") && fight.includes("hudTex"));
 check("annunci FIGHT/KO/DOUBLE/PERFECT/FINAL (niente READY)",
   ["hud-fight","hud-ko","hud-double-ko","hud-perfect","hud-final-round"].every(k => fight.includes(k)) &&
-  !fight.includes("hud-ready") && !boot.includes('"ready"'));
+  !fight.includes("hud-ready") && !loader.includes('"ready"'));
 check("match intro ROUND -> FIGHT diretto senza READY",
   !match.includes('"READY"') && match.includes('fx("announce", "FIGHT!")'));
 check("match PERFECT solo vittoria senza danni", match.includes("this.perfect = ko") && match.includes('fx("announce", "PERFECT")'));
@@ -64,7 +65,7 @@ check("velo HUD graduale senza barra nera", fight.includes("fillGradientStyle(0x
 check("cornici vita più grandi con ombra", fight.includes("532, 99") && fight.includes("hudShadow"));
 check("ritratto a rombo con maschera e bordo accent",
   fight.includes("createGeometryMask") && fight.includes('tex.has("hud")') &&
-  boot.includes('por.add("hud"'));
+  loader.includes('por.add("hud"'));
 check("vita segmentata con bordo luminoso e pulsazione bassa",
   fight.includes("bw * k / 10") && fight.includes("hpFrac <= .25"));
 check("timer più grande, pulsazione ultimi 10s",
@@ -87,6 +88,6 @@ check("piastra nome copre PLAYER 1/2 stampato e ombra",
 check("nome reale centrato su piastra con shrink nomi lunghi",
   fight.includes("i === 0 ? 176 : W - 176, 32") &&
   fight.includes("if (t.width > 154 && t.setFontSize)"));
-check("versione 1.1.0 coerente", read("package.json").includes('"1.1.0"') &&
-  read("index.html").includes("v1.1.0") && fight.includes("?v=1.1.0"));
+check("versione 1.1.1 coerente", read("package.json").includes('"1.1.1"') &&
+  read("index.html").includes("v1.1.1") && fight.includes("?v=1.1.1"));
 console.log(`\n${n} TEST HUD SUPERATI`);

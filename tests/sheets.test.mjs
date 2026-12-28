@@ -60,13 +60,15 @@ for (const c of CHARS) {
 }
 
 const boot = read("src/scenes/BootScene.js");
+const loader = read("src/loader.js");
 const fight = read("src/scenes/FightScene.js");
 const matchSrc = read("src/game/match.js");
-check("Boot carica sheet+atlas per personaggio e mirror",
-  boot.includes('L.image("sheet-" + c.id') && boot.includes('-mirror.webp') &&
-  boot.includes('L.json("sheet-" + c.id + "-atlas"'));
-check("Boot registra frame semantici, fallback legacy resta",
-  boot.includes('tex.add(name, 0, x, y, w, h)') && boot.includes('"sprites-mirror"'));
+check("sheet+atlas lazy per lottatori scelti, mirror solo mirror match",
+  loader.includes('queueImage(scene, "sheet-" + c.id + suffix') &&
+  loader.includes("picks[0] === picks[1]") && !boot.includes("assets/sheets"));
+check("frame semantici registrati, fallback legacy solo su errore sheet",
+  loader.includes('tex.add(name, 0, x, y, w, h)') &&
+  loader.includes('file.key.startsWith("sheet-")') && loader.includes("queueLegacy"));
 check("Fight usa sheet con fallback legacy se manca",
   fight.includes("sheetFor(f, mirror)") && fight.includes("legacyFrameFor(f)") &&
   fight.includes('"__MISSING"'));
@@ -86,7 +88,7 @@ check("build_sheets.py riproducibile presente",
 /* Niente READY: intro ROUND -> FIGHT! diretto, audio coerente. */
 check("niente READY in match/fight/boot",
   !matchSrc.includes('"READY"') && !fight.includes("hud-ready") &&
-  !boot.includes('"ready"') && !fight.includes('"READY"'));
+  !loader.includes('"ready"') && !fight.includes('"READY"'));
 {
   const announced = [];
   const m = new Match({ mode: "cpu", difficulty: "normale", chosen: [0, 1],

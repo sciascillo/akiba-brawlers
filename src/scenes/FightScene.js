@@ -1,11 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.1.0";
-import { Match } from "../game/match.js?v=1.1.0";
-import { aiInput } from "../game/ai.js?v=1.1.0";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.1.0";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.1.0";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.1.0";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.1.1";
+import { Match } from "../game/match.js?v=1.1.1";
+import { aiInput } from "../game/ai.js?v=1.1.1";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.1.1";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.1.1";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.1.1";
+import { beginSceneLoad, queueFightAssets, registerSheetFrames,
+  registerLegacyFrames, registerPortraitFrames, registerStageExtras,
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.1.1";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -17,13 +20,18 @@ const MAID_PICKS = [3, 10, 17, 24, 5, 12, 19, 26, 8, 15, 22, 1, 9, 16, 23, 6];
 export class FightScene extends Phaser.Scene {
   constructor() { super("Fight"); }
 
-  // NIENTE preload() in Fight: Phaser aspetta la fine del preload prima
-  // di chiamare create(), e un video che non emette mai "canplay" in un
-  // browser lasciava il gioco bloccato sulla schermata VS (bug v1.0.9).
-  // Il video-sfondo si carica in modo asincrono da create(), sopra il
-  // poster già visibile: la partita parte subito comunque.
+  // Preload SOLO immagini/JSON del match scelto (di solito già caricati
+  // in Versus: dedup, zero attese). Il video-sfondo resta fuori dal
+  // preload: un "canplay" mai arrivato bloccava il VS (bug v1.0.9), si
+  // carica asincrono da create() sopra il poster già visibile.
+  preload() {
+    beginSceneLoad(this, "Preparazione combattimento…", () =>
+      queueFightAssets(this, this.registry.get("chosen"), this.registry.get("stageIdx")));
+  }
 
   create() {
+    hideLoading();
+    ensureGeneratedTextures(this);
     this.mode = this.registry.get("mode");
     this.difficulty = this.registry.get("difficulty");
     this.chosen = this.registry.get("chosen").map(resolveCharIdx); // mai bloccati in partita
@@ -33,6 +41,13 @@ export class FightScene extends Phaser.Scene {
     this.stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
     this.registry.set("stageIdx", this.stageIdx);
     this.stage = STAGES[this.stageIdx];
+    // Frame sheet/legacy/ritratti/extra dello stage scelto.
+    registerSheetFrames(this, this.chosen[0], false);
+    registerSheetFrames(this, this.chosen[1], this.chosen[0] === this.chosen[1]);
+    registerLegacyFrames(this, false);
+    registerLegacyFrames(this, true);
+    this.chosen.forEach(ci => registerPortraitFrames(this, ci));
+    registerStageExtras(this, this.stageIdx);
     this.paused = false;
     this.showHitbox = false;
     this.timeMs = 0;
@@ -633,7 +648,7 @@ export class FightScene extends Phaser.Scene {
 
   spawnProjectileView(p, f) {
     let spr;
-    if (p.img) {
+    if (p.img && this.hudTex("spec-" + p.img)) {
       spr = this.add.image(p.x, p.y, "spec-" + p.img);
       const dispH = Math.min(p.size, 350); spr.setDisplaySize(dispH * spr.width / spr.height, dispH);
       if (p.vx < 0 && !p.spin) spr.setFlipX(true);
@@ -784,9 +799,9 @@ export class FightScene extends Phaser.Scene {
     });
     this.counterImg = this.hudImg(W/2, 238, "hud-counter", 252, 98, 60);
     if (this.counterImg) this.counterImg.setVisible(false);
-    this.announceShadow = this.add.image(W/2 + 5, 305, "ann-round1")
+    this.announceShadow = this.add.image(W/2 + 5, 305, this.hudTex("hud-round1") ? "hud-round1" : "dot")
       .setDepth(59).setVisible(false).setRotation(-.02).setTint(0x000000).setAlpha(.52);
-    this.announceImg = this.add.image(W/2, 300, "ann-round1").setDepth(60).setVisible(false).setRotation(-.02);
+    this.announceImg = this.add.image(W/2, 300, this.hudTex("hud-round1") ? "hud-round1" : "dot").setDepth(60).setVisible(false).setRotation(-.02);
     this.announceText = this.hudText(W/2, 300, "", { fontFamily: FONT, fontSize: "72px",
       fontStyle: "italic", color: "#fff", stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5).setDepth(60);
     this.trainingText = this.add.text(W/2, 164, "", { fontFamily: "Arial", fontSize: "17px", color: "#fff",
@@ -1068,7 +1083,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.1.0";
+      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.1.1";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgY };
       const sync = () => this.syncStageVideoPosition();

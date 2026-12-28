@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.1.0
+# 🥊 Akiba Brawlers Alpha — v1.1.1
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,15 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.1.1 — caricamento a gruppi**: niente più preload monolitico da
+  ~30 MB che al primo accesso lasciava il canvas vuoto circa un minuto.
+  Boot carica solo intro+menu (~2,4 MB), poi ogni schermata carica ciò
+  che le serve (`src/loader.js`): ritratti in selezione, poster card in
+  stage select, sheet/HUD/speciali dei soli lottatori scelti in Versus
+  (mirror solo nel mirror match, legacy solo se una sheet manca, extra
+  solo dello stage scelto, occhi solo del vincitore). Overlay DOM con
+  barra e percentuale vera visibile da subito, watchdog 20s con
+  ricarica, timeout 15s per file con fallback.
 - **v1.1.0 — sheet complete, menu concept, niente READY**: sheet
   rifatte per tutti e 5 i personaggi + mirror (`assets/sheets/`,
   generatore `tools/build_sheets.py`): 31 animazioni e 100 frame a

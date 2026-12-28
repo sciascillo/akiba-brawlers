@@ -1,0 +1,168 @@
+// Caricamento a gruppi v1.1.1: Boot leggero, lazy per schermata,
+// mirror/bloccati/legacy solo quando servono, overlay con percentuale.
+import assert from "node:assert";
+import { readFileSync, statSync } from "node:fs";
+import { queueBootAssets, queueSelectAssets, queueStageSelectAssets,
+  queueVersusAssets, queueFightAssets, queueMatchEndAssets,
+  beginSceneLoad, LOAD_WATCHDOG_MS } from "../src/loader.js";
+
+const root = new URL("../", import.meta.url);
+const read = p => readFileSync(new URL(p, root), "utf8");
+let n = 0;
+const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
+
+/* Stub scena Phaser: registra la coda file senza scaricare nulla. */
+function stubScene(existing = []) {
+  const have = new Set(existing);
+  const queued = [];
+  const handlers = {};
+  return {
+    queued, handlers,
+    textures: { exists: k => have.has(k), get: k => ({ key: have.has(k) ? k : "__MISSING" }) },
+    cache: { json: { get: k => have.has(k) ? {} : null } },
+    load: {
+      list: new Set(), inflight: new Set(),
+      image(key, url) { queued.push([key, url]); this.list.add({ key }); },
+      json(key, url) { queued.push([key, url]); this.list.add({ key }); },
+      on(name, f) { handlers[name] = f; },
+      off(name) { delete handlers[name]; },
+    },
+  };
+}
+const keys = scene => scene.queued.map(([k]) => k);
+const bytes = scene => scene.queued.reduce((sum, [, url]) => {
+  try { return sum + statSync(new URL(url, root)).size; } catch { return sum; }
+}, 0);
+
+/* Boot: solo menu iniziale, peso crollato rispetto ai ~30 MB v1.1.0. */
+{
+  const s = stubScene();
+  const count = queueBootAssets(s);
+  const total = bytes(s);
+  check("Boot accoda solo asset menu iniziale", count === s.queued.length && count <= 26);
+  check(`Boot ~2,4 MB (misurati ${(total / 1048576).toFixed(2)} MB, prima ~30 MB)`,
+    total > 1_500_000 && total < 3_000_000);
+  check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
+    !keys(s).some(k => /^(sheet-|sprites|atlas|hud-|ann-|spec-|eyes-)/.test(k)));
+  check("Boot niente stage bloccati/extra/maids",
+    keys(s).filter(k => k.startsWith("stage-")).join() === "stage-akihabara" &&
+    !keys(s).includes("maids") && !keys(s).includes("odaiba-sheet"));
+  check("Boot ritratti solo sciascillo/Bass (lati menu)",
+    keys(s).filter(k => k.startsWith("portrait-")).sort().join() ===
+    "portrait-bass,portrait-sciascillo");
+}
+
+/* Select: ritratti tutti (visibili), sheet di nessuno. */
+{
+  const s = stubScene();
+  queueSelectAssets(s);
+  check("Select ritratti tutti inclusi bloccati visibili",
+    keys(s).filter(k => k.startsWith("portrait-")).length === 5);
+  check("Select niente sheet personaggi bloccati", !keys(s).some(k => k.startsWith("sheet-")));
+}
+
+/* StageSelect: poster card tutti, extra bloccati mai. */
+{
+  const s = stubScene();
+  queueStageSelectAssets(s);
+  check("StageSelect poster di tutti gli stage", keys(s).filter(k => k.startsWith("stage-")).length === 7);
+  check("StageSelect niente extra/NPC/video bloccati",
+    !keys(s).some(k => ["torre", "npc", "kiryu", "majima", "odaiba-sheet", "odaiba-crowd", "maids"].includes(k)));
+}
+
+/* Versus/Fight sciascillo vs Bass Akihabara: solo il match scelto. */
+{
+  // Ritratti/poster/placche già in cache da Boot/Select/StageSelect.
+  const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara",
+    "menu-btn-start", "menu-plate-main", "menu-plate-wide", "menu-flame"]);
+  queueVersusAssets(s, [0, 1], 0);
+  const ks = keys(s);
+  check("Versus prepara sheet soli lottatori scelti",
+    ks.includes("sheet-sciascillo") && ks.includes("sheet-bass") &&
+    !ks.some(k => /sheet-(zechs|momo|enigmimmo)/.test(k)));
+  check("niente mirror se personaggi diversi", !ks.some(k => k.includes("-mirror")));
+  check("niente legacy se sheet presenti", !ks.some(k => k.startsWith("sprites") || k.startsWith("atlas")));
+  check("speciali solo dei scelti (cartucce+Emil, niente Zaku/carro/lettera)",
+    ks.includes("spec-cart-0") && ks.includes("spec-emil") &&
+    !ks.includes("spec-zaku") && !ks.includes("spec-renault-ft") && !ks.includes("spec-lettera"));
+  check("HUD fight senza ready/you-win/player", ks.includes("hud-health-p1") &&
+    !ks.includes("hud-ready") && !ks.includes("hud-you-win") && !ks.includes("hud-player1"));
+  check("annunci vecchi solo ann-vs", ks.filter(k => k.startsWith("ann-")).join() === "ann-vs");
+  const total = bytes(s);
+  check(`Versus+Fight sciascillo/Bass ~4,6 MB (misurati ${(total / 1048576).toFixed(2)} MB)`,
+    total > 3_500_000 && total < 5_500_000);
+  // Dedup: secondo giro (Fight dopo Versus) zero file.
+  const again = queueFightAssets(s, [0, 1], 0);
+  check("Fight dopo Versus: dedup, zero attese", again === 0);
+}
+
+/* Mirror match: mirror solo lì. */
+{
+  const s = stubScene();
+  queueFightAssets(s, [2, 2], 0);
+  check("mirror match carica sheet mirror Zechs",
+    keys(s).includes("sheet-zechs") && keys(s).includes("sheet-zechs-mirror") &&
+    keys(s).includes("spec-zaku"));
+}
+
+/* Stage bloccato mai in Fight: resolveStageIdx ricade su Akihabara. */
+{
+  const s = stubScene();
+  queueFightAssets(s, [0, 1], 6); // Odaiba bloccata
+  check("Fight con stage bloccato ricade su Akihabara, niente extra Odaiba",
+    keys(s).includes("stage-akihabara") && !keys(s).includes("odaiba-sheet"));
+}
+
+/* MatchEnd: occhi solo vincitore. */
+{
+  const s = stubScene();
+  queueMatchEndAssets(s, [0, 1], 1);
+  check("MatchEnd occhi solo vincitore (Bass)",
+    keys(s).filter(k => k.startsWith("eyes-")).join() === "eyes-bass");
+}
+
+/* beginSceneLoad: percentuale, complete, fallback legacy su errore sheet. */
+{
+  const s = stubScene();
+  const seen = [];
+  const queued = beginSceneLoad(s, "Test…", () => queueFightAssets(s, [0, 1], 0),
+    v => seen.push(v));
+  check("beginSceneLoad accoda e aggancia progress/loaderror/complete",
+    queued > 0 && !!s.handlers.progress && !!s.handlers.loaderror && !!s.handlers.complete);
+  s.handlers.progress(.5);
+  check("progress percentuale inoltrata", seen.join() === "0.5");
+  const before = keys(s).length;
+  s.handlers.loaderror({ key: "sheet-bass", src: "assets/sheets/bass.webp" });
+  check("errore sheet accoda fallback legacy mirato",
+    keys(s).length > before && keys(s).includes("sprites") && keys(s).includes("atlas") &&
+    !keys(s).includes("sprites-mirror"));
+  s.handlers.complete();
+  check("complete sgancia i listener", !s.handlers.progress && !s.handlers.complete);
+  const empty = stubScene(keys(s));
+  check("coda vuota: nessun caricamento, overlay nascosto",
+    beginSceneLoad(empty, "Test…", () => queueFightAssets(empty, [0, 1], 0)) === 0);
+}
+
+/* Overlay DOM immediato + watchdog + timeout loader. */
+{
+  const index = read("index.html");
+  const main = read("src/main.js");
+  const loader = read("src/loader.js");
+  check("overlay caricamento in pagina prima di Phaser",
+    index.indexOf('id="aba-loading"') < index.indexOf("lib/phaser.min.js") &&
+    index.includes('id="aba-loading-bar"') && index.includes('id="aba-loading-pct"') &&
+    index.includes('id="aba-loading-retry"'));
+  check("watchdog 20s con ricarica, niente canvas vuoto in silenzio",
+    index.includes("20000") && index.includes("location.reload()") &&
+    LOAD_WATCHDOG_MS === 20000 && loader.includes("loadingSlow"));
+  check("timeout per file e parallelismo moderato",
+    main.includes("timeout: 15000") && main.includes("maxParallelDownloads: 8"));
+  check("voci annunciatore lazy, niente metadata in competizione",
+    read("src/audio.js").includes("function voiceEl") &&
+    !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
+  check("versione 1.1.1 ovunque",
+    JSON.parse(read("package.json")).version === "1.1.1" &&
+    index.includes("v1.1.1") && !index.includes("v1.1.0"));
+}
+
+console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

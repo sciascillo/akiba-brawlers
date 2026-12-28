@@ -7,14 +7,15 @@ const read = p => readFileSync(new URL(p, root), "utf8");
 let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
 const boot = read("src/scenes/BootScene.js");
+const loader = read("src/loader.js");
 const fight = read("src/scenes/FightScene.js");
 const menu = read("src/scenes/MenuScenes.js");
 const match = read("src/game/match.js");
 const index = read("index.html");
 
 check("barra caricamento sopra il fondo", boot.includes("bar.setDepth(2)"));
-check("frame cover occhi solo end registrato", boot.includes('eyes.add("end"') && !boot.includes('"band"'));
-check("frame cover ritratti card registrato", boot.includes('por.add("card"'));
+check("frame cover occhi solo end registrato", loader.includes('eyes.add("end"') && !loader.includes('"band"'));
+check("frame cover ritratti card registrato", loader.includes('por.add("card"'));
 check("niente occhi/cut-in in Fight speciale/super",
   !fight.includes('"eyes-"') && !/cutin/i.test(fight) && !/cutin/i.test(match));
 check("speciale/super mostrano fascia col nome mossa",

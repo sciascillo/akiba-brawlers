@@ -20,6 +20,15 @@
   #wrap{position:relative;width:min(1180px,98vw,calc((100dvh - 205px)*16/9));min-width:min(98vw,320px);aspect-ratio:16/9;border:3px solid #4a121c;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #000,0 18px 60px rgba(225,6,27,.3);background:#0d0d14}
   #wrap:fullscreen{width:100%;height:100%;border:0;border-radius:0;background:#0d0d14}
   #game{position:relative;width:100%;height:100%;overflow:hidden}#game canvas{position:relative;z-index:2;display:block;margin:0 auto;background:transparent}.stage-video{position:absolute;z-index:1;display:block;object-fit:fill;pointer-events:none;background:#0d0d14}
+  /* Overlay caricamento: visibile da subito (prima di Phaser), niente
+     canvas vuoto al primo accesso. Aggiornato da src/loader.js. */
+  #aba-loading{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(700px 420px at 50% 38%,#2a0d16 0%,#0d0d14 68%);text-align:center;padding:20px}
+  #aba-loading .aba-title{font-family:"Arial Black",sans-serif;font-style:italic;font-size:clamp(24px,4.5vw,44px);text-shadow:0 4px 0 #8f0a18,0 8px 24px #000}
+  #aba-loading .aba-track{width:min(560px,82%);height:22px;border:2px solid #5a1a24;border-radius:999px;background:#14141c;overflow:hidden}
+  #aba-loading-bar{height:100%;width:0%;background:linear-gradient(90deg,#8f0a18,#ff2233,#ffb020);border-radius:999px;transition:width .18s ease}
+  #aba-loading-pct{font-family:"Arial Black",sans-serif;font-size:20px}
+  #aba-loading-status{color:#ffb020;font-size:15px;letter-spacing:1px;max-width:88%}
+  #aba-loading-retry{display:none;background:#14141c;color:#f2f4f8;border:2px solid #ff2233;border-radius:999px;padding:9px 20px;font-weight:800;letter-spacing:1px;cursor:pointer}
   #bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
   #bar button{background:#14141c;color:#f2f4f8;border:2px solid #5a1a24;border-radius:999px;padding:8px 16px;font-weight:800;letter-spacing:1px;cursor:pointer;font-size:13px}
   #bar button:hover{border-color:#ff2233}
@@ -33,10 +42,18 @@
 <header>
   <img id="logoHead" src="assets/logo-alpha.png" alt="Akiba Brawlers Alpha"
        onerror="this.outerHTML='&lt;div class=&quot;logoFallback&quot;&gt;AKIBA BRAWLERS ALPHA&lt;/div&gt;'">
-  <div class="sub">PHASER 3 • v1.1.0</div>
+  <div class="sub">PHASER 3 • v1.1.1</div>
 </header>
 
-<div id="wrap"><div id="game"></div></div>
+<div id="wrap"><div id="game"></div>
+  <div id="aba-loading" role="status" aria-live="polite">
+    <div class="aba-title">AKIBA BRAWLERS ALPHA</div>
+    <div class="aba-track"><div id="aba-loading-bar"></div></div>
+    <div id="aba-loading-pct">0%</div>
+    <div id="aba-loading-status">Caricamento motore…</div>
+    <button id="aba-loading-retry" type="button">RICARICA LA PAGINA</button>
+  </div>
+</div>
 
 <div id="bar">
   <button id="btnSound">AUDIO: ON</button>
@@ -52,11 +69,24 @@
   <b>Controller PlayStation:</b> ○ conferma/salto • ✕ annulla • □ pugno • △ calcio • R1 speciale • R2 super • L1 provocazione • L2 dash • L3 presa • Start pausa
 </div>
 
-<footer>Akiba Brawlers Alpha v1.1.0 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
+<footer>Akiba Brawlers Alpha v1.1.1 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
 Sprite, stage, musiche e voce forniti da Francesco. Progetto fan-made non commerciale.</footer>
 
-<script src="lib/phaser.min.js?v=1.1.0"></script>
-<script type="module" src="src/main.js?v=1.1.0"></script>
+<script>
+  // Watchdog primo accesso: se motore/asset non arrivano, niente canvas
+  // vuoto in silenzio: messaggio + ricarica dopo 20 secondi.
+  document.getElementById("aba-loading-retry").onclick = () => location.reload();
+  setTimeout(() => {
+    const el = document.getElementById("aba-loading");
+    if (el && el.dataset.done !== "1" && el.style.display !== "none") {
+      document.getElementById("aba-loading-status").textContent =
+        "Caricamento lento: continuo con gli asset disponibili, oppure ricarica la pagina.";
+      document.getElementById("aba-loading-retry").style.display = "inline-block";
+    }
+  }, 20000);
+</script>
+<script src="lib/phaser.min.js?v=1.1.1"></script>
+<script type="module" src="src/main.js?v=1.1.1"></script>
 <script>
   const press = code => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code }));

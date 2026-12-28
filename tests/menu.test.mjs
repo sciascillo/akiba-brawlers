@@ -10,6 +10,7 @@ const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name
 
 const menu = read("src/scenes/MenuScenes.js");
 const boot = read("src/scenes/BootScene.js");
+const loader = read("src/loader.js");
 const index = read("index.html");
 const pkg = JSON.parse(read("package.json"));
 const v = pkg.version;
@@ -18,8 +19,8 @@ check("niente scene.make inesistente in MenuScenes", !menu.includes("scene.make"
 check("niente maschere geometriche sulle card stage",
   !menu.includes("createGeometryMask") && !menu.includes("setMask"));
 check("card stage usa frame card", menu.includes('"stage-" + st.id, "card"'));
-check("BootScene registra frame card per ogni stage",
-  boot.includes('tex.add("card"') && boot.includes("for (const st of STAGES)"));
+check("frame card stage registrato lazy (loader)",
+  loader.includes('tex.add("card"') && menu.includes("registerStageCard"));
 check("leaving resettato in Intro e Versus (scene riusate)",
   (menu.match(/this\.leaving = false/g) || []).length >= 2);
 check("guardia doppia conferma Select/StageSelect",
@@ -32,7 +33,7 @@ check("index carica main.js e phaser con ?v=" + v,
   index.includes(`src/main.js?v=${v}`) && index.includes(`lib/phaser.min.js?v=${v}`));
 check("versione in pagina allineata", index.includes("v" + v));
 for (const f of ["src/main.js", "src/input.js", "src/combat.js", "src/game/ai.js",
-  "src/game/match.js", "src/scenes/BootScene.js", "src/scenes/MenuScenes.js",
+  "src/game/match.js", "src/loader.js", "src/scenes/BootScene.js", "src/scenes/MenuScenes.js",
   "src/scenes/FightScene.js"]) {
   const imports = [...read(f).matchAll(/from "(\.[^"]+)"/g)].map(m => m[1]);
   check(`import con cache-busting in ${f}`,
@@ -64,12 +65,17 @@ for (const [name, [w, h]] of Object.entries(MENU_ASSETS)) {
   check(`asset menu ${name} PNG ${w}x${h}`,
     buf.subarray(1, 4).toString() === "PNG" &&
     buf.readUInt32BE(16) === w && buf.readUInt32BE(20) === h && buf.length > 4000);
-  check(`BootScene precarica menu-${name}`, boot.includes(`"${name}"`));
+  // Asset menu usati: accodati lazy dal loader; quelli mai usati nelle
+  // scene (select/cancel/next/previous/badge-new...) non si scaricano.
+  const used = loader.includes(`"${name}"`) || menu.includes(`"menu-${name}"`);
+  const unused = ["btn-select","btn-cancel","btn-next","btn-previous",
+    "plate-main-red","arrow-up","arrow-down","badge-new"].includes(name);
+  check(`menu-${name} ${unused ? "inutilizzato, mai scaricato" : "accodato lazy"}`,
+    unused ? !used : used);
 }
-check("BootScene mantiene preload sprite/atlas/HUD",
-  boot.includes('L.image("sprites", "assets/sprites.webp")') &&
-  boot.includes('L.json("atlas", "assets/atlas.json")') &&
-  boot.includes('L.image("hud-" + n, `assets/hud/${n}.png`)'));
+check("Boot leggero: niente sprite/atlas/HUD/sheet in preload iniziale",
+  boot.includes("queueBootAssets") && !boot.includes("assets/sprites") &&
+  !boot.includes("assets/hud") && !boot.includes("assets/sheets"));
 for (const label of ["ARCADE MODE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
   "CPU VS CPU", "ONLINE BATTLE", "CHALLENGES", "OPTIONS", "EXIT",
   "CHOOSE YOUR HERO", "VITA", "POTENZA", "VELOCITA'", "SALTO",

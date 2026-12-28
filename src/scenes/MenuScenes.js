@@ -5,9 +5,12 @@
 // Personaggi: solo sciascillo/Bass/Zechs sbloccati, Momo/Enigmimmo
 // bloccati; stage: solo Akihabara sbloccata.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.1.0";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.1.0";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.1.0";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.1.1";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.1.1";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.1.1";
+import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
+  queueVersusAssets, queueMatchEndAssets, registerStageCard,
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.1.1";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) =>
@@ -109,7 +112,7 @@ export function logoOrText(scene, x, y, width) {
     color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
   scene.add.text(x, y + 34, "ALPHA", { fontFamily: FONT, fontSize: "42px",
     fontStyle: "italic", color: "#ffb020", stroke: "#3a0d16", strokeThickness: 7 }).setOrigin(.5);
-  scene.add.text(x, y + 72, "v1.1.0 — PHASER", { fontFamily: FONT, fontSize: "17px", color: "#ffb020" }).setOrigin(.5);
+  scene.add.text(x, y + 72, "v1.1.1 — PHASER", { fontFamily: FONT, fontSize: "17px", color: "#ffb020" }).setOrigin(.5);
   return t;
 }
 
@@ -214,6 +217,7 @@ export class MenuList {
 export class IntroScene extends Phaser.Scene {
   constructor() { super("Intro"); }
   create() {
+    hideLoading();
     this.leaving = false; // scene Phaser riusate: reset a ogni ingresso
     this.cameras.main.setBackgroundColor(0x0d0630);
     const img = this.add.image(W/2, H/2, "intro");
@@ -433,6 +437,9 @@ const STATS = [
 export class SelectScene extends Phaser.Scene {
   constructor() { super("Select"); }
   init(data) { this.step = data.step || 0; }
+  preload() {
+    beginSceneLoad(this, "Caricamento selezione…", () => queueSelectAssets(this));
+  }
   sidePanel(cx, color) {
     this.add.rectangle(cx, 400, 316, 496, 0x0a0a14, .94).setStrokeStyle(3, color);
     const head = this.add.text(cx, 176, "", { fontFamily: FONT, fontSize: "23px",
@@ -484,6 +491,8 @@ export class SelectScene extends Phaser.Scene {
     });
   }
   create() {
+    hideLoading();
+    CHARS.forEach((c, i) => registerPortraitFrames(this, i));
     posterBg(this, this.registry.get("stageIdx"));
     playTrack("assets/musica-selezione.mp3");
     if (this.step === 0) voice("scegli-eroe"); // niente annuncio ripetuto al passo 2
@@ -646,7 +655,12 @@ export class SelectScene extends Phaser.Scene {
 
 export class StageSelectScene extends Phaser.Scene {
   constructor() { super("StageSelect"); }
+  preload() {
+    beginSceneLoad(this, "Caricamento stage…", () => queueStageSelectAssets(this));
+  }
   create() {
+    hideLoading();
+    STAGES.forEach((st, i) => registerStageCard(this, i));
     posterBg(this, this.registry.get("stageIdx"));
     voice("scegli-livello");
     const chosen = this.registry.get("chosen");
@@ -751,7 +765,14 @@ export class StageSelectScene extends Phaser.Scene {
 
 export class VersusScene extends Phaser.Scene {
   constructor() { super("Versus"); }
+  preload() {
+    // ann-vs + asset del match scelto: Fight parte senza attese.
+    beginSceneLoad(this, "Preparazione combattimento…", () =>
+      queueVersusAssets(this, this.registry.get("chosen"), this.registry.get("stageIdx")));
+  }
   create() {
+    hideLoading();
+    (this.registry.get("chosen") || []).forEach(ci => registerPortraitFrames(this, ci));
     this.leaving = false; // scene Phaser riusate: senza reset la rivincita si blocca qui
     // Transizione armata PRIMA di audio/immagini/tween: anche se un asset
     // o l'audio lanciassero un'eccezione più sotto, il VS deve avanzare.
@@ -815,7 +836,13 @@ export class VersusScene extends Phaser.Scene {
 
 export class MatchEndScene extends Phaser.Scene {
   constructor() { super("MatchEnd"); }
+  preload() {
+    beginSceneLoad(this, "Caricamento risultato…", () =>
+      queueMatchEndAssets(this, this.registry.get("chosen"), this.registry.get("winner") ?? 0));
+  }
   create() {
+    hideLoading();
+    registerEyesFrame(this, (this.registry.get("chosen") || [0, 1])[this.registry.get("winner") ?? 0]);
     posterBg(this);
     const chosen = this.registry.get("chosen").map(resolveCharIdx);
     this.registry.set("chosen", chosen);

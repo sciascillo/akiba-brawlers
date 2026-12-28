@@ -99,9 +99,14 @@ if (typeof document !== "undefined" && document.addEventListener) {
 
 /* ---------- Voci annunciatore: una alla volta, in coda ---------- */
 const VOICES = {};
-["round1","round2","round3","fight","ko","tempo","versus","titolo","scegli-eroe","scegli-livello","arcade"].forEach(n => {
-  if (hasAudio) { const a = new Audio(`assets/voci/${n}.mp3`); a.preload = "metadata"; a.volume = .9; VOICES[n] = a; }
-});
+const VOICE_NAMES = ["round1","round2","round3","fight","ko","tempo","versus","titolo","scegli-eroe","scegli-livello","arcade"];
+// Voci create lazy alla prima richiesta: niente 11 richieste metadata
+// in competizione col caricamento iniziale (v1.1.1).
+function voiceEl(n) {
+  if (!hasAudio || !VOICE_NAMES.includes(n)) return null;
+  if (!VOICES[n]) { const a = new Audio(`assets/voci/${n}.mp3`); a.preload = "auto"; a.volume = .9; VOICES[n] = a; }
+  return VOICES[n];
+}
 let currentVoiceName = null, currentVoiceEl = null;
 const voiceQueue = [];
 let voiceTimer = null;
@@ -109,7 +114,7 @@ let voiceTimer = null;
 function playNextVoice() {
   if (currentVoiceEl || !voiceQueue.length || !canPlay()) return;
   const n = voiceQueue.shift();
-  const a = VOICES[n];
+  const a = voiceEl(n);
   if (!a) { playNextVoice(); return; }
   currentVoiceName = n; currentVoiceEl = a;
   audioState.voice = n;
@@ -125,7 +130,7 @@ function playNextVoice() {
 }
 
 export function voice(n) {
-  if (!VOICES[n] || audioState.muted) return;
+  if (!VOICE_NAMES.includes(n) || audioState.muted) return;
   // Niente doppioni: stessa clip già in riproduzione o già in coda.
   if (n === currentVoiceName || voiceQueue.includes(n)) return;
   if (voiceQueue.length >= 2) voiceQueue.shift(); // coda corta: via la più vecchia
