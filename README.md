@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.1.1
+# 🥊 Akiba Brawlers Alpha — v1.2.0
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,16 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.2.0 — mockup approvati integrati**: menu ring/tornado fuoco-elettrico
+  e selezione rosso/blu fedeli ai mockup, con pulsanti e scritte dalle
+  sheet fornite da Francesco ritagliati e migliorati
+  (`assets/menu/*.webp`, generatore `tools/build_menu_v120.py`):
+  ARCADE MODE, VERSUS MODE con sottomenu VS CPU/2 giocatori/CPU vs CPU,
+  TRAINING, ONLINE BATTLE/CHALLENGES/GALLERY bloccate, OPTIONS, EXIT
+  GAME, START/SELECT/BACK/CONFIRM/CANCEL/NEXT/PREVIOUS, frecce e badge.
+  Hero a figura intera per tutti e 5 i personaggi ricreati dai ritratti
+  veri (`assets/hero/*.webp`): grandi ai lati del menu e dinamici in
+  CHOOSE YOUR HERO secondo cursore P1/avversario, bloccati scuri.
 - **v1.1.1 — caricamento a gruppi**: niente più preload monolitico da
   ~30 MB che al primo accesso lasciava il canvas vuoto circa un minuto.
   Boot carica solo intro+menu (~2,4 MB), poi ogni schermata carica ciò

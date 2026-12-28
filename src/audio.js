@@ -101,7 +101,7 @@ if (typeof document !== "undefined" && document.addEventListener) {
 const VOICES = {};
 const VOICE_NAMES = ["round1","round2","round3","fight","ko","tempo","versus","titolo","scegli-eroe","scegli-livello","arcade"];
 // Voci create lazy alla prima richiesta: niente 11 richieste metadata
-// in competizione col caricamento iniziale (v1.1.1).
+// in competizione col caricamento iniziale (v1.2.0).
 function voiceEl(n) {
   if (!hasAudio || !VOICE_NAMES.includes(n)) return null;
   if (!VOICES[n]) { const a = new Audio(`assets/voci/${n}.mp3`); a.preload = "auto"; a.volume = .9; VOICES[n] = a; }

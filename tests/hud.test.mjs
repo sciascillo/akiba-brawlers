@@ -58,7 +58,7 @@ check("counter rilevato su colpo durante attacco avversario",
 check("niente CRITICAL inventato", !fight.includes("hud-critical") && !match.includes("CRITICAL"));
 check("combo badge 3/10 HIT + contatore dinamico",
   fight.includes("hud-combo3") && fight.includes("hud-combo10") && fight.includes('" COLPI!"'));
-check("MatchEnd YOU WIN/YOU LOSE", menu.includes("hud-you-win") && menu.includes("hud-you-lose"));
+check("MatchEnd YOU WIN/YOU LOSE", menu.includes("menu-label-you-win") && menu.includes("menu-label-you-lose"));
 // v1.0.15 layout/leggibilità
 check("velo HUD graduale senza barra nera", fight.includes("fillGradientStyle(0x05050f") &&
   fight.includes("fillRect(0, 0, W, 168)"));
@@ -88,6 +88,6 @@ check("piastra nome copre PLAYER 1/2 stampato e ombra",
 check("nome reale centrato su piastra con shrink nomi lunghi",
   fight.includes("i === 0 ? 176 : W - 176, 32") &&
   fight.includes("if (t.width > 154 && t.setFontSize)"));
-check("versione 1.1.1 coerente", read("package.json").includes('"1.1.1"') &&
-  read("index.html").includes("v1.1.1") && fight.includes("?v=1.1.1"));
+check("versione 1.2.0 coerente", read("package.json").includes('"1.2.0"') &&
+  read("index.html").includes("v1.2.0") && fight.includes("?v=1.2.0"));
 console.log(`\n${n} TEST HUD SUPERATI`);

@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.1.1: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.0: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -39,17 +39,20 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda solo asset menu iniziale", count === s.queued.length && count <= 26);
-  check(`Boot ~2,4 MB (misurati ${(total / 1048576).toFixed(2)} MB, prima ~30 MB)`,
-    total > 1_500_000 && total < 3_000_000);
+  check("Boot accoda solo asset menu iniziale", count === s.queued.length && count <= 42);
+  check(`Boot leggero WebP (misurati ${(total / 1048576).toFixed(2)} MB, prima ~30 MB)`,
+    total > 1_200_000 && total < 2_200_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
     !keys(s).some(k => /^(sheet-|sprites|atlas|hud-|ann-|spec-|eyes-)/.test(k)));
   check("Boot niente stage bloccati/extra/maids",
     keys(s).filter(k => k.startsWith("stage-")).join() === "stage-akihabara" &&
     !keys(s).includes("maids") && !keys(s).includes("odaiba-sheet"));
-  check("Boot ritratti solo sciascillo/Bass (lati menu)",
-    keys(s).filter(k => k.startsWith("portrait-")).sort().join() ===
-    "portrait-bass,portrait-sciascillo");
+  check("Boot hero solo sciascillo/Bass (lati menu), niente ritratti",
+    keys(s).filter(k => k.startsWith("hero-")).sort().join() ===
+    "hero-bass,hero-sciascillo" && !keys(s).some(k => k.startsWith("portrait-")));
+  check("Boot pulsanti forniti + sfondo menu WebP",
+    keys(s).includes("menu-menu-bg") && keys(s).includes("menu-btn-versus-mode") &&
+    keys(s).includes("menu-btn-gallery") && keys(s).includes("menu-btn-exit-game"));
 }
 
 /* Select: ritratti tutti (visibili), sheet di nessuno. */
@@ -59,6 +62,9 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("Select ritratti tutti inclusi bloccati visibili",
     keys(s).filter(k => k.startsWith("portrait-")).length === 5);
   check("Select niente sheet personaggi bloccati", !keys(s).some(k => k.startsWith("sheet-")));
+  check("Select hero tutti e 5 inclusi bloccati scuri",
+    keys(s).filter(k => k.startsWith("hero-")).length === 5 &&
+    keys(s).includes("menu-select-bg"));
 }
 
 /* StageSelect: poster card tutti, extra bloccati mai. */
@@ -90,7 +96,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("annunci vecchi solo ann-vs", ks.filter(k => k.startsWith("ann-")).join() === "ann-vs");
   const total = bytes(s);
   check(`Versus+Fight sciascillo/Bass ~4,6 MB (misurati ${(total / 1048576).toFixed(2)} MB)`,
-    total > 3_500_000 && total < 5_500_000);
+    total > 3_500_000 && total < 5_200_000);
   // Dedup: secondo giro (Fight dopo Versus) zero file.
   const again = queueFightAssets(s, [0, 1], 0);
   check("Fight dopo Versus: dedup, zero attese", again === 0);
@@ -160,9 +166,9 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.1.1 ovunque",
-    JSON.parse(read("package.json")).version === "1.1.1" &&
-    index.includes("v1.1.1") && !index.includes("v1.1.0"));
+  check("versione 1.2.0 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.0" &&
+    index.includes("v1.2.0") && !index.includes("v1.1.1"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

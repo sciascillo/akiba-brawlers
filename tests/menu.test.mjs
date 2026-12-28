@@ -40,51 +40,49 @@ for (const f of ["src/main.js", "src/input.js", "src/combat.js", "src/game/ai.js
     imports.length > 0 && imports.every(i => i.endsWith(`.js?v=${v}`)));
 }
 
-// --- Concept menu/selezione: asset pulsanti ricreati a codice ---
-const buildMenu = read("tools/build_menu.py");
-check("pulsanti ricreati a codice, niente ritagli dallo sheet",
-  buildMenu.includes("RICREATI a codice") && !buildMenu.includes("media_library") &&
-  !buildMenu.includes("image-f5056996"));
+// --- Mockup approvati v1.2.0: pulsanti/scritte forniti, hero veri ---
+const buildMenu = read("tools/build_menu_v120.py");
+check("pulsanti e scritte ritagliati dalle sheet fornite da Francesco",
+  buildMenu.includes("image-f5056996") && buildMenu.includes("image-e6e40b12") &&
+  buildMenu.includes("crop_trim") && buildMenu.includes("enhance"));
 check("niente personaggi/nomi Street Fighter nel menu",
   !/Ryu|Chun-Li|Ken Masters|Guile|Blanka/.test(menu));
-const MENU_ASSETS = {
-  "btn-arcade-mode":[880,112], "btn-versus-cpu":[880,112], "btn-2-giocatori":[880,112],
-  "btn-training":[880,112], "btn-cpu-vs-cpu":[880,112], "btn-online-battle":[880,112],
-  "btn-challenges":[880,112], "btn-options":[880,112], "btn-exit":[880,112],
-  "btn-start":[440,104], "btn-select":[440,104], "btn-confirm":[440,104],
-  "btn-cancel":[440,104], "btn-back":[440,104], "btn-next":[440,104],
-  "btn-previous":[440,104], "plate-main":[880,112], "plate-main-red":[880,112],
-  "plate-small":[440,104], "plate-wide":[1120,128], "btn-glow":[960,176],
-  "arrow-right":[176,132], "arrow-left":[176,132], "arrow-up":[132,176],
-  "arrow-down":[132,176], "badge-new":[300,104], "badge-locked":[380,104],
-  "badge-in-arrivo":[420,104], "flame":[380,520], "bolt-cyan":[320,560],
-  "bolt-gold":[320,560], "title-choose-hero":[1440,250], "title-choose-stage":[1440,250],
-};
-for (const [name, [w, h]] of Object.entries(MENU_ASSETS)) {
-  const buf = readFileSync(new URL(`assets/menu/${name}.png`, root));
-  check(`asset menu ${name} PNG ${w}x${h}`,
-    buf.subarray(1, 4).toString() === "PNG" &&
-    buf.readUInt32BE(16) === w && buf.readUInt32BE(20) === h && buf.length > 4000);
-  // Asset menu usati: accodati lazy dal loader; quelli mai usati nelle
-  // scene (select/cancel/next/previous/badge-new...) non si scaricano.
-  const used = loader.includes(`"${name}"`) || menu.includes(`"menu-${name}"`);
-  const unused = ["btn-select","btn-cancel","btn-next","btn-previous",
-    "plate-main-red","arrow-up","arrow-down","badge-new"].includes(name);
-  check(`menu-${name} ${unused ? "inutilizzato, mai scaricato" : "accodato lazy"}`,
-    unused ? !used : used);
+const MENU_WEBP = ["menu-bg","select-bg","btn-arcade-mode","btn-versus-mode",
+  "btn-training","btn-online-battle","btn-challenges","btn-gallery",
+  "btn-options","btn-exit-game","btn-start","btn-select","btn-back",
+  "btn-confirm","btn-cancel","btn-next","btn-previous","arrow-left",
+  "arrow-right","arrow-up","arrow-down","badge-new","badge-live",
+  "badge-event","badge-ranked","badge-locked","badge-in-arrivo","btn-glow",
+  "plate-main","plate-main-red","plate-small","plate-wide","flame",
+  "bolt-cyan","bolt-gold","fx-flame-fist","label-player1","label-player2",
+  "label-you-win","label-you-lose","title-choose-hero","title-choose-stage"];
+for (const name of MENU_WEBP) {
+  const buf = readFileSync(new URL(`assets/menu/${name}.webp`, root));
+  check(`asset menu fornito/migliorato ${name}.webp`,
+    buf.subarray(0, 4).toString() === "RIFF" && buf.length > 4000);
+  check(`menu-${name} accodato lazy WebP`,
+    loader.includes(`"${name}"`) && loader.includes("assets/menu/${name}.webp"));
 }
+for (const id of ["sciascillo","bass","zechs","momo","enigmimmo"]) {
+  const buf = readFileSync(new URL(`assets/hero/${id}.webp`, root));
+  check(`hero a figura intera ${id}.webp trasparente/leggero`,
+    buf.subarray(0, 4).toString() === "RIFF" && buf.length > 30000 && buf.length < 120000);
+}
+check("hero dinamici in selezione secondo cursore/avversario",
+  menu.includes('"hero-" + c.id') && menu.includes("setPanel(this.leftPanel, this.cursor") &&
+  menu.includes("setPanel(this.rightPanel, this.cursor"));
 check("Boot leggero: niente sprite/atlas/HUD/sheet in preload iniziale",
   boot.includes("queueBootAssets") && !boot.includes("assets/sprites") &&
   !boot.includes("assets/hud") && !boot.includes("assets/sheets"));
-for (const label of ["ARCADE MODE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
-  "CPU VS CPU", "ONLINE BATTLE", "CHALLENGES", "OPTIONS", "EXIT",
+for (const label of ["ARCADE MODE", "VERSUS MODE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
+  "CPU VS CPU", "ONLINE BATTLE", "CHALLENGES", "GALLERY", "OPTIONS", "EXIT GAME",
   "CHOOSE YOUR HERO", "VITA", "POTENZA", "VELOCITA'", "SALTO",
   "menu-btn-confirm", "menu-btn-back", "menu-badge-locked", "menu-badge-in-arrivo"])
   check(`menu contiene ${label}`, menu.includes(label));
-check("online/challenges bloccati nel menu principale",
-  (menu.match(/locked:true/g) || []).length >= 2 && menu.includes("IN ARRIVO"));
+check("online/challenges/gallery bloccati nel menu principale",
+  (menu.match(/locked:true/g) || []).length >= 3 && menu.includes("IN ARRIVO"));
 check("selezione: pannelli P1/P2, griglia e passo avversario",
-  menu.includes("sidePanel(182") && menu.includes("sidePanel(1098") &&
+  menu.includes("sidePanel(178") && menu.includes("sidePanel(1102") &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
 check("voce scegli-eroe solo step0", menu.includes('if (this.step === 0) voice("scegli-eroe")'));
 check("Versus: timer/watchdog/skip intatti",
@@ -105,7 +103,8 @@ class Obj {
       height: kind === "text" ? size : 680, scale: 1, scaleX: 1, scaleY: 1,
       alpha: 1, visible: true });
     if (key.startsWith("stage-")) { this.width = 1493; this.height = 640; }
-    if (key.startsWith("menu-")) { this.width = 880; this.height = 112; }
+    if (key.startsWith("menu-")) { this.width = 880; this.height = 360; }
+    if (key.startsWith("hero-")) { this.width = 430; this.height = 880; }
   }
   setOrigin() { return this; } setDepth() { return this; }
   setAlpha(a) { this.alpha = a; return this; }
@@ -146,26 +145,35 @@ class SceneStub {
 globalThis.Phaser = { Scene: SceneStub };
 const scenes = await import("../src/scenes/MenuScenes.js");
 
-check("TITLE_MODES: 9 voci concept in ordine",
+check("TITLE_MODES: 8 voci mockup in ordine",
   scenes.TITLE_MODES.map(m => m.label).join("|") ===
-  "ARCADE MODE|VERSUS CPU|2 GIOCATORI|TRAINING|CPU VS CPU|ONLINE BATTLE|CHALLENGES|OPTIONS|EXIT");
-check("TITLE_MODES: solo online/challenges bloccate",
-  scenes.TITLE_MODES.filter(m => m.locked).map(m => m.mode).join() === "online,challenges");
+  "ARCADE MODE|VERSUS MODE|TRAINING|ONLINE BATTLE|CHALLENGES|GALLERY|OPTIONS|EXIT GAME");
+check("TITLE_MODES: online/challenges/gallery bloccate",
+  scenes.TITLE_MODES.filter(m => m.locked).map(m => m.mode).join() === "online,challenges,gallery");
+check("VERSUS_MODES: cpu/2p/cpucpu reali",
+  scenes.VERSUS_MODES.map(m => m.mode).join() === "cpu,2p,cpucpu");
 
 const title = new scenes.TitleScene(); title.create();
-check("Title crea menu 9 placche + descrizione", title.menu.rows.length === 9 &&
+check("Title crea menu 8 pulsanti forniti + descrizione", title.menu.rows.length === 8 &&
   title.descText.text.includes("mirror"));
-title.menu.setCursor(5); title.menu.confirm();
+title.menu.setCursor(1); title.menu.confirm();
+check("VERSUS MODE apre sottomenu modalità reali",
+  title.versusOpen && title.vsRows.length === 4 && !title.menu.confirmed);
+title.vsCursor = 1; title.confirmVersus();
+check("sottomenu 2 GIOCATORI -> Select", title.started === "Select" &&
+  title.registry.get("mode") === "2p");
+const title2 = new scenes.TitleScene(); title2.create();
+title2.menu.setCursor(3); title2.menu.confirm();
 check("ONLINE BATTLE bloccata non confermabile",
-  !title.started && !title.menu.confirmed && title.lockMsg.text.includes("IN ARRIVO"));
-title.menu.setCursor(7); title.menu.confirm();
+  !title2.started && !title2.menu.confirmed && title2.lockMsg.text.includes("IN ARRIVO"));
+title2.menu.setCursor(6); title2.menu.confirm();
 check("OPTIONS apre pannello e menu resta riusabile",
-  title.optionsOpen && !title.menu.confirmed);
-title.optCursor = 1; title.confirmOption(); title.closeOptions();
+  title2.optionsOpen && !title2.menu.confirmed);
+title2.optCursor = 1; title2.confirmOption(); title2.closeOptions();
 check("OPTIONS chiudibile (audio/difficoltà/schermo intero presenti)",
-  !title.optionsOpen && title.optRows.length === 4);
-title.menu.setCursor(8); title.menu.confirm();
-check("EXIT torna all'intro", title.started === "Intro");
+  !title2.optionsOpen && title2.optRows.length === 4);
+title2.menu.setCursor(7); title2.menu.confirm();
+check("EXIT GAME torna all'intro", title2.started === "Intro");
 
 const sel = new scenes.SelectScene(); sel.init({ step: 0 }); sel.create();
 check("Select step0: 5 card, Momo/Enigmimmo bloccate",

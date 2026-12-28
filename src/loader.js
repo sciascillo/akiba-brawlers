@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.1.1): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.2.0): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,7 +13,7 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, personaggi/stage bloccati mai
 // in partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx } from "./data.js?v=1.1.1";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx } from "./data.js?v=1.2.0";
 
 export const LOAD_WATCHDOG_MS = 20000;
 
@@ -90,17 +90,27 @@ export function queueJson(scene, key, url) {
   return 1;
 }
 
+// Asset menu v1.2.0: pulsanti/scritte di Francesco ritagliati e
+// migliorati, sfondi e hero art in WebP leggeri (tools/build_menu_v120.py).
 const queueMenu = (scene, names) =>
-  names.reduce((n, name) => n + queueImage(scene, "menu-" + name, `assets/menu/${name}.png`), 0);
+  names.reduce((n, name) => n + queueImage(scene, "menu-" + name, `assets/menu/${name}.webp`), 0);
+const queueHero = (scene, idx) => {
+  // Hero anche dei bloccati (visibili scuri in selezione): niente resolve.
+  const c = CHARS[idx] || CHARS[0];
+  return queueImage(scene, "hero-" + c.id, `assets/hero/${c.id}.webp`);
+};
 
 /* ---------- Gruppi asset per schermata ---------- */
 // Menu principale: 9 placche modalità + start/placche/glow/frecce/badge/
 // fiamma/fulmini. Niente titoli selezione, niente btn secondari.
-export const BOOT_MENU = ["btn-arcade-mode", "btn-versus-cpu", "btn-2-giocatori",
-  "btn-training", "btn-cpu-vs-cpu", "btn-online-battle", "btn-challenges",
-  "btn-options", "btn-exit", "btn-start", "plate-main", "plate-small",
-  "plate-wide", "btn-glow", "arrow-right", "arrow-left", "badge-locked",
-  "flame", "bolt-cyan", "bolt-gold"];
+export const BOOT_MENU = ["menu-bg", "btn-arcade-mode", "btn-versus-mode",
+  "btn-training", "btn-online-battle", "btn-challenges", "btn-gallery",
+  "btn-options", "btn-exit-game", "btn-start", "btn-select", "btn-back",
+  "btn-confirm", "btn-cancel", "btn-next", "btn-previous", "plate-main",
+  "plate-main-red", "plate-small", "plate-wide", "btn-glow", "arrow-right",
+  "arrow-left", "arrow-up", "arrow-down", "badge-locked", "badge-new",
+  "badge-live", "badge-event", "badge-ranked", "flame", "bolt-cyan",
+  "bolt-gold", "fx-flame-fist", "label-player1", "label-player2"];
 
 export function queueBootAssets(scene) {
   let n = 0;
@@ -109,23 +119,26 @@ export function queueBootAssets(scene) {
   // Poster Akihabara: sfondo menu + fallback video stage.
   n += queueImage(scene, "stage-akihabara", STAGES[0].file);
   n += queueMenu(scene, BOOT_MENU);
-  // Lottatori ai lati del menu principale.
-  for (const ci of [0, 1]) n += queueImage(scene, "portrait-" + CHARS[ci].id, CHARS[ci].portrait);
+  // Hero a figura intera ai lati del menu principale (sciascillo/Bass).
+  for (const ci of [0, 1]) n += queueHero(scene, ci);
   return n;
 }
 
 export function queueSelectAssets(scene) {
-  let n = queueMenu(scene, ["title-choose-hero", "btn-back", "btn-confirm",
-    "badge-in-arrivo", "plate-wide", "plate-small", "btn-glow"]);
-  // Ritratti di tutti: anche i bloccati sono visibili in griglia/pannello.
-  // Le loro sheet invece non si caricano mai finché sono bloccati.
+  let n = queueMenu(scene, ["select-bg", "title-choose-hero", "btn-back",
+    "btn-confirm", "btn-cancel", "badge-in-arrivo", "plate-wide",
+    "plate-small", "btn-glow", "label-player1", "label-player2",
+    "arrow-left", "arrow-right"]);
+  // Ritratti + hero di tutti: anche i bloccati sono visibili in
+  // griglia/pannello (scuri). Le loro sheet non si caricano mai.
   for (const c of CHARS) n += queueImage(scene, "portrait-" + c.id, c.portrait);
+  for (let i = 0; i < CHARS.length; i++) n += queueHero(scene, i);
   return n;
 }
 
 export function queueStageSelectAssets(scene) {
-  let n = queueMenu(scene, ["title-choose-stage", "btn-back", "btn-confirm",
-    "badge-in-arrivo", "plate-wide", "plate-small", "btn-glow"]);
+  let n = queueMenu(scene, ["select-bg", "title-choose-stage", "btn-back",
+    "btn-confirm", "badge-in-arrivo", "plate-wide", "plate-small", "btn-glow"]);
   // Card di tutti gli stage (bloccati inclusi, si vedono scuri): solo i
   // poster, niente extra/NPC/video degli stage bloccati.
   for (const st of STAGES) n += queueImage(scene, "stage-" + st.id, st.file);
@@ -189,8 +202,10 @@ export function queueVersusAssets(scene, chosen, stageIdx) {
   const picks = (chosen || [0, 1]).map(resolveCharIdx);
   let n = queueImage(scene, "ann-vs", "assets/annunci/vs.png");
   n += queueMenu(scene, ["btn-start", "plate-main", "plate-wide", "flame"]);
-  for (const ci of new Set(picks))
+  for (const ci of new Set(picks)) {
     n += queueImage(scene, "portrait-" + CHARS[ci].id, CHARS[ci].portrait);
+    n += queueHero(scene, ci);
+  }
   const st = STAGES[resolveStageIdx(stageIdx)];
   n += queueImage(scene, "stage-" + st.id, st.file);
   // Prepara il match durante il Versus: Fight parte senza attese.
@@ -204,7 +219,8 @@ export function queueMatchEndAssets(scene, chosen, winnerSide = 0) {
   let n = queueImage(scene, "eyes-" + winner.id, winner.eyes);
   for (const name of ["you-win", "you-lose", "player1", "player2"])
     n += queueImage(scene, "hud-" + name, `assets/hud/${name}.png`);
-  n += queueMenu(scene, ["plate-main", "btn-glow", "arrow-right", "arrow-left", "flame"]);
+  n += queueMenu(scene, ["plate-main", "btn-glow", "arrow-right", "arrow-left",
+    "flame", "label-you-win", "label-you-lose", "label-player1", "label-player2"]);
   return n;
 }
 

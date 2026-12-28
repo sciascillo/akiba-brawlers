@@ -1,10 +1,10 @@
-// Boot leggero (v1.1.1): solo intro + menu principale (~2,4 MB invece
+// Boot leggero (v1.2.0): solo intro + menu principale (~2,4 MB invece
 // dei ~30 MB del preload monolitico v1.1.0). Il resto si carica per
 // schermata via src/loader.js, con overlay DOM e percentuale vera.
-import { W, H, resolveStageIdx } from "../data.js?v=1.1.1";
-import { installKeyboard } from "../input.js?v=1.1.1";
+import { W, H, resolveStageIdx } from "../data.js?v=1.2.0";
+import { installKeyboard } from "../input.js?v=1.2.0";
 import { beginSceneLoad, queueBootAssets, registerStageCard,
-  registerPortraitFrames, ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.1.1";
+  registerPortraitFrames, ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.0";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
