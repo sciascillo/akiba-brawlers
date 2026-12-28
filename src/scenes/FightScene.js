@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.17";
-import { Match } from "../game/match.js?v=1.0.17";
-import { aiInput } from "../game/ai.js?v=1.0.17";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.17";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.17";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.17";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.1.0";
+import { Match } from "../game/match.js?v=1.1.0";
+import { aiInput } from "../game/ai.js?v=1.1.0";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.1.0";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.1.0";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.1.0";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -358,22 +358,81 @@ export class FightScene extends Phaser.Scene {
   }
 
   /* ---------- Lottatori ---------- */
+  // Sheet per-personaggio se caricata, altrimenti null (fallback legacy).
+  sheetFor(f, mirror) {
+    const suffix = mirror ? "-mirror" : "";
+    const texKey = "sheet-" + f.c.id + suffix;
+    const atlas = this.cache.json.get(texKey + "-atlas") || {};
+    if (!this.textures.exists(texKey) || this.textures.get(texKey).key === "__MISSING" ||
+        !atlas.idle_0) return null;
+    return { texKey, atlas };
+  }
   makeFighterView(side) {
     const shadow = this.add.image(0, 14, "shadow").setAlpha(.55);
     shadow.setDisplaySize(192, 30);
-    const glow = this.add.image(0, 0, "sprites").setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setVisible(false);
-    const sprite = this.add.image(0, 0, "sprites");
+    const charId = CHARS[this.chosen[side]].id;
+    const mirror = side === 1 && this.chosen[0] === this.chosen[1];
+    const texKey = "sheet-" + charId + (mirror ? "-mirror" : "");
+    const hasSheet = this.textures.exists(texKey) &&
+      this.textures.get(texKey).key !== "__MISSING" &&
+      this.textures.get(texKey).has("idle_0");
+    const glow = this.add.image(0, 0, hasSheet ? texKey : "sprites",
+      hasSheet ? "idle_0" : undefined)
+      .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setVisible(false);
+    const sprite = this.add.image(0, 0, hasSheet ? texKey : "sprites",
+      hasSheet ? "idle_0" : undefined);
     const shield = this.add.graphics();
+    // Depth fissa per lato (mai riordinata per x): quando i lottatori si
+    // incrociano/sovrappongono l'ordine di disegno non si inverte a
+    // frame alterni, niente lampeggiamento da z-order.
     const root = this.add.container(side === 0 ? 340 : 940, GROUND, [shadow, glow, sprite, shield]).setDepth(20 + side);
     return { root, sprite, glow, shadow, shield };
   }
+  // Frame semantico dalle nuove sheet: ogni stato/attacco/combo ha la sua
+  // sequenza dedicata (walkback, super, dizzy, ko a terra, combo...).
   frameFor(f) {
     const A = f.c.anim, t = this.match.time;
+    if (f.ko) {
+      // Caduta in 3 tempi dall'inizio del roundEnd, poi resta a terra.
+      const k = this.match.phase === "roundEnd" ? this.match.phaseT : 9;
+      return A.ko[k < .16 ? 0 : k < .34 ? 1 : 2];
+    }
+    if (f.winPose) return A.win[pingpongIndex(t * 2.4 + f.side, A.win.length)];
+    if (f.dizzyT > 0) return A.dizzy[pingpongIndex(t * 4.5 + f.side, A.dizzy.length)];
+    if (f.hurtT > 0) return A.hurt[f.hurtT > .12 ? 0 : 1]; // rinculo->recupero, niente alternanza 9fps
+    if (f.attack) {
+      const frames = A[f.attack] || A.punch;
+      const a = ATK[f.attack];
+      const idx = clamp(Math.floor(f.attackT / a.dur * frames.length), 0, frames.length - 1);
+      return frames[idx];
+    }
+    if (f.dashT > 0) {
+      const frames = f.vx * f.facing < 0 ? A.backdash : A.dash;
+      return frames[f.dashT > .09 ? 0 : 1];
+    }
+    if (f.y < GROUND - 1)
+      return f.vy < -180 ? A.jump[0] : f.vy > 180 ? A.jump[2] : A.jump[1]; // salita/apice/discesa
+    if (f.landT > .05) return A.land[0];
+    if (f.blockPose || f.blockT > 0) return A.block[f.blockT > 0 ? 1 : 0];
+    if (f.crouch && f.y >= GROUND - 1)
+      return A.crouch[pingpongIndex(t * 2.2 + f.side, A.crouch.length)];
+    if (f.tauntT > 0)
+      return A.taunt[pingpongIndex((0.9 - f.tauntT) * 4, A.taunt.length)];
+    if (f.state === "walk") return A.walk[pingpongIndex(f.walkPhase, A.walk.length)];
+    if (f.state === "walkback")
+      return A.walkback[pingpongIndex(f.walkPhase, A.walkback.length)];
+    // Idle ping-pong lento: niente salto dall'ultimo frame al primo.
+    const rate = (BREATH[f.c.id] || [2.2])[0];
+    return A.idle[pingpongIndex(t * rate * 1.15 + f.side * 2, A.idle.length)];
+  }
+  // Fallback atlas originale (indici numerici) se la sheet manca.
+  legacyFrameFor(f) {
+    const A = f.c.animLegacy, t = this.match.time;
     if (f.ko) return f.c.id === "sciascillo" ? A.ko[0] : A.hurt[A.hurt.length - 1];
     if (f.winPose) return A.win[0];
-    if (f.hurtT > 0) return A.hurt[Math.floor(t * 9) % A.hurt.length];
+    if (f.hurtT > 0 || f.dizzyT > 0) return A.hurt[f.hurtT > .12 ? 0 : A.hurt.length - 1];
     if (f.attack) {
-      const frames = A[ANIM_ALIAS[f.attack] || f.attack] || A.punch;
+      const frames = A[LEGACY_ANIM_ALIAS[f.attack] || f.attack] || A.punch;
       const a = ATK[f.attack];
       let idx = clamp(Math.floor(f.attackT / a.dur * frames.length), 0, frames.length - 1);
       if (["punch2","cpunch2","retreatpunch"].includes(f.attack)) idx = frames.length - 1 - idx;
@@ -384,22 +443,38 @@ export class FightScene extends Phaser.Scene {
     if (f.crouch && f.y >= GROUND - 1)
       return A.crouch[pingpongIndex(t * 2.2 + f.side, A.crouch.length)];
     if (f.tauntT > 0) return A.taunt[0];
-    if (f.state === "walk" || f.state === "walkback")
+    if (f.state === "walk" || f.state === "walkback" || f.dashT > 0)
       return A.walk[pingpongIndex(f.walkPhase, A.walk.length)];
-    // Idle ping-pong lento: niente salto dall'ultimo frame al primo.
     const rate = (BREATH[f.c.id] || [2.2])[0];
     return A.idle[pingpongIndex(t * rate * 1.15 + f.side * 2, A.idle.length)];
   }
   drawFighter(f, view, dt = 1/60) {
     const mirror = f.side === 1 && this.match.fighters[0] && this.match.fighters[0].charIdx === f.charIdx;
-    const frame = this.frameFor(f);
-    const atlas = this.cache.json.get(mirror ? "atlas-mirror" : "atlas") || {};
-    const fr = atlas[`${f.c.id}_${frame}`] || atlas[`${f.c.id}_0`] || [0, 0, 100, 160, 50];
+    const sheet = this.sheetFor(f, mirror);
+    let texKey, frameName, fr;
+    if (sheet) {
+      texKey = sheet.texKey;
+      frameName = this.frameFor(f);
+      fr = sheet.atlas[frameName] || sheet.atlas.idle_0;
+      if (!sheet.atlas[frameName]) frameName = "idle_0";
+    } else {
+      // Fallback: atlas originale del principale.
+      texKey = mirror ? "sprites-mirror" : "sprites";
+      const atlas = this.cache.json.get(mirror ? "atlas-mirror" : "atlas") || {};
+      const frame = this.legacyFrameFor(f);
+      frameName = (mirror ? "fm-" : "f-") + `${f.c.id}_${frame}`;
+      fr = atlas[`${f.c.id}_${frame}`] || atlas[`${f.c.id}_0`] || [0, 0, 100, 160, 50];
+    }
     const [x, y, w, h, ax] = fr;
     const grounded = f.y >= GROUND - 1;
     let sx = 1, sy = 1, lean = 0, bobY = 0;
     const t = this.match.time;
-    if (f.ko) { lean = f.c.id === "sciascillo" ? f.facing * -.12 : f.facing * -1.22; bobY = f.c.id === "sciascillo" ? 0 : -18; }
+    // KO: frame a terra dedicato per tutti, niente rotazione hurt.
+    // (Solo il fallback legacy ruota ancora hurt per chi non aveva ko.)
+    if (f.ko) {
+      if (!sheet && f.c.id !== "sciascillo") { lean = f.facing * -1.22; bobY = -18; }
+    }
+    else if (f.winPose || f.tauntT > 0 || f.dizzyT > 0) { /* frame dedicati, niente respiro sopra */ }
     else if (f.hurtT > 0) { lean = f.facing * -.07; sx = 1.05; sy = .96; }
     else if (f.attack) {
       const a = ATK[f.attack], k = clamp(f.attackT / a.dur, 0, 1);
@@ -409,8 +484,9 @@ export class FightScene extends Phaser.Scene {
       const st = clamp(Math.abs(f.vy) / 1600, 0, .14);
       sy = 1 + st; sx = 1 - st * .6; lean = f.facing * clamp(f.vx / 5200, -.08, .08);
     } else if (f.state === "walk" || f.state === "walkback") {
-      bobY = -Math.abs(Math.sin(f.walkPhase * 2)) * 5;
-      lean = (f.state === "walk" ? f.facing : -f.facing) * .055;
+      bobY = -Math.abs(Math.sin(f.walkPhase * 2)) * 4;
+      // Il lean principale e' gia' nei frame walk/walkback delle sheet.
+      lean = (f.state === "walk" ? f.facing : -f.facing) * .03;
       sy = 1 + Math.sin(f.walkPhase * 4) * .016; sx = 1 - Math.sin(f.walkPhase * 4) * .012;
     } else if (f.crouch) {
       const [rate, amp] = BREATH[f.c.id] || [2.2, .018];
@@ -428,10 +504,10 @@ export class FightScene extends Phaser.Scene {
       sy = 1 + br * amp; sx = 1 - br * amp * .55; bobY = -Math.abs(br) * bob * .5;
       lean = Math.sin(t * rate * .5 + f.side) * .008;
     }
-    if (f.landT > 0) { const k = f.landT / .16; sy *= 1 - .13 * k; sx *= 1 + .11 * k; }
-    if (f.dashT > 0) { lean = f.facing * .14; sx *= 1.08; sy *= .94; }
+    if (f.landT > 0) { const k = f.landT / .16; sy *= 1 - .06 * k; sx *= 1 + .05 * k; }
+    if (f.dashT > 0 && !sheet) { lean = f.facing * .14; sx *= 1.08; sy *= .94; }
     for (const spr of [view.sprite, view.glow]) {
-      spr.setTexture(mirror ? "sprites-mirror" : "sprites", (mirror ? "fm-" : "f-") + `${f.c.id}_${frame}`);
+      spr.setTexture(texKey, frameName);
       spr.setOrigin(ax / w, 1);
       spr.setPosition(0, bobY);
       spr.setScale(f.facing * f.c.scale * sx, f.c.scale * sy);
@@ -444,8 +520,10 @@ export class FightScene extends Phaser.Scene {
     view.glow.setTint(f.flash > 0 ? 0xffffff : f.c.accent);
     view.glow.setScale(view.sprite.scaleX * 1.07, view.sprite.scaleY * 1.05);
     const glowTarget = f.flash > 0 ? .65 : charging ? .26 : 0;
+    // Alpha monotona verso il target + visibilita' con isteresi: il glow
+    // ADD non poppa/oscilla quando i lottatori sono vicini.
     view.glow.alpha += (glowTarget - view.glow.alpha) * Math.min(1, dt * 14);
-    view.glow.setVisible(view.glow.alpha > .02);
+    view.glow.setVisible(glowTarget > 0 || view.glow.alpha > .02);
     view.root.setPosition(f.x, f.y);
     // Ombra solo in aria (a terra la sprite ha già la sua) e ancorata al
     // suolo, non incollata sotto il lottatore che salta.
@@ -733,7 +811,7 @@ export class FightScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.announceText);
     this.announceText.setAlpha(1).setVisible(!!txt);
     // Annunci grafici di Francesco; fallback ai vecchi annunci/testo.
-    const hudKey = { "READY":"hud-ready", "ROUND 1":"hud-round1", "ROUND 2":"hud-round2",
+    const hudKey = { "ROUND 1":"hud-round1", "ROUND 2":"hud-round2",
       "ROUND 3":"hud-round3", "FINAL ROUND":"hud-final-round", "FIGHT!":"hud-fight",
       "K.O.!":"hud-ko", "DOUBLE K.O.":"hud-double-ko", "PERFECT":"hud-perfect" }[txt];
     const oldKey = { "ROUND 1":"round1", "ROUND 2":"round2", "ROUND 3":"round3",
@@ -755,8 +833,10 @@ export class FightScene extends Phaser.Scene {
       this.tweens.add({ targets: [this.announceImg, this.announceShadow], scale: target,
         duration: 300, ease: "Back.easeOut" });
       this.announceText.setText("");
-      const hold = txt === "FIGHT!" ? 500 : txt === "READY" ? 260 :
-        txt.startsWith("ROUND") || txt === "FINAL ROUND" ? 820 : 1050;
+      // ROUND -> FIGHT! diretto, niente READY: hold ROUND sotto gli .8s
+      // a cui Match annuncia FIGHT!.
+      const hold = txt === "FIGHT!" ? 500 :
+        txt.startsWith("ROUND") || txt === "FINAL ROUND" ? 700 : 1050;
       this.tweens.add({ targets: [this.announceImg, this.announceShadow], alpha: 0,
         scale: target * 1.06, delay: hold, duration: 280, ease: "Sine.easeInOut",
         onComplete: () => { this.announceImg.setVisible(false); this.announceShadow.setVisible(false); } });
@@ -988,7 +1068,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.0.17";
+      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.1.0";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgY };
       const sync = () => this.syncStageVideoPosition();

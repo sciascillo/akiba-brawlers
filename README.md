@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.17
+# 🥊 Akiba Brawlers Alpha — v1.1.0
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,24 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.1.0 — sheet complete, menu concept, niente READY**: sheet
+  rifatte per tutti e 5 i personaggi + mirror (`assets/sheets/`,
+  generatore `tools/build_sheets.py`): 31 animazioni e 100 frame a
+  personaggio — idle/respiro, camminata avanti e indietro distinte,
+  salto in 3 fasi, accovacciato, dash/backdash, pugno/calcio, ogni
+  anello combo con sequenza propria, speciale, super distinta, parata,
+  colpito, stordito, KO a terra per tutti, vittoria e provocazione
+  distinte. Corretto il lampeggiamento quando i lottatori si
+  avvicinano/incrociano: facing con isteresi 36px, niente flip in
+  aria, cooldown tra inversioni, depth stabile. Intro partita diretta
+  ROUND → FIGHT!, senza READY. Menu principale e selezione personaggio
+  rifatti sui concept di Francesco con pulsanti ricreati a codice
+  (`assets/menu/`, generatore `tools/build_menu.py`): placche
+  ARCADE MODE/VERSUS CPU/TRAINING e le altre modalità, ONLINE BATTLE e
+  CHALLENGES bloccate "IN ARRIVO", OPTIONS funzionante, selezione
+  CHOOSE YOUR HERO con grandi ritratti P1/avversario, statistiche e
+  griglia centrale (Momo/Enigmimmo bloccati), stage select coerente
+  con solo Akihabara sbloccata.
 - **v1.0.17 — niente occhi in speciale/super**: rimosso il cut-in
   occhi per tutti i personaggi e la CPU; resta una fascia sottile col
   nome della mossa, con effetti e rallentamento super invariati. Gli

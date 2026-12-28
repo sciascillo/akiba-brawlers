@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.17";
-import { installKeyboard } from "../input.js?v=1.0.17";
+import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.1.0";
+import { installKeyboard } from "../input.js?v=1.1.0";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -29,6 +29,15 @@ export class BootScene extends Phaser.Scene {
 
     const L = this.load;
     L.image("logo-alpha", "assets/logo-alpha.png");
+    // Sheet complete per personaggio (tools/build_sheets.py): 31 animazioni
+    // con frame semantici, palette normale + mirror.
+    for (const c of CHARS) {
+      L.image("sheet-" + c.id, `assets/sheets/${c.id}.webp`);
+      L.image("sheet-" + c.id + "-mirror", `assets/sheets/${c.id}-mirror.webp`);
+      L.json("sheet-" + c.id + "-atlas", `assets/sheets/${c.id}.json`);
+      L.json("sheet-" + c.id + "-mirror-atlas", `assets/sheets/${c.id}-mirror.json`);
+    }
+    // Atlas originale solo come fallback se una sheet manca/non si carica.
     L.image("sprites", "assets/sprites.webp");
     L.image("sprites-mirror", "assets/sprites-mirror.webp");
     L.json("atlas", "assets/atlas.json");
@@ -48,7 +57,7 @@ export class BootScene extends Phaser.Scene {
     // Grafiche HUD di Francesco (sheet ritagliato in assets/hud/, vedi
     // tools/extract_hud.py). Se un file manca, Fight usa il fallback
     // disegnato a codice: la partita non si blocca mai per l'HUD.
-    for (const n of ["health-p1","health-p2","timer-frame","medal","star","ready","fight","ko",
+    for (const n of ["health-p1","health-p2","timer-frame","medal","star","fight","ko",
       "double-ko","perfect","you-win","you-lose","player1","player2","round1","round2","round3",
       "final-round","super-bar","super-max","combo3","combo10","counter","stun-bar","guard-bar"])
       L.image("hud-" + n, `assets/hud/${n}.png`);
@@ -58,10 +67,34 @@ export class BootScene extends Phaser.Scene {
     }
     for (const id of ["zaku","emil","renault-ft","lettera","cart-0","cart-1","cart-2","cart-3","cart-4","cart-5"])
       L.image("spec-" + id, `assets/specials/${id}.png`);
+    // Asset menu ricreati a codice (tools/build_menu.py): placche/pulsanti
+    // concept, badge, frecce, fiamme/fulmini e titoli selezione. Se un
+    // file manca, MenuScenes usa fallback placca/testo senza bloccarsi.
+    for (const n of ["btn-arcade-mode","btn-versus-cpu","btn-2-giocatori","btn-training",
+      "btn-cpu-vs-cpu","btn-online-battle","btn-challenges","btn-options","btn-exit",
+      "btn-start","btn-select","btn-confirm","btn-cancel","btn-back","btn-next",
+      "btn-previous","plate-main","plate-main-red","plate-small","plate-wide","btn-glow",
+      "arrow-right","arrow-left","arrow-up","arrow-down","badge-new","badge-locked",
+      "badge-in-arrivo","flame","bolt-cyan","bolt-gold","title-choose-hero",
+      "title-choose-stage"])
+      L.image("menu-" + n, `assets/menu/${n}.png`);
     title.setDepth(3); barBg.setDepth(1); bar.setDepth(2); pct.setDepth(3);
   }
   create() {
-    // Frame sprite dagli atlas del principale (ancora ai piedi via ax).
+    // Frame semantici delle sheet per personaggio (ancora ai piedi via ax
+    // nell'atlas JSON, applicata in FightScene.drawFighter).
+    for (const c of CHARS) {
+      for (const suffix of ["", "-mirror"]) {
+        const tex = this.textures.get("sheet-" + c.id + suffix);
+        const atlas = this.cache.json.get("sheet-" + c.id + suffix + "-atlas") || {};
+        if (tex.key === "__MISSING") continue; // fallback legacy in FightScene
+        for (const name in atlas) {
+          const [x, y, w, h] = atlas[name];
+          if (!tex.has(name)) tex.add(name, 0, x, y, w, h);
+        }
+      }
+    }
+    // Frame sprite dagli atlas del principale (fallback legacy).
     for (const [texKey, atlasKey, prefix] of [["sprites","atlas","f-"],["sprites-mirror","atlas-mirror","fm-"]]) {
       const tex = this.textures.get(texKey);
       const atlas = this.cache.json.get(atlasKey) || {};

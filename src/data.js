@@ -1,32 +1,60 @@
 export const W = 1280, H = 720, GROUND = 628;
 
+// Sheet complete per personaggio (assets/sheets/<id>.webp + mirror, generate
+// da tools/build_sheets.py dai frame veri + derivati ancorati ai piedi):
+// stesse 31 animazioni per tutti, frame semantici "<anim>_<i>".
+// walkback e' una sequenza distinta da walk, super distinta da special,
+// ogni anello combo ha la sua sequenza, ko a terra per tutti, dizzy/win/
+// taunt dedicati. I conteggi coincidono con SEQUENCES in build_sheets.py
+// (verificati da tests/sheets.test.mjs contro gli atlas generati).
+const seq = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${i}`);
+export const ANIM_SEQUENCES = {
+  idle: seq("idle", 6), walk: seq("walk", 6), walkback: seq("walkback", 6),
+  jump: seq("jump", 3), crouch: seq("crouch", 3), land: seq("land", 1),
+  dash: seq("dash", 2), backdash: seq("backdash", 2),
+  punch: seq("punch", 3), punch2: seq("punch2", 3), punch3: seq("punch3", 4),
+  cpunch: seq("cpunch", 3), cpunch2: seq("cpunch2", 3),
+  kick: seq("kick", 4), kick2: seq("kick2", 3), finisher: seq("finisher", 3),
+  sweep: seq("sweep", 3), lowfinisher: seq("lowfinisher", 3),
+  dashkick: seq("dashkick", 3), retreatpunch: seq("retreatpunch", 3),
+  airpunch: seq("airpunch", 3), airkick: seq("airkick", 3),
+  throw: seq("throw", 3), special: seq("special", 3), super: seq("super", 4),
+  block: seq("block", 2), hurt: seq("hurt", 2), dizzy: seq("dizzy", 4),
+  ko: seq("ko", 3), win: seq("win", 3), taunt: seq("taunt", 3),
+};
+
 export const CHARS = [
   { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
     accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
     portrait:"assets/portraits/sciascillo-v8.png", eyes:"assets/eyes/sciascillo-v8.jpg", theme:"assets/tema-sciascillo-v2.mp3",
-    anim:{idle:[0,1,2,3],walk:[8,0,9,1],crouch:[12,13],jump:[14],punch:[17,15,16],cpunch:[18],kick:[19,20,21],sweep:[19],special:[23,24],block:[26],hurt:[27],ko:[28],win:[5],taunt:[5]} },
+    animLegacy:{idle:[0,1,2,3],walk:[8,0,9,1],crouch:[12,13],jump:[14],punch:[17,15,16],cpunch:[18],kick:[19,20,21],sweep:[19],special:[23,24],block:[26],hurt:[27],ko:[28],win:[5],taunt:[5]} },
   { id:"bass", unlocked:true, name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
     accent:0xff2233, accentCss:"#ff2233", scale:1.82, speed:1.13, power:.96, jump:1.09, maxHp:96,
     portrait:"assets/portraits/bass-v5.png", eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass.mp3",
-    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
+    animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
   { id:"zechs", unlocked:true, name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
     special:"La cometa rossa", super:"Impatto della cometa", quote:"Brucia. Come i tuoi piani.",
     accent:0xff6a2e, accentCss:"#ff6a2e", scale:1.78, speed:1.0, power:1.09, jump:1.0, maxHp:106,
     portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs.mp3",
-    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,13,11],crouch:[14,15],jump:[19,20,21],punch:[22,23,24],cpunch:[25],kick:[27,28,29],sweep:[26],special:[30,31,32],block:[33],hurt:[34,35],ko:[37],win:[30],taunt:[30]} },
+    animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,13,11],crouch:[14,15],jump:[19,20,21],punch:[22,23,24],cpunch:[25],kick:[27,28,29],sweep:[26],special:[30,31,32],block:[33],hurt:[34,35],ko:[37],win:[30],taunt:[30]} },
   { id:"momo", unlocked:false, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:1.82, speed:1.02, power:1.05, jump:1.0, maxHp:104,
     portrait:"assets/portraits/momo-v7.png", eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3",
-    anim:{idle:[0,1,2,3,4,5,6],walk:[7,0,8,1],crouch:[9,10],jump:[11,12],punch:[14,15],cpunch:[16],kick:[17,18,19],sweep:[13],special:[20],block:[21,22],hurt:[23,24],ko:[25],win:[20],taunt:[20]} },
+    animLegacy:{idle:[0,1,2,3,4,5,6],walk:[7,0,8,1],crouch:[9,10],jump:[11,12],punch:[14,15],cpunch:[16],kick:[17,18,19],sweep:[13],special:[20],block:[21,22],hurt:[23,24],ko:[25],win:[20],taunt:[20]} },
   { id:"enigmimmo", unlocked:false, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
     accent:0xb44dff, accentCss:"#b44dff", scale:1.82, speed:1.05, power:1.0, jump:1.05, maxHp:100,
     portrait:"assets/portraits/enigmimmo-v7.png", eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo.mp3",
-    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
+    animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
 ];
+
+// Tutti i personaggi condividono le sequenze semantiche delle nuove sheet;
+// animLegacy (indici atlas originale) resta solo come fallback se una sheet
+// per-personaggio manca o non si carica.
+for (const c of CHARS) c.anim = ANIM_SEQUENCES;
 
 // Personaggi sbloccati uno alla volta: per ora sciascillo, Bass e Zechs.
 // Momo ed Enigmimmo sono bloccati; per aprirne uno basta il flag `unlocked`.
@@ -105,10 +133,14 @@ export const ATK = {
   super:        { dur:.95, from:.42, to:.42, range:0,   dmg:22, hitY:215 },
 };
 
-export const ANIM_ALIAS = {
+// Niente alias nelle nuove sheet: ogni attacco/combo ha la sua sequenza
+// dedicata in ANIM_SEQUENCES. L'alias resta solo per il fallback legacy.
+export const ANIM_ALIAS = {};
+export const LEGACY_ANIM_ALIAS = {
   punch2:"punch", punch3:"punch", cpunch2:"cpunch", kick2:"kick",
   finisher:"kick", dashkick:"kick", lowfinisher:"sweep", retreatpunch:"punch",
   airpunch:"punch", airkick:"kick", throw:"punch", super:"special",
+  walkback:"walk", dizzy:"hurt", dash:"walk", backdash:"walk", land:"crouch",
 };
 
 export const DIFFICULTY = {

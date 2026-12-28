@@ -1,10 +1,20 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.0.17";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.0.17";
-import { sfx, voice } from "../audio.js?v=1.0.17";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.1.0";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.1.0";
+import { sfx, voice } from "../audio.js?v=1.1.0";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Anti-lampeggiamento facing: il verso cambia solo con l'avversario
+// chiaramente dall'altro lato (isteresi in px), da terra, fuori da
+// attacco/dash/blockstun e con un breve cooldown tra due flip.
+// Prima bastava opp.x >= f.x: incrociandosi/sovrapponendosi (salto sopra
+// l'avversario, dash, avanzamento combo) il facing oscillava frame a
+// frame e la sprite si specchiava di continuo ("lampeggia quando si
+// avvicinano"), trascinando lean, walk/walkback e direzione parata.
+export const FACING_HYSTERESIS_PX = 36;
+export const FACING_FLIP_COOLDOWN = .15;
 
 export function makeFighter(charIdx, side) {
   const c = CHARS[charIdx];
@@ -16,6 +26,7 @@ export function makeFighter(charIdx, side) {
     walkPhase: 0, ko: false, winPose: false, tauntT: 0, flash: 0,
     chainHits: 0, chainT: 0, lastAttack: null, buffer: null, comboScale: 1,
     dashT: 0, dashCd: 0, backTapAt: -9, parryUsed: false, confuseT: 0, dizzyT: 0, dmgWindow: 0,
+    facingCd: 0,
     aiT: 0, aiPlan: "approach", aiChainDecided: false, aiChainTDecided: false,
     throwTechAt: -9, prevBusy: false, trailT: 0, landT: 0, prevVy: 0,
   };
@@ -45,7 +56,7 @@ export class Match {
     this.timer = 60; this.phase = "intro"; this.phaseT = 0;
     this.fightAnnounced = false; this.lastMove = "—";
     this.fx("clearSpecialBanner");
-    this.perfectAnnounced = false; this.readyAnnounced = false;
+    this.perfectAnnounced = false;
     const finalRound = this.wins[0] === 1 && this.wins[1] === 1;
     this.fx("announce", finalRound ? "FINAL ROUND" : "ROUND " + this.round);
     voice("round" + Math.min(3, this.round));
@@ -225,7 +236,17 @@ export class Match {
       f.chainT -= dt;
       if (f.chainT <= 0) { f.chainHits = 0; f.lastAttack = null; }
     }
-    if (!f.attack && f.hurtT <= 0 && !f.ko && this.phase === "fight") f.facing = opp.x >= f.x ? 1 : -1;
+    if (!f.attack && f.hurtT <= 0 && !f.ko && this.phase === "fight") {
+      f.facingCd = Math.max(0, (f.facingCd || 0) - dt);
+      const dx = opp.x - f.x, desired = dx >= 0 ? 1 : -1;
+      // Niente flip da sovrapposti/incrociati, in aria (cross-up: si gira
+      // all'atterraggio), in dash o in blockstun: una sola voltata pulita.
+      if (desired !== f.facing && Math.abs(dx) > FACING_HYSTERESIS_PX &&
+          grounded && f.dashT <= 0 && f.blockStunT <= 0 && f.facingCd <= 0) {
+        f.facing = desired;
+        f.facingCd = FACING_FLIP_COOLDOWN;
+      }
+    }
     const awayHeld = f.facing > 0 ? inp.left : inp.right;
     const wasBlocking = f.blocking;
     f.blocking = !!awayHeld && grounded && !f.attack && f.hurtT <= 0;
@@ -402,10 +423,8 @@ export class Match {
     for (let i = 0; i < 2; i++) { this.comboT[i] -= dt; if (this.comboT[i] <= 0) this.combo[i] = 0; }
     this.phaseT += dt;
     if (this.phase === "intro") {
-      if (this.phaseT > .45 && !this.readyAnnounced) {
-        this.readyAnnounced = true;
-        this.fx("announce", "READY");
-      }
+      // Intro diretta: ROUND (annunciato in startRound) -> FIGHT!, senza
+      // READY intermedio (richiesta Francesco).
       if (this.phaseT > .8 && !this.fightAnnounced) {
         this.fightAnnounced = true;
         this.fx("announce", "FIGHT!"); voice("fight");

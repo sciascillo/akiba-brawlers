@@ -45,9 +45,11 @@ check("punti round medaglie/stelle", fight.includes("hud-medal") && fight.includ
 check("super in basso con MAX a energia piena", fight.includes("hud-super-bar") && fight.includes("hud-super-max") && fight.includes("enFrac >= 1"));
 check("stun/guard piccoli", fight.includes("hud-stun-bar") && fight.includes("hud-guard-bar"));
 check("fallback HUD senza asset", fight.includes("Fallback senza asset") && fight.includes("hudTex"));
-check("annunci READY/FIGHT/KO/DOUBLE/PERFECT/FINAL",
-  ["hud-ready","hud-fight","hud-ko","hud-double-ko","hud-perfect","hud-final-round"].every(k => fight.includes(k)));
-check("match annuncia READY prima di FIGHT", match.includes('fx("announce", "READY")'));
+check("annunci FIGHT/KO/DOUBLE/PERFECT/FINAL (niente READY)",
+  ["hud-fight","hud-ko","hud-double-ko","hud-perfect","hud-final-round"].every(k => fight.includes(k)) &&
+  !fight.includes("hud-ready") && !boot.includes('"ready"'));
+check("match intro ROUND -> FIGHT diretto senza READY",
+  !match.includes('"READY"') && match.includes('fx("announce", "FIGHT!")'));
 check("match PERFECT solo vittoria senza danni", match.includes("this.perfect = ko") && match.includes('fx("announce", "PERFECT")'));
 check("pareggio annuncia DOUBLE K.O.", match.includes('"DOUBLE K.O."'));
 check("counter rilevato su colpo durante attacco avversario",
@@ -73,7 +75,7 @@ check("super P1/P2 fuori touch con bagliore MAX",
   fight.includes('" SUPER MAX!"') && fight.includes("superGlows") &&
   fight.includes("520 : W - 520"));
 check("annunci con ombra sincronizzata e hold brevi",
-  fight.includes("announceShadow") && fight.includes('txt === "READY" ? 260'));
+  fight.includes("announceShadow") && fight.includes('txt === "FIGHT!" ? 500'));
 check("combo pop a ogni colpo", fight.includes("prevCombo") && fight.includes("setScale(1.22)"));
 check("MatchEnd risultato grande con ombra", menu.includes("resultShadow") && menu.includes("348"));
 // v1.0.16: piastra nome trapezoidale copre del tutto PLAYER 1/2 stampato
@@ -85,6 +87,6 @@ check("piastra nome copre PLAYER 1/2 stampato e ombra",
 check("nome reale centrato su piastra con shrink nomi lunghi",
   fight.includes("i === 0 ? 176 : W - 176, 32") &&
   fight.includes("if (t.width > 154 && t.setFontSize)"));
-check("versione 1.0.17 coerente", read("package.json").includes('"1.0.17"') &&
-  read("index.html").includes("v1.0.17") && fight.includes("?v=1.0.17"));
+check("versione 1.1.0 coerente", read("package.json").includes('"1.1.0"') &&
+  read("index.html").includes("v1.1.0") && fight.includes("?v=1.1.0"));
 console.log(`\n${n} TEST HUD SUPERATI`);
