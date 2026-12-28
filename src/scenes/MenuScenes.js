@@ -1,46 +1,69 @@
-// Scene menu v1.2.1 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.2.2 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
 // Personaggi: solo sciascillo/Bass/Zechs sbloccati, Momo/Enigmimmo
-// bloccati; stage: solo Akihabara sbloccata.
+// bloccati; Akihabara Old nascosta/irraggiungibile, nuova Akihabara bloccata.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.1";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.1";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.1";
+  visibleStageIndexes, hasPlayableStage,
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.2";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.2";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.2";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.1";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.2";
 
 const FONT = "Arial Black, Arial, sans-serif";
-const hasTex = (scene, key) =>
-  scene.textures.exists(key) && scene.textures.get(key).key !== "__MISSING";
+const hasTex = (scene, key) => {
+  try {
+    if (!scene.textures?.exists?.(key)) return false;
+    const tex = scene.textures.get(key);
+    const src = tex?.getSourceImage?.();
+    return !!tex && tex.key !== "__MISSING" &&
+      (!src || (Number.isFinite(src.width) && src.width > 0 &&
+        Number.isFinite(src.height) && src.height > 0));
+  } catch (e) { console.warn("[ABA] texture non valida", key, e); return false; }
+};
+/** Esegue una parte decorativa senza mai uccidere la scena/menu. */
+function safe(label, fn, fallback = null) {
+  try { return fn(); } catch (e) {
+    console.warn(`[ABA] fallback ${label}:`, e);
+    return typeof fallback === "function" ? fallback() : fallback;
+  }
+}
+const safeAudio = () => safe("audioInit", () => audioInit());
 
 /** Immagine asset menu con dimensione di visualizzazione; null se manca. */
 function menuImage(scene, x, y, key, w, h) {
   if (!hasTex(scene, key)) return null;
-  const img = scene.add.image(x, y, key);
-  img.setDisplaySize(w, h ?? w * img.height / img.width);
-  return img;
+  return safe("immagine " + key, () => {
+    const img = scene.add.image(x, y, key);
+    if (!(img.width > 0) || !(img.height > 0)) { img.destroy?.(); return null; }
+    img.setDisplaySize(w, h ?? w * img.height / img.width);
+    return img;
+  });
 }
 
 /** Immagine contenuta in un box senza deformare (pulsanti forniti, hero). */
 function fitImage(scene, x, y, key, maxW, maxH) {
   if (!hasTex(scene, key)) return null;
-  const img = scene.add.image(x, y, key);
-  const k = Math.min(maxW / img.width, maxH / img.height);
-  img.setDisplaySize(img.width * k, img.height * k);
-  return img;
+  return safe("immagine " + key, () => {
+    const img = scene.add.image(x, y, key);
+    if (!(img.width > 0) || !(img.height > 0)) { img.destroy?.(); return null; }
+    const k = Math.min(maxW / img.width, maxH / img.height);
+    img.setDisplaySize(img.width * k, img.height * k);
+    return img;
+  });
 }
 
 /** Placchetta vuota + testo dinamico (opzioni, nomi, descrizioni). */
 function plateText(scene, x, y, w, h, label, opts = {}) {
   const parts = [];
-  const plate = menuImage(scene, x, y, opts.plate || "menu-plate-wide", w, h);
-  if (plate) parts.push(plate);
-  else parts.push(scene.add.rectangle(x, y, w, h, 0x14141c, .92)
-    .setStrokeStyle(2, opts.stroke ?? 0x5a1a24));
+  let plate = menuImage(scene, x, y, opts.plate || "menu-plate-wide", w, h);
+  if (!plate) plate = scene.add.rectangle(x, y, w, h, 0x14141c, .92)
+    .setStrokeStyle(2, opts.stroke ?? 0x5a1a24);
+  parts.push(plate);
   const text = scene.add.text(x, y, label, {
     fontFamily: opts.font || FONT, fontSize: (opts.fontSize || 20) + "px",
     fontStyle: "italic", color: opts.color || "#f2f4f8", align: "center",
@@ -69,8 +92,9 @@ function smallButton(scene, x, y, key, label, action, w = 190, h = 44) {
 }
 
 export function stageBg(scene, idx, alpha = 1) {
-  const st = STAGES[resolveStageIdx(idx ?? scene.registry.get("stageIdx"))];
-  if (!hasTex(scene, "stage-" + st.id)) {
+  const resolved = resolveStageIdx(idx ?? scene.registry.get("stageIdx"));
+  const st = resolved >= 0 ? STAGES[resolved] : null;
+  if (!st || !hasTex(scene, "stage-" + st.id)) {
     // Fallback immediato se lo sfondo non è arrivato entro la scadenza.
     scene.add.rectangle(W/4, H/2, W/2, H, 0x2a0d16, 1);
     scene.add.rectangle(3 * W/4, H/2, W/2, H, 0x0d1d3a, 1);
@@ -122,7 +146,7 @@ export function posterBg(scene, idx, opts = {}) {
 }
 
 export function logoOrText(scene, x, y, width) {
-  if (scene.textures.exists("logo-alpha") && scene.textures.get("logo-alpha").key !== "__MISSING") {
+  if (hasTex(scene, "logo-alpha")) {
     const img = scene.add.image(x, y, "logo-alpha");
     const base = Math.min(width / img.width, 196 / img.height); // mai sopra il menu
     img.setScale(base);
@@ -239,7 +263,7 @@ export class MenuList {
       this.opts.onDenied?.(it);
       return;
     }
-    this.confirmed = true; stopVoices(); sfx.confirm(); it.action();
+    this.confirmed = true; safe("audio conferma menu", () => { stopVoices(); sfx.confirm(); }); it.action();
   }
   update() {
     pollPads();
@@ -264,26 +288,89 @@ export class IntroScene extends Phaser.Scene {
   create() {
     hideLoading();
     this.leaving = false;
-    this.cameras.main.setBackgroundColor(0x0d0630);
-    const img = hasTex(this, "intro") ? this.add.image(W/2, H/2, "intro")
-      : this.add.text(W/2, H/2, "AKIBA BRAWLERS ALPHA", { fontFamily: FONT,
-          fontSize: "54px", fontStyle: "italic", color: "#ffffff",
-          stroke: "#8f0a18", strokeThickness: 9 }).setOrigin(.5);
-    if (img.width) img.setScale(Math.min(W / img.width, H / img.height));
-    img.setAlpha(0);
-    const go = () => { if (this.leaving) return; this.leaving = true; this.scene.start("Title"); };
+    this.introStartedAt = Date.now();
+    // Transizione armata PRIMA di immagini/tween/audio: watchdog reale,
+    // listener DOM tastiera/pointer indipendenti da update/input Phaser.
+    // Se Clock/tween/RAF restano fermi (bug v1.2.1: splash -> blu vuoto
+    // con solo START), il menu arriva comunque entro pochi secondi.
+    const cleanup = () => {
+      if (this.introWatchdog) { clearTimeout(this.introWatchdog); this.introWatchdog = null; }
+      if (typeof window !== "undefined" && window.removeEventListener) {
+        if (this.introKeyHandler) window.removeEventListener("keydown", this.introKeyHandler);
+        if (this.introPointerHandler) window.removeEventListener("pointerdown", this.introPointerHandler);
+      }
+      this.introKeyHandler = null; this.introPointerHandler = null;
+    };
+    this.cleanupIntro = cleanup;
+    const go = () => {
+      if (this.leaving) return;
+      this.leaving = true;
+      cleanup();
+      console.info("[ABA] Intro -> Title");
+      try { this.scene.start("Title"); }
+      catch (e) {
+        console.warn("[ABA] Intro -> Title fallita, riprovo:", e);
+        this.leaving = false;
+        this.introWatchdog = setTimeout(go, 250);
+      }
+    };
     this.goTitle = go;
-    this.tweens.add({ targets: img, alpha: 1, duration: 650, ease: "Sine.easeInOut", yoyo: true, hold: 2200, onComplete: go });
-    const start = fitImage(this, W/2, 652, "menu-btn-start", 250, 64);
-    if (start) this.tweens.add({ targets: start, alpha: .45, duration: 620,
-      ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-    this.input.on("pointerdown", () => { audioInit(); go(); });
-    this.time.delayedCall(3600, go);
+    this.introWatchdog = setTimeout(go, 3600);
+    this.introKeyHandler = e => {
+      if (["Enter", "Space", "Escape"].includes(e?.code)) { safeAudio(); go(); }
+    };
+    this.introPointerHandler = () => { safeAudio(); go(); };
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("keydown", this.introKeyHandler);
+      window.addEventListener("pointerdown", this.introPointerHandler);
+    }
+    safe("shutdown Intro", () => this.events.once("shutdown", cleanup));
+    safe("input Intro", () => this.input.on("pointerdown", () => { safeAudio(); go(); }));
+    safe("timer Intro", () => this.time.delayedCall(3600, go));
+    // Grafica splash: qualsiasi eccezione asset lascia START + watchdog.
+    safe("splash Intro", () => {
+      this.cameras.main.setBackgroundColor(0x0d0630);
+      const img = hasTex(this, "intro") ? this.add.image(W/2, H/2, "intro")
+        : this.add.text(W/2, H/2, "AKIBA BRAWLERS ALPHA", { fontFamily: FONT,
+            fontSize: "54px", fontStyle: "italic", color: "#ffffff",
+            stroke: "#8f0a18", strokeThickness: 9 }).setOrigin(.5);
+      if (img.width > 0 && img.height > 0)
+        img.setScale(Math.min(W / img.width, H / img.height));
+      img.setAlpha(0);
+      this.tweens.add({ targets: img, alpha: 1, duration: 650, ease: "Sine.easeInOut",
+        yoyo: true, hold: 2200, onComplete: go });
+    }, () => safe("splash fallback", () => {
+      this.cameras.main.setBackgroundColor(0x0d0630);
+      this.add.text(W/2, H/2, "AKIBA BRAWLERS ALPHA", { fontFamily: FONT,
+        fontSize: "54px", fontStyle: "italic", color: "#ffffff",
+        stroke: "#8f0a18", strokeThickness: 9 }).setOrigin(.5);
+    }));
+    const start = fitImage(this, W/2, 652, "menu-btn-start", 250, 64) ||
+      safe("START fallback", () => {
+        const bg = this.add.rectangle(W/2, 652, 250, 64, 0x8f0a18, .95)
+          .setStrokeStyle(3, 0xffd21f);
+        this.add.text(W/2, 652, "START", { fontFamily: FONT, fontSize: "34px",
+          fontStyle: "italic", color: "#ffffff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
+        return bg;
+      });
+    if (start) {
+      safe("START interattivo", () => {
+        start.setInteractive({ useHandCursor: true });
+        start.on("pointerdown", () => { safeAudio(); go(); });
+        this.tweens.add({ targets: start, alpha: .45, duration: 620,
+          ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
+      });
+    }
+    this.add.text(W/2, 700, "Premi START / Invio o tocca per il menu",
+      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#c9d2e0" }).setOrigin(.5);
   }
   update() {
-    pollPads();
-    if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
-    if (wasPressed("Enter") || wasPressed("Space") || wasPressed("Escape")) { audioInit(); this.goTitle(); }
+    if (!this.leaving && this.introStartedAt && Date.now() - this.introStartedAt > 3600) {
+      this.goTitle(); return;
+    }
+    safe("pollPads Intro", () => pollPads());
+    if (wasPressed("KeyM")) { safeAudio(); safe("mute Intro", () => toggleMute()); }
+    if (wasPressed("Enter") || wasPressed("Space") || wasPressed("Escape")) { safeAudio(); this.goTitle(); }
     clearPressed();
   }
 }
@@ -320,29 +407,51 @@ export const VERSUS_MODES = [
 export class TitleScene extends Phaser.Scene {
   constructor() { super("Title"); }
   create() {
-    posterBg(this, randomUnlockedStageIdx(), { bg: "menu-menu-bg", shade: .08 });
-    playTrack("assets/musica.mp3");
+    hideLoading();
+    if (!DIFFICULTY[this.registry.get("difficulty")]) this.registry.set("difficulty", "normale");
+    if (!this.registry.get("mode")) this.registry.set("mode", "cpu");
+    this.registry.set("stageIdx", resolveStageIdx(this.registry.get("stageIdx")));
     this.optionsOpen = false;
+    this.optParts = []; this.optRows = [];
+    // Decorazioni isolate: sfondo/hero/logo/audio mancanti o eccezioni
+    // non devono mai impedire la comparsa del menu essenziale.
+    safe("sfondo Title", () => posterBg(this, randomUnlockedStageIdx(),
+      { bg: "menu-menu-bg", shade: .08 }), () => {
+        this.cameras.main.setBackgroundColor(0x0d0630);
+        this.add.rectangle(W/4, H/2, W/2, H, 0x2a0d16, 1);
+        this.add.rectangle(3 * W/4, H/2, W/2, H, 0x0d1d3a, 1);
+      });
+    safe("musica Title", () => playTrack("assets/musica.mp3"));
     for (const [cx, ci] of [[185, 0], [1095, 1]]) {
-      const c = CHARS[ci];
-      const hero = fitImage(this, cx, 430, "hero-" + c.id, 340, 560);
-      if (hero) {
-        if (ci === 1) hero.setFlipX(true);
-        this.tweens.add({ targets: hero, y: 422, duration: 1900 + ci * 260,
-          ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-      }
+      safe("hero Title " + ci, () => {
+        const c = CHARS[ci];
+        const hero = fitImage(this, cx, 430, "hero-" + c.id, 340, 560);
+        if (hero) {
+          if (ci === 1) hero.setFlipX(true);
+          this.tweens.add({ targets: hero, y: 422, duration: 1900 + ci * 260,
+            ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
+        }
+      });
     }
-    this.add.rectangle(1095, 30, 300, 38, 0x05050c, .88).setStrokeStyle(2, 0x3a4a63);
-    this.add.text(1095, 30, "PLAYER 1: PRESS START", { fontFamily: FONT,
-      fontSize: "16px", color: "#ffffff" }).setOrigin(.5);
-    logoOrText(this, W/2, 104, 560);
-    const descPlate = plateText(this, W/2, 652, 760, 36, "",
-      { font: "Arial, sans-serif", fontSize: 18, color: "#dce8f5" });
-    this.descText = descPlate.text;
+    safe("tag Title", () => {
+      this.add.rectangle(1095, 30, 300, 38, 0x05050c, .88).setStrokeStyle(2, 0x3a4a63);
+      this.add.text(1095, 30, "PLAYER 1: PRESS START", { fontFamily: FONT,
+        fontSize: "16px", color: "#ffffff" }).setOrigin(.5);
+    });
+    safe("logo Title", () => logoOrText(this, W/2, 104, 560));
+    this.descText = safe("descrizione Title", () =>
+      plateText(this, W/2, 652, 760, 36, "",
+        { font: "Arial, sans-serif", fontSize: 18, color: "#dce8f5" }).text) ||
+      this.add.text(W/2, 652, "", { fontFamily: "Arial, sans-serif",
+        fontSize: "18px", color: "#dce8f5" }).setOrigin(.5);
     this.lockMsg = this.add.text(W/2, 620, "",
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
-    this.menu = new MenuList(this, TITLE_MODES.map(m => ({
+    if (!hasPlayableStage()) {
+      this.lockMsg.setText("Nuova Akihabara in arrivo: nessuno stage giocabile al momento.")
+        .setAlpha(1);
+    }
+    const titleItems = TITLE_MODES.map(m => ({
       label: m.label, desc: m.desc, asset: m.asset, locked: !!m.locked,
       action: () => {
         if (m.mode === "options") { this.menu.confirmed = false; this.openOptions(); return; }
@@ -352,7 +461,8 @@ export class TitleScene extends Phaser.Scene {
         if (m.mode === "arcade") voice("arcade");
         this.scene.start("Select", { step: 0 });
       },
-    })), W/2, 252, 440, 43, { columns: 1,
+    }));
+    this.menu = safe("menu Title", () => new MenuList(this, titleItems, W/2, 252, 440, 43, { columns: 1,
       onCursor: it => this.descText.setText(it.desc || ""),
       onDenied: it => {
         this.lockMsg.setText(`🔒 ${it.label}: bloccato, IN ARRIVO più avanti.`);
@@ -361,7 +471,8 @@ export class TitleScene extends Phaser.Scene {
         this.tweens.add({ targets: this.lockMsg, alpha: 0, delay: 1500, duration: 450 });
       },
       onMute: () => this.refreshFooter(),
-    });
+    })) || this.buildFallbackMenu(titleItems);
+    safe("footer Title", () => {
     this.add.rectangle(W/2, 698, W, 44, 0x05050c, .92);
     this.diffText = this.add.text(24, 698, "",
       { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#ffb020" })
@@ -370,11 +481,59 @@ export class TitleScene extends Phaser.Scene {
     this.add.text(1256, 698, "○/Invio conferma  •  frecce scegli  •  M audio  •  F schermo intero",
       { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#9fb0c3" }).setOrigin(1, .5);
     this.refreshFooter();
-    this.buildOptions();
-    this.input.on("pointerdown", () => audioInit());
+    });
+    safe("opzioni Title", () => this.buildOptions());
+    safe("input Title", () => this.input.on("pointerdown", () => safeAudio()));
+  }
+  /** Menu testuale essenziale se MenuList/asset esplodono: sempre usabile. */
+  buildFallbackMenu(items) {
+    const menu = { items, cursor: 0, confirmed: false, rows: [],
+      setCursor: i => { menu.cursor = i; menu.refresh(); },
+      refresh: () => menu.rows.forEach((r, i) => {
+        r.text.setColor(i === menu.cursor ? "#ffd21f" : "#ffffff");
+        if (i === menu.cursor) this.descText?.setText(items[i].desc || "");
+      }),
+      confirm: () => {
+        if (menu.confirmed) return;
+        const it = items[menu.cursor];
+        if (it.locked) {
+          this.lockMsg?.setText(`🔒 ${it.label}: bloccato, IN ARRIVO più avanti.`).setAlpha(1);
+          return;
+        }
+        menu.confirmed = true; safe("conferma fallback", () => { stopVoices(); sfx.confirm(); });
+        it.action();
+      },
+      update: () => {
+        safe("pollPads fallback", () => pollPads());
+        if (wasPressed("ArrowUp") || wasPressed("KeyW"))
+          menu.setCursor((menu.cursor + items.length - 1) % items.length);
+        if (wasPressed("ArrowDown") || wasPressed("KeyS"))
+          menu.setCursor((menu.cursor + 1) % items.length);
+        if (wasPressed("KeyM")) { safeAudio(); safe("mute fallback", () => toggleMute()); this.refreshFooter(); }
+        if (wasPressed("Enter") || wasPressed("Space")) { safeAudio(); menu.confirm(); }
+        clearPressed();
+      },
+    };
+    items.forEach((it, i) => {
+      const y = 252 + i * 43;
+      const bg = this.add.rectangle(W/2, y, 440, 40, 0x14141c, .94)
+        .setStrokeStyle(2, it.locked ? 0x55555f : 0xffb020)
+        .setInteractive({ useHandCursor: true });
+      const text = this.add.text(W/2, y, it.label, { fontFamily: FONT,
+        fontSize: "24px", fontStyle: "italic", color: "#ffffff",
+        stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
+      bg.on("pointerover", () => menu.setCursor(i));
+      bg.on("pointerdown", () => { safeAudio(); menu.setCursor(i); menu.confirm(); });
+      menu.rows.push({ bg, plate: bg, text, label: text, cy: y });
+    });
+    menu.refresh();
+    return menu;
   }
   refreshFooter() {
-    const diff = this.registry.get("difficulty");
+    if (!this.diffText) return;
+    const diff = DIFFICULTY[this.registry.get("difficulty")]
+      ? this.registry.get("difficulty") : "normale";
+    this.registry.set("difficulty", diff);
     this.diffText.setText(
       `Difficoltà: Q ◀ ${DIFFICULTY[diff].label} ▶ E   •   M audio ${audioState.muted ? "OFF" : "ON"}`);
   }
@@ -437,6 +596,11 @@ export class TitleScene extends Phaser.Scene {
     });
   }
   openOptions() {
+    if (!this.optRows?.length) safe("opzioni Title retry", () => this.buildOptions());
+    if (!this.optRows?.length) {
+      this.lockMsg?.setText("OPTIONS non disponibili, menu comunque attivo.").setAlpha(1);
+      return;
+    }
     this.optionsOpen = true; this.optCursor = 0;
     this.optParts.filter(Boolean).forEach(p => p.setVisible(true));
     this.refreshOptions(); sfx.select();
@@ -453,7 +617,7 @@ export class TitleScene extends Phaser.Scene {
     if (this.optionsOpen) this.refreshOptions();
   }
   update() {
-    pollPads();
+    safe("pollPads Title", () => pollPads());
     if (this.optionsOpen) {
       if (wasPressed("ArrowUp") || wasPressed("KeyW")) {
         this.optCursor = (this.optCursor + this.optRows.length - 1) % this.optRows.length;
@@ -475,8 +639,8 @@ export class TitleScene extends Phaser.Scene {
     if (wasPressed("KeyQ")) this.cycleDifficulty(-1);
     if (wasPressed("KeyE")) this.cycleDifficulty(1);
     if (wasPressed("KeyF")) this.scale.toggleFullscreen();
-    if (wasPressed("Escape")) { stopVoices(); sfx.back(); this.scene.start("Intro"); clearPressed(); return; }
-    this.menu.update();
+    if (wasPressed("Escape")) { safe("uscita Title", () => { stopVoices(); sfx.back(); }); this.scene.start("Intro"); clearPressed(); return; }
+    if (this.menu) this.menu.update(); else clearPressed();
   }
 }
 
@@ -596,7 +760,8 @@ export class SelectScene extends Phaser.Scene {
       img.setDisplaySize(104, 94);
       parts.push(img);
       if (locked) {
-        img.setTint(0x4a4a58).setAlpha(.5);
+        if (img.setTint) img.setTint(0x4a4a58);
+        img.setAlpha(.5);
         parts.push(this.add.rectangle(x, y - 18, 104, 94, 0x05050c, .42));
         const badge = fitImage(this, x, y - 18, "menu-badge-in-arrivo", 110, 30);
         if (badge) parts.push(badge);
@@ -722,7 +887,7 @@ export class StageSelectScene extends Phaser.Scene {
   }
   create() {
     hideLoading();
-    STAGES.forEach((st, i) => registerStageCard(this, i));
+    visibleStageIndexes().forEach(i => registerStageCard(this, i));
     posterBg(this, this.registry.get("stageIdx"), { bg: "menu-select-bg", shade: .22 });
     voice("scegli-livello");
     const chosen = this.registry.get("chosen");
@@ -734,11 +899,17 @@ export class StageSelectScene extends Phaser.Scene {
       `${CHARS[chosen[0]].name} VS ${CHARS[chosen[1]].name}`,
       { fontSize: 20, color: "#ffb020" });
     this.confirmed = false;
-    this.cursor = resolveStageIdx(this.registry.get("stageIdx")); this.cards = [];
-    STAGES.forEach((st, i) => {
+    this.visibleStages = visibleStageIndexes(); // Akihabara Old nascosta: mai una card
+    const resolved = resolveStageIdx(this.registry.get("stageIdx"));
+    this.cursorPos = resolved >= 0 ? this.visibleStages.indexOf(resolved) : 0;
+    this.cursor = this.visibleStages[this.cursorPos] ?? -1;
+    this.cards = [];
+    this.visibleStages.forEach((i, pos) => {
+      const st = STAGES[i];
       const locked = !isStageUnlocked(i);
-      const col = i % 4, row = Math.floor(i / 4);
-      const x = row === 0 ? 175 + col * 310 : 330 + col * 310;
+      const col = pos % 4, row = Math.floor(pos / 4);
+      const rowCount = Math.min(4, this.visibleStages.length - row * 4);
+      const x = W/2 + (col - (rowCount - 1) / 2) * 310;
       const y = 258 + row * 216;
       const glow = menuImage(this, x, y, "menu-btn-glow", 330, 220);
       if (glow) glow.setAlpha(.85).setVisible(false);
@@ -747,12 +918,19 @@ export class StageSelectScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
       // Frame "card" ritagliato in BootScene: niente maschere geometriche
       // (fragili e causa di blocco scena), immagine già in proporzione card.
-      const img = this.add.image(x, y - 34, "stage-" + st.id, "card");
-      img.setDisplaySize(268, 136);
+      const hasCard = !!st.file && hasTex(this, "stage-" + st.id);
+      const img = hasCard ? this.add.image(x, y - 34, "stage-" + st.id, "card")
+        : this.add.rectangle(x, y - 34, 268, 136, st.comingSoon ? 0x1b1030 : 0x14141c, 1)
+            .setStrokeStyle(2, st.comingSoon ? 0x4fc3ff : 0x33333f);
+      if (hasCard) img.setDisplaySize(268, 136);
       const parts = [bg, img];
+      if (!hasCard) parts.push(this.add.text(x, y - 52, st.comingSoon ? "NUOVA\nAKIHABARA" : st.name,
+        { fontFamily: FONT, fontSize: "25px", fontStyle: "italic", align: "center",
+          color: "#dce8f5", stroke: "#000", strokeThickness: 4 }).setOrigin(.5));
       if (locked) {
         // Livello in arrivo: card scura, lucchetto ed etichetta, non confermabile.
-        img.setTint(0x4a4a58).setAlpha(.5);
+        if (img.setTint) img.setTint(0x4a4a58);
+        img.setAlpha(.5);
         parts.push(this.add.rectangle(x, y - 34, 268, 136, 0x05050c, .45));
         const badge = fitImage(this, x, y - 34, "menu-badge-in-arrivo", 190, 47);
         if (badge) parts.push(badge);
@@ -765,22 +943,26 @@ export class StageSelectScene extends Phaser.Scene {
       parts.push(...namePlate.parts);
       parts.push(this.add.text(x, y + 84, locked ? "BLOCCATO • IN ARRIVO" : st.sub,
         { fontFamily: "Arial", fontSize: "14px", color: locked ? "#6d7688" : "#aebdd2" }).setOrigin(.5));
-      bg.on("pointerover", () => { if (this.cursor !== i) { this.cursor = i; this.refresh(); } });
-      bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.refresh(); this.confirm(); });
-      this.cards.push({ bg, glow, parts, locked, shaking: false });
+      bg.on("pointerover", () => { if (this.cursorPos !== pos) {
+        this.cursorPos = pos; this.cursor = i; this.refresh(); } });
+      bg.on("pointerdown", () => { safeAudio(); this.cursorPos = pos; this.cursor = i;
+        this.refresh(); this.confirm(); });
+      this.cards.push({ bg, glow, parts, locked, shaking: false, stageIdx: i, pos });
     });
     this.lockMsg = this.add.text(W/2, 606, "",
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
     smallButton(this, 452, 676, "menu-btn-back", "BACK", () => this.back(), 210, 56);
     smallButton(this, 828, 676, "menu-btn-confirm", "CONFIRM", () => this.confirm(), 230, 56);
-    this.add.text(W/2, 676, "Solo Akihabara per ora • ○ conferma • ✕ indietro",
+    this.add.text(W/2, 676, hasPlayableStage()
+      ? "○ conferma • ✕ indietro"
+      : "Nuova Akihabara in arrivo • nessuno stage giocabile al momento",
       { fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#9fb0c3" }).setOrigin(.5);
     this.refresh();
   }
   refresh() {
-    this.cards.forEach((card, i) => {
-      const on = i === this.cursor;
+    this.cards.forEach((card, pos) => {
+      const on = pos === this.cursorPos;
       card.bg.setStrokeStyle(on ? 5 : 2,
         on ? (card.locked ? 0xff5b6a : 0xffd21f) : (card.locked ? 0x33333f : 0x5a1a24));
       if (card.glow) card.glow.setVisible(on);
@@ -789,8 +971,10 @@ export class StageSelectScene extends Phaser.Scene {
   denied() {
     // Feedback chiaro sul livello bloccato: suono, messaggio e card che trema.
     sfx.back();
-    const card = this.cards[this.cursor];
-    this.lockMsg.setText(`🔒 ${STAGES[this.cursor].name}: bloccato, arriva più avanti. Per ora Akihabara.`);
+    const card = this.cards[this.cursorPos];
+    this.lockMsg.setText(hasPlayableStage()
+      ? `🔒 ${STAGES[this.cursor].name}: bloccato, in arrivo più avanti.`
+      : `🔒 ${STAGES[this.cursor].name}: in arrivo. Nessuno stage giocabile al momento.`);
     this.tweens.killTweensOf(this.lockMsg);
     this.lockMsg.setAlpha(1);
     this.tweens.add({ targets: this.lockMsg, alpha: 0, delay: 1600, duration: 500 });
@@ -811,13 +995,17 @@ export class StageSelectScene extends Phaser.Scene {
   }
   back() { stopVoices(); sfx.back(); this.scene.start("Select", { step: 0 }); }
   update() {
-    pollPads();
-    let c = this.cursor;
-    if (wasPressed("ArrowLeft") || wasPressed("KeyA")) c = (c + STAGES.length - 1) % STAGES.length;
-    if (wasPressed("ArrowRight") || wasPressed("KeyD")) c = (c + 1) % STAGES.length;
+    safe("pollPads StageSelect", () => pollPads());
+    let c = this.cursorPos;
+    const total = this.visibleStages.length;
+    if (wasPressed("ArrowLeft") || wasPressed("KeyA")) c = (c + total - 1) % total;
+    if (wasPressed("ArrowRight") || wasPressed("KeyD")) c = (c + 1) % total;
     if (wasPressed("ArrowUp") || wasPressed("KeyW")) c = c >= 4 ? c - 4 : c;
-    if (wasPressed("ArrowDown") || wasPressed("KeyS")) c = c + 4 < STAGES.length ? c + 4 : c;
-    if (c !== this.cursor) { this.cursor = c; sfx.select(); this.refresh(); }
+    if (wasPressed("ArrowDown") || wasPressed("KeyS")) c = c + 4 < total ? c + 4 : c;
+    if (c !== this.cursorPos) {
+      this.cursorPos = c; this.cursor = this.visibleStages[c];
+      safe("sfx StageSelect", () => sfx.select()); this.refresh();
+    }
     if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
     if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.confirm(); }
     if (wasPressed("Escape")) this.back();
@@ -845,8 +1033,14 @@ export class VersusScene extends Phaser.Scene {
       if (this.leaving) return;
       this.leaving = true;
       if (this.versusWatchdog) { clearTimeout(this.versusWatchdog); this.versusWatchdog = null; }
-      console.info("[ABA] Versus -> Fight");
-      this.scene.start("Fight");
+      const target = resolveStageIdx(this.registry.get("stageIdx")) >= 0 ? "Fight" : "Title";
+      console.info("[ABA] Versus -> " + target);
+      try { this.scene.start(target); }
+      catch (e) {
+        console.warn("[ABA] Versus -> " + target + " fallita, riprovo Title:", e);
+        this.leaving = false;
+        this.versusWatchdog = setTimeout(go, 250);
+      }
     };
     this.goFight = go;
     this.time.delayedCall(2600, go);
@@ -859,8 +1053,22 @@ export class VersusScene extends Phaser.Scene {
     this.registry.set("chosen", chosen);
     const stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
     this.registry.set("stageIdx", stageIdx);
-    const st = STAGES[stageIdx];
+    const st = stageIdx >= 0 ? STAGES[stageIdx] : null;
     posterBg(this, stageIdx, { bg: "menu-menu-bg", shade: .28 });
+    if (!st) {
+      // Nessuno stage giocabile: messaggio chiaro e ritorno al menu.
+      // Akihabara Old resta nascosta e irraggiungibile, mai fallback.
+      this.noStage = true;
+      this.add.rectangle(W/2, H/2, 900, 300, 0x080a14, .94).setStrokeStyle(3, 0xffb020);
+      this.add.text(W/2, 292, "NUOVA AKIHABARA IN ARRIVO", { fontFamily: FONT,
+        fontSize: "42px", fontStyle: "italic", color: "#ffffff",
+        stroke: "#8f0a18", strokeThickness: 7 }).setOrigin(.5);
+      this.add.text(W/2, 366,
+        "Nessuno stage giocabile al momento.\nPremi Invio o tocca per tornare al menu.",
+        { fontFamily: "Arial, sans-serif", fontSize: "24px", align: "center",
+          color: "#dce8f5" }).setOrigin(.5);
+      return;
+    }
     voice("versus");
     const themeChar = chosen[Math.random() < .5 ? 0 : 1];
     playTrack(CHARS[themeChar].theme);

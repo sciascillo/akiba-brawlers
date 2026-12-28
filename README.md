@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.1
+# 🥊 Akiba Brawlers Alpha — v1.2.2
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,13 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.2.2 — Intro→menu robusta e stage in transizione**: watchdog
+  reale e input DOM in Intro, menu Title con fallback anche se
+  sfondo/hero/logo/bottoni/audio falliscono. Akihabara Old è nascosta
+  e irraggiungibile (asset conservati, mai StageSelect/Arcade/random/
+  fallback); nuova Akihabara è uno slot bloccato/in arrivo in attesa
+  dell'immagine. Nessuno stage giocabile al momento: menu e percorsi
+  Versus/Fight forzati mostrano un messaggio chiaro senza crash.
 - **v1.2.1 — menu centrale e caricamento mai bloccato**: una colonna
   verticale centrale di 9 bottoni forniti/migliorati come nel mockup
   approvato, hero sciascillo/Bass ai lati. Boot essenziale ~0,57 MB,

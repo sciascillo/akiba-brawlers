@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.2.1): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.2.2): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,7 +13,7 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, personaggi/stage bloccati mai
 // in partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx } from "./data.js?v=1.2.1";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.2";
 
 export const LOAD_WATCHDOG_MS = 8000;
 export const BOOT_DEADLINE_MS = 7000;
@@ -92,7 +92,7 @@ export function queueJson(scene, key, url) {
   return 1;
 }
 
-// Asset menu v1.2.1: pulsanti/scritte di Francesco ritagliati e
+// Asset menu v1.2.2: pulsanti/scritte di Francesco ritagliati e
 // migliorati, sfondi e hero art in WebP leggeri (tools/build_menu_v120.py).
 const queueMenu = (scene, names) =>
   names.reduce((n, name) => n + queueImage(scene, "menu-" + name, `assets/menu/${name}.webp`), 0);
@@ -103,7 +103,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.2.1): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.2.2): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // logo e poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -138,9 +138,13 @@ export function queueSelectAssets(scene) {
 export function queueStageSelectAssets(scene) {
   let n = queueMenu(scene, ["select-bg", "title-choose-stage", "btn-back",
     "btn-confirm", "badge-in-arrivo", "plate-wide", "plate-small", "btn-glow"]);
-  // Card di tutti gli stage (bloccati inclusi, si vedono scuri): solo i
-  // poster, niente extra/NPC/video degli stage bloccati.
-  for (const st of STAGES) n += queueImage(scene, "stage-" + st.id, st.file);
+  // Card degli stage VISIBILI con poster (bloccati inclusi, si vedono
+  // scuri). Akihabara Old nascosta: mai accodata. Nuova Akihabara senza
+  // immagine: placeholder a codice, nessun download. Extra/NPC/video no.
+  for (const i of visibleStageIndexes()) {
+    const st = STAGES[i];
+    if (st.file) n += queueImage(scene, "stage-" + st.id, st.file);
+  }
   return n;
 }
 
@@ -170,7 +174,8 @@ export function queueLegacy(scene, mirror = false) {
 
 export function queueFightAssets(scene, chosen, stageIdx) {
   const picks = (chosen || [0, 1]).map(resolveCharIdx);
-  const st = STAGES[resolveStageIdx(stageIdx)];
+  const resolvedStage = resolveStageIdx(stageIdx);
+  const st = resolvedStage >= 0 ? STAGES[resolvedStage] : null;
   let n = 0;
   // Sheet dei soli lottatori scelti; mirror solo nel mirror match.
   n += queueSheet(scene, picks[0], false);
@@ -181,16 +186,17 @@ export function queueFightAssets(scene, chosen, stageIdx) {
     for (const id of SPECIALS[CHARS[ci].id] || [])
       n += queueImage(scene, "spec-" + id, `assets/specials/${id}.png`);
   }
-  n += queueImage(scene, "stage-" + st.id, st.file);
-  // Extra solo dello stage scelto (mai quelli bloccati).
-  if (st.id === "denden") {
+  if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
+  // Extra solo dello stage scelto (mai bloccati/nascosti; nessuno stage
+  // giocabile = nessun extra, in particolare mai Akihabara Old).
+  if (st?.id === "denden") {
     n += queueImage(scene, "torre", "assets/stages/den-den-town-torre.png");
     n += queueImage(scene, "maids", "assets/maids-v2.png");
-  } else if (st.id === "kabukicho") {
+  } else if (st?.id === "kabukicho") {
     n += queueImage(scene, "npc", "assets/stages/kabukicho-npc.png");
     n += queueImage(scene, "kiryu", "assets/stages/kabukicho-kiryu.png");
     n += queueImage(scene, "majima", "assets/stages/kabukicho-majima.png");
-  } else if (st.id === "odaiba") {
+  } else if (st?.id === "odaiba") {
     n += queueImage(scene, "odaiba-sheet", "assets/stages/odaiba-sheet.jpg");
     n += queueImage(scene, "odaiba-crowd", "assets/stages/odaiba-folla.png");
   }
@@ -205,8 +211,9 @@ export function queueVersusAssets(scene, chosen, stageIdx) {
     n += queueImage(scene, "portrait-" + CHARS[ci].id, CHARS[ci].portrait);
     n += queueHero(scene, ci);
   }
-  const st = STAGES[resolveStageIdx(stageIdx)];
-  n += queueImage(scene, "stage-" + st.id, st.file);
+  const resolvedStage = resolveStageIdx(stageIdx);
+  const st = resolvedStage >= 0 ? STAGES[resolvedStage] : null;
+  if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
   // Prepara il match durante il Versus: Fight parte senza attese.
   n += queueFightAssets(scene, picks, stageIdx);
   return n;
@@ -282,9 +289,14 @@ export function beginSceneLoad(scene, label, queueFn, onProgress, opts = {}) {
     const secs = Math.floor((Date.now() - started) / 1000);
     if (secs >= 2) updateLoading(lastProgress, `${label} ${secs}s`);
   }, 1000);
-  scene.load.on("progress", progress);
-  scene.load.on("loaderror", loaderror);
-  scene.load.on("complete", complete);
+  try {
+    scene.load.on("progress", progress);
+    scene.load.on("loaderror", loaderror);
+    scene.load.on("complete", complete);
+  } catch (e) {
+    // Loader già fermo/rotto: scadenza/fallback restano armati sopra.
+    console.warn("[ABA load] listener loader:", e);
+  }
   return queued;
 }
 
@@ -317,8 +329,8 @@ export function registerLegacyFrames(scene, mirror = false) {
 }
 
 export function registerStageCard(scene, stageIdx) {
-  const st = STAGES[resolveStageIdx(stageIdx)];
-  if (!hasTex(scene, "stage-" + st.id)) return;
+  const st = STAGES[stageIdx];
+  if (!st || st.hidden || !st.file || !hasTex(scene, "stage-" + st.id)) return;
   const tex = scene.textures.get("stage-" + st.id);
   if (tex.has("card")) return;
   const src = tex.getSourceImage();
@@ -369,7 +381,9 @@ const MAID_RECTS = [[7,0,139,232],[167,0,128,232],[331,0,111,232],[489,0,111,232
   [621,696,148,232],[770,696,149,232],[929,696,149,232]];
 
 export function registerStageExtras(scene, stageIdx) {
-  const st = STAGES[resolveStageIdx(stageIdx)];
+  const resolved = resolveStageIdx(stageIdx);
+  const st = resolved >= 0 ? STAGES[resolved] : null;
+  if (!st) return;
   if (st.id === "denden" && hasTex(scene, "maids")) {
     const tex = scene.textures.get("maids");
     MAID_RECTS.forEach((r, i) => {

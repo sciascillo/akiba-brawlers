@@ -1,27 +1,41 @@
-// Boot essenziale (v1.2.1): intro WebP + sfondo menu + 9 bottoni
+// Boot essenziale (v1.2.2): intro WebP + sfondo menu + 9 bottoni
 // centrali + hero sciascillo/Bass (<1 MB). Scadenza dura 7s: se un
 // asset si appende, si entra nel menu con fallback a codice invece di
 // restare su canvas blu vuoto. Il resto si carica per schermata.
-import { W, H, resolveStageIdx } from "../data.js?v=1.2.1";
-import { installKeyboard } from "../input.js?v=1.2.1";
+import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=1.2.2";
+import { installKeyboard } from "../input.js?v=1.2.2";
 import { beginSceneLoad, queueBootAssets, ensureGeneratedTextures,
-  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=1.2.1";
+  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=1.2.2";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
   defaults() {
     if (this.bootReady) return;
     this.bootReady = true;
-    ensureGeneratedTextures(this);
-    this.registry.set("mode", "cpu");
-    this.registry.set("difficulty", "normale");
-    this.registry.set("chosen", [0, 2]);
-    this.registry.set("stageIdx", resolveStageIdx(0));
-    this.registry.set("arcade", null);
+    try { ensureGeneratedTextures(this); } catch (e) { console.warn("[ABA] texture generate:", e); }
+    if (!this.registry.get("mode")) this.registry.set("mode", "cpu");
+    if (!DIFFICULTY[this.registry.get("difficulty")]) this.registry.set("difficulty", "normale");
+    if (!Array.isArray(this.registry.get("chosen"))) this.registry.set("chosen", [0, 2]);
+    // Nessuno stage giocabile ora: -1, mai Akihabara Old come fallback.
+    this.registry.set("stageIdx", resolveStageIdx(this.registry.get("stageIdx")));
+    if (this.registry.get("arcade") === undefined) this.registry.set("arcade", null);
+  }
+  leaveBoot(target) {
+    if (this.bootLeft) return;
+    this.bootLeft = true;
+    this.defaults();
+    hideLoading();
+    try { this.scene.start(target); }
+    catch (e) {
+      console.warn("[ABA] Boot -> " + target + " fallita, riprovo Title:", e);
+      this.bootLeft = false;
+      setTimeout(() => this.leaveBoot("Title"), 50);
+    }
   }
   preload() {
-    installKeyboard();
+    try { installKeyboard(); } catch (e) { console.warn("[ABA] tastiera:", e); }
     this.bootReady = false;
+    this.bootLeft = false;
     this.cameras.main.setBackgroundColor(0x0d0d14);
     // Barra canvas di riserva sotto l'overlay DOM (stessa percentuale):
     // se il DOM non fosse disponibile, niente canvas vuoto comunque.
@@ -46,15 +60,13 @@ export class BootScene extends Phaser.Scene {
         // (sfondo/hero/bottoni mancanti hanno fallback a codice/testo).
         console.warn("[ABA load] Boot oltre scadenza: entro nel menu con fallback");
         try { this.load.reset?.(); } catch (e) { /* loader già fermo */ }
-        this.defaults();
-        hideLoading();
-        this.scene.start("Title");
+        this.leaveBoot("Title");
       },
     });
   }
   create() {
-    this.defaults();
-    hideLoading();
-    this.scene.start("Intro");
+    // Se la scadenza aveva già mandato al menu, il complete tardivo del
+    // loader non deve riaprire Intro sopra il menu.
+    this.leaveBoot("Intro");
   }
 }

@@ -6,8 +6,10 @@ import assert from "node:assert";
 let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
 
+const windowHandlers = {};
 globalThis.window = {
-  addEventListener() {}, removeEventListener() {},
+  addEventListener(name, f) { windowHandlers[name] = f; },
+  removeEventListener(name, f) { if (windowHandlers[name] === f) delete windowHandlers[name]; },
   matchMedia: () => ({ matches: false }),
   AudioContext: class {
     constructor() { this.state = "running"; this.destination = {}; }
@@ -57,7 +59,7 @@ class Obj {
   setDisplaySize(w, h) { this.displayWidth = w; this.displayHeight = h; return this; }
   setPosition(x, y) { this.x = x; this.y = y; return this; }
   setRotation(r) { this.rotation = r; return this; }
-  setFlipX() { return this; } setTint() { return this; } setBlendMode() { return this; }
+  setFlipX() { return this; } setTint() { return this; } clearTint() { return this; } setBlendMode() { return this; }
   setStrokeStyle() { return this; } setFillStyle() { return this; }
   setInteractive() { return this; } setText(t) { this.text = t; return this; }
   setColor() { return this; }
@@ -82,7 +84,7 @@ class Obj {
   fillPoints() { return this; } lineBetween() { return this; }
 }
 
-let failAnnVs = false;
+let failAnnVs = false, failMenuAssets = false;
 class Scene {
   constructor(key) {
     this.key = key;
@@ -94,6 +96,8 @@ class Scene {
     this.add = {
       image: (x, y, k, f) => {
         if (failAnnVs && k === "ann-vs") throw new Error("ann-vs esploso");
+        if (failMenuAssets && (k === "intro" || k.startsWith("menu-") || k.startsWith("hero-")))
+          throw new Error("asset menu esploso " + k);
         return new Obj("image", x, y, k, f);
       },
       text: (x, y, t) => { const o = new Obj("text", x, y); o.text = t; o.width = 200; return o; },
@@ -131,7 +135,65 @@ globalThis.Phaser = { Scene, BlendModes: { ADD: 1 },
 
 const menu = await import("../src/scenes/MenuScenes.js");
 const fightMod = await import("../src/scenes/FightScene.js");
+const data = await import("../src/data.js?v=1.2.2");
 const tick = () => new Promise(r => setTimeout(r, 10));
+
+// 0) Intro -> Title robusta: input DOM, watchdog reale/update, asset esplosi.
+{
+  const intro = new menu.IntroScene();
+  intro.create();
+  check("Intro arma watchdog reale e listener DOM", !!intro.introWatchdog &&
+    !!windowHandlers.keydown && !!windowHandlers.pointerdown);
+  windowHandlers.keydown({ code: "Enter" });
+  check("Intro Invio DOM -> Title, listener rimossi", intro.started === "Title" &&
+    !windowHandlers.keydown && !windowHandlers.pointerdown);
+}
+{
+  const intro = new menu.IntroScene();
+  intro.create();
+  windowHandlers.pointerdown();
+  check("Intro pointer/touch DOM -> Title", intro.started === "Title");
+}
+{
+  failMenuAssets = true;
+  const intro = new menu.IntroScene();
+  intro.create(); // intro/START esplodono: fallback testo + watchdog
+  check("Intro asset esplosi: watchdog resta armato", !!intro.introWatchdog && !intro.started);
+  intro.introStartedAt = Date.now() - 4000;
+  intro.update();
+  check("Intro asset esplosi + clock fermo: update/watchdog -> Title", intro.started === "Title");
+  const title = new menu.TitleScene();
+  title.create(); // sfondo/hero/bottoni esplodono: menu testuale essenziale
+  failMenuAssets = false;
+  check("Title asset esplosi: menu 9 voci comunque presente", title.menu.rows.length === 9);
+  title.menu.setCursor(2); title.menu.confirm();
+  check("Title fallback TRAINING confermabile -> Select", title.started === "Select");
+}
+{
+  const title = new menu.TitleScene();
+  title.create();
+  check("Title normale: menu centrale 9 voci + messaggio nessuno stage",
+    title.menu.rows.length === 9 && title.lockMsg.text.includes("nessuno stage giocabile"));
+}
+// Nessuno stage giocabile: Versus/Fight forzati non accedono a Old.
+{
+  const versus = new menu.VersusScene();
+  versus.create();
+  check("Versus senza stage: messaggio, niente Fight", versus.noStage && !versus.started);
+  versus.goFight();
+  check("Versus senza stage skip -> Title", versus.started === "Title");
+  const fight = new fightMod.FightScene();
+  fight.create();
+  check("Fight senza stage: niente match/stage Old", fight.noStage && !fight.match && !fight.stage);
+  fight.update(0, 16);
+  check("Fight senza stage update sicuro", !fight.started);
+  fight.goTitleNoStage();
+  check("Fight senza stage -> Title", fight.started === "Title");
+}
+// Simula SOLO nei test la futura nuova Akihabara creata/sbloccata (non la
+// Old): così Versus/Fight/video restano coperti per quando esisterà.
+Object.assign(data.STAGES[1], { unlocked: true, playable: true,
+  file: "assets/stages/akihabara.jpg", video: "assets/stages/akihabara-3d-loop.mp4" });
 
 // 1) Versus normale: timer 2,6s registrato, transizione a Fight.
 {

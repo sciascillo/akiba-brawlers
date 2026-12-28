@@ -15,14 +15,14 @@ const pkg = JSON.parse(read("package.json"));
 
 check("file video presente in assets/stages", existsSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)));
 check("video ~2,3 MB", statSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)).size > 2_000_000);
-check("data dichiara video Akihabara", data.includes('video:"assets/stages/akihabara-3d-loop.mp4"'));
+check("data conserva video Akihabara Old nascosta", data.includes('video:"assets/stages/akihabara-3d-loop.mp4"'));
 check("NESSUN preload video bloccante (bug VS v1.0.9): Fight precarica solo immagini/JSON",
   !fight.includes("load.video") && !boot.includes("akihabara-3d-loop.mp4") &&
   !loader.includes("akihabara-3d-loop.mp4"));
 check("video DOM differito a fine create, niente Phaser Video/rVFC bloccante",
-  fight.includes("this.pendingStageVideo = st.id") &&
+  fight.includes("this.pendingStageVideo = st.video") &&
   fight.includes("setTimeout(() => {") &&
-  fight.includes("this.startStageVideoAsync(bw, bh, imgY)") &&
+  fight.includes("this.startStageVideoAsync(bw, bh, imgY, src)") &&
   fight.includes('document.createElement("video")') &&
   !fight.includes("this.load.video") && !fight.includes("this.add.video") &&
   !fight.includes("probe.requestVideoFrameCallback"));
@@ -34,8 +34,8 @@ check("poster finche non playing, poi poster/cielo nascosti",
   fight.includes('vid.addEventListener("playing", onPlaying)') &&
   fight.includes("this.stageImg?.setVisible(false)") &&
   fight.includes("this.stageSky?.setVisible(false)"));
-check("src mp4 cache-busting versione",
-  fight.includes(`akihabara-3d-loop.mp4?v=${pkg.version}`));
+check("src video da stage.video con cache-busting versione",
+  fight.includes(`(src || this.stage?.video || "") + "?v=${pkg.version}"`));
 check("loop muto autoplay playsInline",
   fight.includes("vid.muted = true") && fight.includes("vid.loop = true") &&
   fight.includes("vid.playsInline = true") && fight.includes("vid.autoplay = true"));

@@ -26,7 +26,7 @@ let fadeTimer = null, fadeToken = 0;
 for (const d of decks) { d.loop = true; d.preload = "metadata"; d.volume = 0; }
 
 const canPlay = () => hasAudio && !audioState.muted && !gameSuspended && !hiddenSuspended;
-function tryPlay(el) { if (el && el.paused) el.play().catch(() => {}); }
+function tryPlay(el) { try { if (el && el.paused) el.play()?.catch?.(() => {}); } catch (e) { /* audio mai bloccante */ } }
 
 function fadeDeck(el, to, ms, token, onDone) {
   if (!el) return;
@@ -101,7 +101,7 @@ if (typeof document !== "undefined" && document.addEventListener) {
 const VOICES = {};
 const VOICE_NAMES = ["round1","round2","round3","fight","ko","tempo","versus","titolo","scegli-eroe","scegli-livello","arcade"];
 // Voci create lazy alla prima richiesta: niente 11 richieste metadata
-// in competizione col caricamento iniziale (v1.2.1).
+// in competizione col caricamento iniziale (v1.2.2).
 function voiceEl(n) {
   if (!hasAudio || !VOICE_NAMES.includes(n)) return null;
   if (!VOICES[n]) { const a = new Audio(`assets/voci/${n}.mp3`); a.preload = "auto"; a.volume = .9; VOICES[n] = a; }
@@ -184,7 +184,7 @@ function sfxGate(name, minMs) {
   lastSfxAt[name] = now;
   return true;
 }
-function tone(f, dur, type = "sine", vol = .2, slide = 0, delay = 0) {
+function toneUnsafe(f, dur, type = "sine", vol = .2, slide = 0, delay = 0) {
   if (!AC || audioState.muted || gameSuspended || hiddenSuspended) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + delay;
   o.type = type; o.frequency.setValueAtTime(f, t);
@@ -192,7 +192,7 @@ function tone(f, dur, type = "sine", vol = .2, slide = 0, delay = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur);
 }
-function noise(dur, vol = .2, freq = 900) {
+function noiseUnsafe(dur, vol = .2, freq = 900) {
   if (!AC || audioState.muted || gameSuspended || hiddenSuspended) return;
   if (!noiseBuf) {
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
@@ -207,6 +207,8 @@ function noise(dur, vol = .2, freq = 900) {
   src.connect(f); f.connect(g); g.connect(master);
   src.start(); src.stop(AC.currentTime + dur);
 }
+function tone(...args) { try { toneUnsafe(...args); } catch (e) { /* SFX mai bloccanti */ } }
+function noise(...args) { try { noiseUnsafe(...args); } catch (e) { /* SFX mai bloccanti */ } }
 export const sfx = {
   swing: () => { if (sfxGate("swing", 60)) noise(.12, .12, 1400); },
   swingHeavy: () => { if (sfxGate("swingHeavy", 60)) noise(.18, .16, 800); },

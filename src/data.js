@@ -85,7 +85,12 @@ export function arcadeOrderFor(idx, rng = Math.random) {
 }
 
 export const STAGES = [
-  { id:"akihabara", unlocked:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, insegne e cavalcavia.", file:"assets/stages/akihabara.jpg", video:"assets/stages/akihabara-3d-loop.mp4", rain:0, tint:0xffffff },
+  // Akihabara Old: codice/asset conservati ma NASCOSTA e irraggiungibile
+  // per decisione di Francesco. Mai in StageSelect/Arcade/random/fallback.
+  { id:"akihabara-old", unlocked:false, hidden:true, playable:false, name:"Akihabara Old", sub:"秋葉原 • TOKYO", desc:"Vecchia Akihabara nascosta.", file:"assets/stages/akihabara.jpg", video:"assets/stages/akihabara-3d-loop.mp4", rain:0, tint:0xffffff },
+  // Nuova Akihabara: slot preparato, bloccata/in arrivo finché Francesco
+  // non fornisce l'immagine e non la creiamo. Nessun file da caricare ora.
+  { id:"akihabara", unlocked:false, hidden:false, playable:false, comingSoon:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Nuova Akihabara in arrivo.", file:null, video:null, rain:0, tint:0xffffff },
   { id:"sensoji", unlocked:false, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi.", file:"assets/stages/sensoji-asakusa.jpg", rain:0, tint:0xffe3c2 },
   { id:"dotonbori", unlocked:false, name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
   { id:"kabukicho", unlocked:false, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
@@ -94,22 +99,30 @@ export const STAGES = [
   { id:"odaiba", unlocked:false, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-new-2.jpg", rain:0, tint:0xffffff },
 ];
 
-// Livelli sbloccati uno alla volta: per ora solo Akihabara. Per aprire il
-// prossimo livello basta portare il suo flag `unlocked` a true qui sopra:
-// selezione, Arcade e rotazioni casuali lo includono automaticamente.
-export const isStageUnlocked = i => !!STAGES[i]?.unlocked;
+// Livelli sbloccati uno alla volta. In questo momento NON c'è nessuno
+// stage giocabile: Akihabara Old è nascosta/irraggiungibile e la nuova
+// Akihabara è solo uno slot bloccato in attesa dell'immagine. Mai usare
+// la Old come fallback: resolve/random restituiscono -1.
+export const isStageHidden = i => !!STAGES[i]?.hidden;
+export const isStageUnlocked = i => !!STAGES[i]?.unlocked && !STAGES[i]?.hidden;
+export const visibleStageIndexes = () =>
+  STAGES.map((st, i) => i).filter(i => !STAGES[i].hidden);
 export const unlockedStageIndexes = () =>
-  STAGES.map((st, i) => i).filter(i => STAGES[i].unlocked);
-/** Indice stage sicuro: bloccato/invalido -> primo stage sbloccato. */
+  STAGES.map((st, i) => i).filter(i => isStageUnlocked(i));
+export const hasPlayableStage = () => unlockedStageIndexes().length > 0;
+/** Indice stage sicuro: nascosto/bloccato/invalido -> primo sbloccato,
+ *  oppure -1 se nessuno stage è giocabile (mai Akihabara Old). Accetta
+ *  anche un id salvato; il vecchio id "akihabara" non riapre la Old. */
 export function resolveStageIdx(idx) {
-  if (isStageUnlocked(idx)) return idx;
+  const byId = typeof idx === "string" ? STAGES.findIndex(st => st.id === idx) : idx;
+  if (isStageUnlocked(byId)) return byId;
   const open = unlockedStageIndexes();
-  return open.length ? open[0] : 0;
+  return open.length ? open[0] : -1;
 }
-/** Stage casuale solo tra quelli sbloccati (Arcade, sfondi menu). */
+/** Stage casuale solo tra sbloccati visibili; -1 se nessuno (Arcade/menu). */
 export function randomUnlockedStageIdx(rng = Math.random) {
   const open = unlockedStageIndexes();
-  if (!open.length) return 0;
+  if (!open.length) return -1;
   return open[Math.min(open.length - 1, Math.floor(rng() * open.length))];
 }
 

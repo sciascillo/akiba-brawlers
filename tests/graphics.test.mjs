@@ -38,7 +38,7 @@ check("titolo campione con fit", menu.includes("winT.width > 1180"));
 check("logo con vincolo altezza", menu.includes("196 / img.height"));
 check("canvas non forzato 100%x100%", !index.includes("#game canvas{width:100%;height:100%"));
 check("niente treno/TV/glow Akihabara disegnati a codice (video-sfondo)", !fight.includes("drawTrain") && !fight.includes("extra.tv") && !fight.includes("akibaGlows"));
-check("Akihabara usa video-sfondo 3D in loop", fight.includes("akihabara-3d-loop") && fight.includes("vid.loop = true") && fight.includes("playStageVideo"));
+check("Akihabara usa video-sfondo 3D in loop", fight.includes("st.video") && fight.includes("pendingStageVideo") && fight.includes("vid.loop = true") && fight.includes("playStageVideo"));
 check("maid inchino e ronda", fight.includes("bowAmount(t, m.phase"));
 check("fallback poster sotto il video", fight.includes("this.stageVideo = null") && fight.includes("destroyStageVideo"));
 console.log(`\n${n} TEST GRAFICA SUPERATI`);

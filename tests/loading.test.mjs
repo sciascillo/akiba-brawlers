@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.2.1: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.2: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -72,15 +72,17 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
 {
   const s = stubScene();
   queueStageSelectAssets(s);
-  check("StageSelect poster di tutti gli stage", keys(s).filter(k => k.startsWith("stage-")).length === 7);
+  check("StageSelect poster visibili con file: niente Old, niente nuova senza immagine",
+    keys(s).filter(k => k.startsWith("stage-")).length === 6 &&
+    !keys(s).includes("stage-akihabara-old") && !keys(s).includes("stage-akihabara"));
   check("StageSelect niente extra/NPC/video bloccati",
     !keys(s).some(k => ["torre", "npc", "kiryu", "majima", "odaiba-sheet", "odaiba-crowd", "maids"].includes(k)));
 }
 
-/* Versus/Fight sciascillo vs Bass Akihabara: solo il match scelto. */
+/* Versus/Fight sciascillo vs Bass senza stage giocabile: solo lottatori/HUD. */
 {
   // Ritratti/poster/placche già in cache da Boot/Select/StageSelect.
-  const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara",
+  const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara-old",
     "menu-btn-start", "menu-plate-main", "menu-plate-wide", "menu-flame"]);
   queueVersusAssets(s, [0, 1], 0);
   const ks = keys(s);
@@ -112,12 +114,13 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     keys(s).includes("spec-zaku"));
 }
 
-/* Stage bloccato mai in Fight: resolveStageIdx ricade su Akihabara. */
+/* Stage bloccato/nascosto mai in Fight: nessun fallback Akihabara Old. */
 {
   const s = stubScene();
-  queueFightAssets(s, [0, 1], 6); // Odaiba bloccata
-  check("Fight con stage bloccato ricade su Akihabara, niente extra Odaiba",
-    keys(s).includes("stage-akihabara") && !keys(s).includes("odaiba-sheet"));
+  queueFightAssets(s, [0, 1], 0); // Akihabara Old nascosta forzata
+  check("Fight con Old forzata: niente poster/video/extra Old",
+    !keys(s).includes("stage-akihabara-old") && !keys(s).includes("stage-akihabara") &&
+    !keys(s).includes("odaiba-sheet"));
 }
 
 /* MatchEnd: occhi solo vincitore. */
@@ -169,15 +172,15 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("overlay sempre vivo: secondi, ricarica 8s, scadenza Boot 7s",
     index.includes("secs >= 8") && index.includes("location.reload()") &&
     LOAD_WATCHDOG_MS === 8000 && loader.includes("onDeadline") &&
-    read("src/scenes/BootScene.js").includes('this.scene.start("Title")'));
+    read("src/scenes/BootScene.js").includes('this.leaveBoot("Title")'));
   check("timeout per file e parallelismo moderato",
     main.includes("timeout: 8000") && main.includes("maxParallelDownloads: 6"));
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.2.1 ovunque",
-    JSON.parse(read("package.json")).version === "1.2.1" &&
-    index.includes("v1.2.1") && !index.includes("v1.2.0"));
+  check("versione 1.2.2 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.2" &&
+    index.includes("v1.2.2") && !index.includes("v1.2.1"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

@@ -40,7 +40,7 @@ for (const f of ["src/main.js", "src/input.js", "src/combat.js", "src/game/ai.js
     imports.length > 0 && imports.every(i => i.endsWith(`.js?v=${v}`)));
 }
 
-// --- Mockup approvati v1.2.0: pulsanti/scritte forniti, hero veri ---
+// --- Mockup approvati v1.2.2: pulsanti/scritte forniti, hero veri ---
 const buildMenu = read("tools/build_menu_v120.py");
 check("pulsanti e scritte ritagliati dalle sheet fornite da Francesco",
   buildMenu.includes("image-f5056996") && buildMenu.includes("image-e6e40b12") &&
@@ -187,18 +187,22 @@ sel2.registry.set("chosen", [1, 2]); sel2.create(); sel2.confirm();
 check("Select step1 conferma -> StageSelect", sel2.started === "StageSelect");
 
 const stage = new scenes.StageSelectScene(); stage.create();
-check("StageSelect: 7 card, solo Akihabara sbloccata",
+check("StageSelect: 7 card visibili, Akihabara Old assente, tutte bloccate",
   stage.cards.length === 7 &&
-  stage.cards.map(c => c.locked).join() === "false,true,true,true,true,true,true");
-stage.cursor = 1; stage.refresh(); stage.confirm();
-check("Stage bloccato non confermabile", !stage.started && !stage.confirmed);
-stage.cursor = 0; stage.refresh(); stage.confirm();
-check("Akihabara conferma -> Versus", stage.started === "Versus");
+  stage.cards.map(c => c.stageIdx).join() === "1,2,3,4,5,6,7" &&
+  stage.cards.map(c => c.locked).join() === "true,true,true,true,true,true,true" &&
+  stage.cursor === 1);
+stage.confirm();
+check("nuova Akihabara bloccata non confermabile, messaggio chiaro",
+  !stage.started && !stage.confirmed &&
+  stage.lockMsg.text.includes("Nessuno stage giocabile"));
+stage.cursorPos = 6; stage.cursor = 7; stage.refresh(); stage.confirm();
+check("ogni stage visibile bloccato non confermabile", !stage.started && !stage.confirmed);
 
 const versus = new scenes.VersusScene(); versus.create();
 check("Versus crea con watchdog armato", !!versus.versusWatchdog);
 versus.goFight();
-check("Versus skip -> Fight", versus.started === "Fight");
+check("Versus senza stage giocabile -> Title, mai Fight/Old", versus.started === "Title" && versus.noStage);
 const end = new scenes.MatchEndScene(); end.create();
 check("MatchEnd crea menu placche", end.menu.rows.length >= 3);
 

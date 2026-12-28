@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.2.1";
-import { Match } from "../game/match.js?v=1.2.1";
-import { aiInput } from "../game/ai.js?v=1.2.1";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.1";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.1";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.1";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.2.2";
+import { Match } from "../game/match.js?v=1.2.2";
+import { aiInput } from "../game/ai.js?v=1.2.2";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.2";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.2";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.2";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerLegacyFrames, registerPortraitFrames, registerStageExtras,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.1";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.2";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -36,11 +36,36 @@ export class FightScene extends Phaser.Scene {
     this.difficulty = this.registry.get("difficulty");
     this.chosen = this.registry.get("chosen").map(resolveCharIdx); // mai bloccati in partita
     this.registry.set("chosen", this.chosen);
-    // Mai uno stage bloccato in partita, qualunque modalità (VS, 2P,
-    // allenamento, CPU vs CPU, Arcade): fallback al primo sbloccato.
+    // Mai uno stage bloccato/nascosto in partita. Se nessuno stage è
+    // giocabile (nuova Akihabara in arrivo), messaggio e ritorno al menu:
+    // Akihabara Old non è mai un fallback accessibile.
     this.stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
     this.registry.set("stageIdx", this.stageIdx);
-    this.stage = STAGES[this.stageIdx];
+    this.stage = this.stageIdx >= 0 ? STAGES[this.stageIdx] : null;
+    this.noStage = !this.stage;
+    if (this.noStage) {
+      this.match = null;
+      this.cameras.main.setBackgroundColor(0x0d0630);
+      this.add.rectangle(W/2, H/2, 900, 300, 0x080a14, .94).setStrokeStyle(3, 0xffb020);
+      this.add.text(W/2, 292, "NUOVA AKIHABARA IN ARRIVO", { fontFamily: FONT,
+        fontSize: "42px", fontStyle: "italic", color: "#ffffff",
+        stroke: "#8f0a18", strokeThickness: 7 }).setOrigin(.5);
+      this.add.text(W/2, 366,
+        "Nessuno stage giocabile al momento.\nPremi Invio o tocca per tornare al menu.",
+        { fontFamily: "Arial, sans-serif", fontSize: "24px", align: "center",
+          color: "#dce8f5" }).setOrigin(.5);
+      const back = () => {
+        if (this.leavingNoStage) return;
+        this.leavingNoStage = true;
+        if (this.noStageWatchdog) clearTimeout(this.noStageWatchdog);
+        try { this.scene.start("Title"); } catch (e) { console.warn("[ABA] Fight senza stage -> Title:", e); }
+      };
+      this.goTitleNoStage = back;
+      this.noStageWatchdog = setTimeout(back, 3400);
+      try { this.input.on("pointerdown", back); } catch (e) { /* watchdog resta */ }
+      try { this.events.once("shutdown", () => clearTimeout(this.noStageWatchdog)); } catch (e) {}
+      return;
+    }
     // Frame sheet/legacy/ritratti/extra dello stage scelto.
     registerSheetFrames(this, this.chosen[0], false);
     registerSheetFrames(this, this.chosen[1], this.chosen[0] === this.chosen[1]);
@@ -101,10 +126,10 @@ export class FightScene extends Phaser.Scene {
     // Video solo DOPO match/HUD/listener, fuori dal percorso critico:
     // qualsiasi errore qui lascia poster + partita giocabile.
     if (this.pendingStageVideo) {
-      const { bw, bh, imgY } = this.pendingStageVideo;
+      const { bw, bh, imgY, src } = this.pendingStageVideo;
       this.pendingStageVideo = null;
       setTimeout(() => {
-        try { this.startStageVideoAsync(bw, bh, imgY); }
+        try { this.startStageVideoAsync(bw, bh, imgY, src); }
         catch (e) { console.warn("[ABA] video stage non avviato, resta poster:", e); }
       }, 0);
     }
@@ -115,7 +140,7 @@ export class FightScene extends Phaser.Scene {
     const st = this.stage;
     // Canvas trasparente: il video DOM Akihabara sta dietro il canvas,
     // lottatori/HUD Phaser restano sopra. Altri stage: fondo opaco.
-    this.cameras.main.setBackgroundColor(st.id === "akihabara" ? "rgba(0,0,0,0)" : 0x0d0d14);
+    this.cameras.main.setBackgroundColor(st.video ? "rgba(0,0,0,0)" : 0x0d0d14);
     // Akihabara: video-sfondo 3D in loop approvato da Francesco sopra il
     // poster/fallback akihabara.jpg. Niente più treno/maid/TV/bagliori
     // disegnati a codice per questo livello: sono tutti nel video.
@@ -138,7 +163,7 @@ export class FightScene extends Phaser.Scene {
     // VideoFile in modo sincrono ed emette filecomplete dentro create(),
     // prima di match/HUD. Un'eccezione in attach/play congelava il gioco
     // sull'ultimo frame VS. Lo agganciamo a fine create(), differito.
-    this.pendingStageVideo = st.id === "akihabara" ? { bw, bh, imgY: img.y } : null;
+    this.pendingStageVideo = st.video ? { bw, bh, imgY: img.y, src: st.video } : null;
     // Raccordi morbidi cielo/pavimento + vignetta HUD, come il principale:
     // niente banda piatta sotto lo stage né taglio netto in alto.
     const blend = this.add.graphics().setDepth(2);
@@ -1061,7 +1086,7 @@ Ultima mossa: ${this.match.lastMove}
     mk(W - 370, H - 70, "PROV.", "KeyT");
   }
 
-  startStageVideoAsync(bw, bh, imgY) {
+  startStageVideoAsync(bw, bh, imgY, src) {
     // Niente Phaser Video: in Phaser 3.60 play()/stop() usano
     // requestVideoFrameCallback senza guardie e la guardia introdotta
     // per evitare freeze impediva proprio il load nei browser senza
@@ -1083,7 +1108,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.2.1";
+      vid.src = (src || this.stage?.video || "") + "?v=1.2.2";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgY };
       const sync = () => this.syncStageVideoPosition();
@@ -1215,6 +1240,12 @@ Ultima mossa: ${this.match.lastMove}
   }
 
   update(time, deltaMs) {
+    if (this.noStage || !this.match) {
+      try { pollPads(); } catch (e) { /* watchdog/menu resta */ }
+      if (wasPressed("Enter") || wasPressed("Space") || wasPressed("Escape")) this.goTitleNoStage?.();
+      clearPressed();
+      return;
+    }
     pollPads();
     if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
     if (wasPressed("KeyF") && this.match.phase === "matchEnd") this.scale.toggleFullscreen();
