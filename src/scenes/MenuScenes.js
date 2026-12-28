@@ -1,4 +1,4 @@
-// Scene menu v1.2.3 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.2.4 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
@@ -6,13 +6,13 @@
 // Personaggi: solo sciascillo/Bass/Zechs sbloccati, Momo/Enigmimmo
 // bloccati; Akihabara Old nascosta/irraggiungibile, nuova Akihabara bloccata.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
-  visibleStageIndexes, hasPlayableStage,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.3";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.3";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.3";
+  visibleStageIndexes, hasPlayableStage, stageIdxForMode,
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.4";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.4";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.4";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.3";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.4";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {
@@ -383,7 +383,7 @@ export const TITLE_MODES = [
   { mode:"cpu", label:"VERSUS CPU", asset:"menu-btn-main-versus-cpu",
     desc:"Una sfida singola contro il computer" },
   { mode:"training", label:"TRAINING", asset:"menu-btn-main-training",
-    desc:"Allenamento: vita ed energia infinite, hitbox e frame data" },
+    desc:"Allenamento: mosse/combo a schermo, avversario fermo, ultra 100%" },
   { mode:"2p", label:"2 GIOCATORI", asset:"menu-btn-main-2-giocatori",
     desc:"Due lottatori sulla stessa tastiera" },
   { mode:"cpucpu", label:"CPU VS CPU", asset:"menu-btn-main-cpu-vs-cpu",
@@ -858,7 +858,14 @@ export class SelectScene extends Phaser.Scene {
       this.scene.start("Select", { step: 1 });
     } else {
       chosen[1] = i; this.registry.set("chosen", chosen);
-      this.scene.start("StageSelect");
+      if (mode === "training") {
+        // Training: niente scelta del livello, Training Room automatica.
+        this.registry.set("stageIdx",
+          stageIdxForMode(mode, this.registry.get("stageIdx")));
+        this.scene.start("Versus");
+      } else {
+        this.scene.start("StageSelect");
+      }
     }
   }
   back() {
@@ -1033,7 +1040,8 @@ export class VersusScene extends Phaser.Scene {
       if (this.leaving) return;
       this.leaving = true;
       if (this.versusWatchdog) { clearTimeout(this.versusWatchdog); this.versusWatchdog = null; }
-      const target = resolveStageIdx(this.registry.get("stageIdx")) >= 0 ? "Fight" : "Title";
+      const target = stageIdxForMode(this.registry.get("mode"),
+        this.registry.get("stageIdx")) >= 0 ? "Fight" : "Title";
       console.info("[ABA] Versus -> " + target);
       try { this.scene.start(target); }
       catch (e) {
@@ -1051,7 +1059,10 @@ export class VersusScene extends Phaser.Scene {
     this.input.on("pointerdown", () => { try { audioInit(); } catch (e) { console.warn("[ABA] audioInit VS:", e); } go(); });
     const chosen = this.registry.get("chosen").map(resolveCharIdx); // mai bloccati
     this.registry.set("chosen", chosen);
-    const stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
+    // In Training lo stage è forzato alla Training Room anche se il
+    // registry arrivasse con un'altra selezione (rivincita/cambio).
+    const stageIdx = stageIdxForMode(this.registry.get("mode"),
+      this.registry.get("stageIdx"));
     this.registry.set("stageIdx", stageIdx);
     const st = stageIdx >= 0 ? STAGES[stageIdx] : null;
     posterBg(this, stageIdx, { bg: "menu-menu-bg", shade: .28 });

@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.2.3";
-import { Match } from "../game/match.js?v=1.2.3";
-import { aiInput } from "../game/ai.js?v=1.2.3";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.3";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.3";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.3";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.2.4";
+import { Match } from "../game/match.js?v=1.2.4";
+import { aiInput } from "../game/ai.js?v=1.2.4";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.4";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.4";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.4";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerLegacyFrames, registerPortraitFrames, registerStageExtras,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.3";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.4";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -37,9 +37,9 @@ export class FightScene extends Phaser.Scene {
     this.chosen = this.registry.get("chosen").map(resolveCharIdx); // mai bloccati in partita
     this.registry.set("chosen", this.chosen);
     // Mai uno stage bloccato/nascosto in partita: bloccato/nascosto/
-    // invalido risolve su Sensōji (unico sbloccato). Akihabara Old non
-    // è mai un fallback accessibile.
-    this.stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
+    // invalido risolve sul primo sbloccato. In Training lo stage è
+    // sempre la Training Room. Akihabara Old non è mai un fallback.
+    this.stageIdx = stageIdxForMode(this.mode, this.registry.get("stageIdx"));
     this.registry.set("stageIdx", this.stageIdx);
     this.stage = this.stageIdx >= 0 ? STAGES[this.stageIdx] : null;
     this.noStage = !this.stage;
@@ -141,9 +141,9 @@ export class FightScene extends Phaser.Scene {
     // Canvas trasparente: il video DOM dello stage sta dietro il canvas,
     // lottatori/HUD Phaser restano sopra. Altri stage: fondo opaco.
     this.cameras.main.setBackgroundColor(st.video ? "rgba(0,0,0,0)" : 0x0d0d14);
-    // Stage video (Sensōji attivo): loop 3D approvato da Francesco sopra
-    // il poster/fallback della stessa inquadratura. Petali, fumo, gente
-    // e bambino sono già nel video: niente effetti duplicati a codice.
+    // Stage video (Sensōji/Training Room attivi): loop approvato da
+    // Francesco sopra il poster/fallback della stessa inquadratura.
+    // Gli elementi animati sono già nel video: niente duplicati a codice.
     // Niente tint sullo stage: colori veri.
     const sky = this.add.graphics().setDepth(0); this.stageSky = sky;
     sky.fillGradientStyle(0x14101f, 0x14101f, 0x0b0b12, 0x0b0b12, 1).fillRect(0, 0, W, H);
@@ -813,8 +813,31 @@ export class FightScene extends Phaser.Scene {
     this.announceImg = this.add.image(W/2, 300, this.hudTex("hud-round1") ? "hud-round1" : "dot").setDepth(60).setVisible(false).setRotation(-.02);
     this.announceText = this.hudText(W/2, 300, "", { fontFamily: FONT, fontSize: "72px",
       fontStyle: "italic", color: "#fff", stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5).setDepth(60);
-    this.trainingText = this.add.text(W/2, 164, "", { fontFamily: "Arial", fontSize: "17px", color: "#fff",
+    this.trainingText = this.add.text(W/2 - 90, 164, "", { fontFamily: "Arial", fontSize: "17px", color: "#fff",
       backgroundColor: "rgba(0,0,0,.72)", padding: { x: 10, y: 8 }, align: "center" }).setOrigin(.5, 0).setDepth(58).setVisible(this.mode === "training");
+    // Training: mosse e combo sempre a schermo (pannello destro, sopra
+    // il manichino ma semitrasparente; combo/contatore restano a sinistra).
+    const tc = CHARS[this.chosen[0]];
+    this.trainingMovesText = this.add.text(W - 318, 158,
+      `MOSSE — ${tc.name.toUpperCase()}\n` +
+      "F pugno • G calcio\n" +
+      "S+F basso • S+G spazzata\n" +
+      "W salto • in aria F/G\n" +
+      "J presa • Shift dash\n" +
+      "Indietro = parata\n" +
+      `H ${tc.special}\n` +
+      `U ULTRA ${tc.super} 100%\n` +
+      "Pad: □ pugno △ calcio R1/R2\n" +
+      "COMBO\n" +
+      "F→F→G • F→F→F\n" +
+      "F→G • G→F\n" +
+      "S+F→S+F→S+G\n" +
+      "salto+G→F→G\n" +
+      "dash+G • cancel H/U\n" +
+      "B hitbox • Q menu",
+      { fontFamily: "Arial", fontSize: "15px", color: "#fff", lineSpacing: 4,
+        backgroundColor: "rgba(0,0,0,.68)", padding: { x: 10, y: 8 } })
+      .setOrigin(0, 0).setDepth(58).setVisible(this.mode === "training");
     this.hitboxG = this.add.graphics().setDepth(38);
     this.pauseDim = this.add.rectangle(W/2, H/2, W, H, 0x050418, .66).setDepth(69).setVisible(false);
     this.pauseText = this.add.text(W/2, H/2, "PAUSA", { fontFamily: FONT, fontSize: "64px",
@@ -1024,10 +1047,10 @@ export class FightScene extends Phaser.Scene {
     this.timerText.setScale(lowTime ? 1 + .07 * Math.sin(this.match.time * 10) : 1);
     if (this.mode === "training") {
       this.trainingText.setText(
-        `ALLENAMENTO — B: hitbox ${this.showHitbox ? "ON" : "OFF"}
+        `ALLENAMENTO — avversario fermo • B: hitbox ${this.showHitbox ? "ON" : "OFF"}
 Ultima mossa: ${this.match.lastMove}
 ` +
-        `Combo: ${this.match.combo[0]} colpi • Energia infinita • Vita si rigenera`);
+        `Combo: ${this.match.combo[0]} colpi • Ultra 100% • Vita ricarica a zero`);
     }
     // hitbox allenamento
     const hg = this.hitboxG; hg.clear();
@@ -1092,7 +1115,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.2.3";
+      vid.src = (src || this.stage?.video || "") + "?v=1.2.4";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();

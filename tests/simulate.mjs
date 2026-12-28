@@ -125,14 +125,36 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   check("super mantiene flash/rallentamento/nome floater",
     m.flash >= .5 && m.slow >= .35 && floaters.some(a => String(a[2]).includes("IMPATTO DELLA COMETA")));
 }
-// Allenamento: niente KO
+// Allenamento: avversario fermo, niente KO, vita ricarica a zero,
+// ultra sempre 100% (anche dopo speciale/ultra).
 {
   const m = fresh("training", [0, 1]);
-  m.fighters[0].x = 500; m.fighters[1].x = 630;
-  m.fighters[1].hp = 2;
+  const dummy = m.fighters[1], homeX = dummy.x;
+  m.fighters[0].x = 500;
+  dummy.hp = 2;
+  // Input avversario ostile ignorato: niente movimento/attacco.
+  run(m, .5, () => [emptyInput(),
+    { ...emptyInput(), left: true, punchP: true, kickP: true, superP: true }]);
+  check("allenamento avversario fermo e non attacca",
+    dummy.x === homeX && dummy.y === 628 && !dummy.attack && m.fighters[0].hp === m.fighters[0].c.maxHp);
+  m.fighters[0].x = 800;
   run(m, .1, () => [press({}, "kick"), emptyInput()]);
   run(m, 1, idle);
-  check("allenamento senza KO", m.phase === "fight" && m.fighters[1].hp >= 1);
+  check("allenamento senza KO: vita ricaricata a zero, manichino fermo",
+    m.phase === "fight" && dummy.hp === dummy.c.maxHp && !dummy.ko &&
+    dummy.x === homeX && dummy.y === 628);
+  check("allenamento ultra 100% a inizio", m.fighters.every(f => f.energy === 100));
+  check("allenamento speciale non consuma ultra", m.startAttack(m.fighters[0], "special") &&
+    m.fighters[0].energy === 100);
+  m.fighters[0].attack = null;
+  check("allenamento ultra non consuma energia", m.startAttack(m.fighters[0], "super") &&
+    m.fighters[0].energy === 100 && dummy.energy === 100);
+  run(m, 1, idle);
+  check("allenamento ultra resta 100% nel tempo",
+    m.fighters.every(f => f.energy === 100) && dummy.x === homeX);
+  // Danno lento: niente rigenerazione graduale, ricarica solo a zero.
+  m.projectiles = []; m.fighters[0].attack = null; dummy.hp = 50; run(m, 1, idle);
+  check("allenamento vita non si rigenera gradualmente", dummy.hp === 50);
 }
 // CPU Normale contro parata tenuta: nessun KO in 20 s
 {

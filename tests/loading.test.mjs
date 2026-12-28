@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.2.3: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.4: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -73,9 +73,10 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   queueStageSelectAssets(s);
   check("StageSelect poster visibili con file: niente Old, niente nuova senza immagine",
-    keys(s).filter(k => k.startsWith("stage-")).length === 6 &&
-    keys(s).includes("stage-sensoji") &&
+    keys(s).filter(k => k.startsWith("stage-")).length === 7 &&
+    keys(s).includes("stage-sensoji") && keys(s).includes("stage-training-room") &&
     s.queued.some(([k, u]) => k === "stage-sensoji" && u === "assets/stages/sensoji-3d-poster.jpg") &&
+    s.queued.some(([k, u]) => k === "stage-training-room" && u === "assets/stages/training-room-poster.jpg") &&
     !keys(s).includes("stage-akihabara-old") && !keys(s).includes("stage-akihabara"));
   check("StageSelect niente extra/NPC/video bloccati",
     !keys(s).some(k => ["torre", "npc", "kiryu", "majima", "odaiba-sheet", "odaiba-crowd", "maids"].includes(k)));
@@ -128,6 +129,15 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     s.queued.some(([k, u]) => k === "stage-sensoji" && u === "assets/stages/sensoji-3d-poster.jpg") &&
     !keys(s).includes("stage-akihabara-old") && !keys(s).includes("stage-akihabara") &&
     !keys(s).includes("odaiba-sheet"));
+}
+
+/* Training Room scelta: poster accodato, niente extra. */
+{
+  const s = stubScene();
+  queueFightAssets(s, [0, 1], 8);
+  check("Fight Training Room: poster accodato",
+    keys(s).includes("stage-training-room") &&
+    s.queued.some(([k, u]) => k === "stage-training-room" && u === "assets/stages/training-room-poster.jpg"));
 }
 
 /* MatchEnd: occhi solo vincitore. */
@@ -185,11 +195,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.2.3 ovunque",
-    JSON.parse(read("package.json")).version === "1.2.3" &&
-    index.includes("v1.2.3") && !index.includes("v1.2.2") &&
-    index.includes("lib/phaser.min.js?v=1.2.3") &&
-    index.includes("src/main.js?v=1.2.3"));
+  check("versione 1.2.4 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.4" &&
+    index.includes("v1.2.4") && !index.includes("v1.2.3") &&
+    index.includes("lib/phaser.min.js?v=1.2.4") &&
+    index.includes("src/main.js?v=1.2.4"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

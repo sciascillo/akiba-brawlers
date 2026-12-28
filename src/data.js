@@ -101,12 +101,18 @@ export const STAGES = [
   { id:"denden", unlocked:false, name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
   { id:"mitaka", unlocked:false, name:"Mitaka", sub:"三鷹 • TOKYO", desc:"La via delle lanterne al tramonto.", file:"assets/stages/mitaka.jpg", rain:0, tint:0xffe8c8 },
   { id:"odaiba", unlocked:false, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-new-2.jpg", rain:0, tint:0xffffff },
+  // Training Room attiva: video fornito da Francesco (palestra bianca,
+  // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
+  // Selezionabile normalmente in StageSelect, ma obbligatoria e
+  // automatica in modalità Training (niente scelta del livello).
+  { id:"training-room", unlocked:true, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", rain:0, tint:0xffffff },
 ];
 
-// Livelli sbloccati uno alla volta. Ora è giocabile solo Sensōji:
-// Akihabara Old è nascosta/irraggiungibile e la nuova Akihabara è solo
-// uno slot bloccato in attesa dell'immagine. Mai usare la Old come
-// fallback: resolve/random scelgono solo tra gli sbloccati visibili.
+// Livelli sbloccati uno alla volta. Ora sono giocabili Sensōji e
+// Training Room: Akihabara Old è nascosta/irraggiungibile e la nuova
+// Akihabara è solo uno slot bloccato in attesa dell'immagine. Mai
+// usare la Old come fallback: resolve/random scelgono solo tra gli
+// sbloccati visibili.
 export const isStageHidden = i => !!STAGES[i]?.hidden;
 export const isStageUnlocked = i => !!STAGES[i]?.unlocked && !STAGES[i]?.hidden;
 export const visibleStageIndexes = () =>
@@ -128,6 +134,19 @@ export function randomUnlockedStageIdx(rng = Math.random) {
   const open = unlockedStageIndexes();
   if (!open.length) return -1;
   return open[Math.min(open.length - 1, Math.floor(rng() * open.length))];
+}
+/** Indice della Training Room (stage obbligatorio del Training). */
+export const trainingStageIdx = () =>
+  STAGES.findIndex(st => st.id === "training-room");
+/** Stage effettivo per modalità: in Training è sempre la Training
+ *  Room, qualunque cosa fosse selezionato prima; nelle altre modalità
+ *  vale la scelta dell'utente risolta in sicurezza. */
+export function stageIdxForMode(mode, idx) {
+  if (mode === "training") {
+    const t = trainingStageIdx();
+    if (isStageUnlocked(t)) return t;
+  }
+  return resolveStageIdx(idx);
 }
 
 export const ATK = {

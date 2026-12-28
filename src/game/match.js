@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.2.3";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.2.3";
-import { sfx, voice } from "../audio.js?v=1.2.3";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.2.4";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.2.4";
+import { sfx, voice } from "../audio.js?v=1.2.4";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -19,7 +19,8 @@ export const FACING_FLIP_COOLDOWN = .15;
 export function makeFighter(charIdx, side) {
   const c = CHARS[charIdx];
   return {
-    charIdx, c, side, x: side === 0 ? 340 : 940, y: GROUND, vx: 0, vy: 0, facing: side === 0 ? 1 : -1,
+    charIdx, c, side, x: side === 0 ? 340 : 940, homeX: side === 0 ? 340 : 940,
+    y: GROUND, vx: 0, vy: 0, facing: side === 0 ? 1 : -1,
     hp: c.maxHp, dhp: c.maxHp, energy: 25, state: "idle",
     attack: null, attackT: 0, hitDone: false, spawned: false, attackHit: false, attackBlocked: false,
     hurtT: 0, blockT: 0, blockStunT: 0, blocking: false, blockPose: false, crouch: false,
@@ -62,6 +63,17 @@ export class Match {
     voice("round" + Math.min(3, this.round));
   }
 
+  /** Training: a vita zero niente KO, la vita si ricarica subito al
+   *  massimo e l'allenamento continua (combo inclusa). */
+  refillTrainingHp(def) {
+    if (this.mode !== "training" || def.hp > 0) return false;
+    def.hp = def.c.maxHp; def.dhp = def.c.maxHp;
+    def.dizzyT = 0; def.dmgWindow = 0; def.ko = false;
+    this.fx("floater", def.x, def.y - 390, "VITA RICARICATA", "#7cfc98", 30);
+    this.fx("ring", def.x, def.y - 210, 0x7cfc98, 170);
+    return true;
+  }
+
   applyHit(att, def, dmg, kind, hitX, hitY) {
     const away = def.x >= att.x ? 1 : -1;
     const canBlock = def.y >= GROUND - 1 && !def.attack && def.hurtT <= 0 && !def.ko && kind !== "throw";
@@ -75,7 +87,10 @@ export class Match {
         this.fx("sparks", hitX, hitY, 0x7cfc98, 26, 620); sfx.parry();
         return false;
       }
-      def.hp = Math.max(1, def.hp - Math.max(1, Math.round(dmg * .12))); // il chip non uccide
+      def.hp = this.mode === "training"
+        ? Math.max(0, def.hp - Math.max(1, Math.round(dmg * .12)))
+        : Math.max(1, def.hp - Math.max(1, Math.round(dmg * .12))); // il chip non uccide
+      this.refillTrainingHp(def);
       def.blockT = .2; def.blockStunT = isHeavy(kind) ? .28 : .2;
       att.attackBlocked = true;
       def.vx = away * (isHeavy(kind) ? 330 : 230);
@@ -93,7 +108,8 @@ export class Match {
       real = Math.max(1, Math.round(real * DIFFICULTY[this.difficulty].dmgTaken));
     if (att.side === 1 && this.mode !== "2p" && this.mode !== "training" && this.mode !== "cpucpu")
       real = Math.max(1, Math.round(real * (DIFFICULTY[this.difficulty].dmgDealt ?? 1)));
-    def.hp = this.mode === "training" ? Math.max(1, def.hp - real) : Math.max(0, def.hp - real);
+    def.hp = Math.max(0, def.hp - real);
+    this.refillTrainingHp(def); // Training: a zero ricarica, mai KO
     if (!isProjectileKind(kind)) { att.attackHit = true; att.chainHits++; }
     def.chainHits = 0; def.chainT = 0; def.buffer = null; def.lastAttack = null;
     if (kind === "lettera") { def.confuseT = 3; this.fx("floater", def.x, def.y - 360, "CONFUSO!", "#d18cff", 30); }
@@ -104,10 +120,17 @@ export class Match {
       this.fx("floater", def.x, def.y - 390, "STORDITO!", "#ffd21f", 32);
     }
     def.attack = null; def.tauntT = 0; def.flash = .13; def.dashT = 0;
-    def.vx = away * pushback(kind);
-    if (["kick","kick2","dashkick"].includes(kind) && def.y >= GROUND - 1) def.vy = -300;
-    if (kind === "finisher" || kind === "throw") def.vy = def.y >= GROUND - 1 ? -370 : -270;
-    if (["sweep","lowfinisher"].includes(kind) && def.y >= GROUND - 1) def.vy = -190;
+    const trainingDummy = this.mode === "training" && def.side === 1;
+    if (trainingDummy) {
+      // Avversario Training fermo sul posto: incassa in posizione,
+      // niente spinta, lancio o scivolamento verso l'angolo.
+      def.x = def.homeX; def.y = GROUND; def.vx = 0; def.vy = 0;
+    } else {
+      def.vx = away * pushback(kind);
+      if (["kick","kick2","dashkick"].includes(kind) && def.y >= GROUND - 1) def.vy = -300;
+      if (kind === "finisher" || kind === "throw") def.vy = def.y >= GROUND - 1 ? -370 : -270;
+      if (["sweep","lowfinisher"].includes(kind) && def.y >= GROUND - 1) def.vy = -190;
+    }
     const proj = isProjectileKind(kind);
     att.energy = clamp(att.energy + (proj ? 2 : (att.chainHits > 1 ? 3 : 6)), 0, 100);
     def.energy = clamp(def.energy + (proj ? 3 : 4), 0, 100);
@@ -127,6 +150,7 @@ export class Match {
   }
 
   endRound(winnerSide, ko) {
+    if (this.mode === "training") return; // in allenamento non si muore mai
     if (this.phase !== "fight") return;
     this.winner = winnerSide;
     if (winnerSide >= 0) {
@@ -149,9 +173,11 @@ export class Match {
     if (f.attack && !opts.cancel) return false;
     if (kind === "special" || kind === "super") {
       const need = kind === "super" ? 50 : 25;
+      if (this.mode === "training") f.energy = 100; // ultra sempre al 100%
       if (f.energy < need) { this.fx("floater", f.x, f.y - 350, "ENERGIA!", "#d7dde8", 26); return false; }
       if (f.y < GROUND - 1) return false;
-      f.energy -= need;
+      if (this.mode !== "training") f.energy -= need;
+      else f.energy = 100;
     }
     f.chainHits = opts.keepChain ? (opts.chainHits ?? f.chainHits) : 0;
     f.comboScale = comboScale(f.chainHits);
@@ -186,6 +212,7 @@ export class Match {
     const next = blockedKick ? "retreatpunch" : chainNext(f, f.buffer);
     if (!next) return false;
     const need = next === "super" ? 50 : next === "special" ? 25 : 0;
+    if (this.mode === "training") f.energy = 100;
     if (f.energy < need) { f.buffer = null; this.fx("floater", f.x, f.y - 350, "ENERGIA!", "#d7dde8", 26); return false; }
     return this.startAttack(f, next, { cancel: !!f.attack, keepChain: true,
       chainHits: blockedKick ? Math.max(1, f.chainHits) : f.chainHits });
@@ -263,7 +290,7 @@ export class Match {
     if (this.phase === "fight" && !f.ko) {
       if (f.confuseT > 0) f.confuseT -= dt;
       if (f.dizzyT > 0) { f.dizzyT -= dt; f.hurtT = Math.max(f.hurtT, .1); }
-      if (this.mode === "training") { f.hp = Math.min(f.c.maxHp, f.hp + dt * 14); f.energy = 100; }
+      if (this.mode === "training") f.energy = 100; // vita: ricarica solo a zero
       if (f.hurtT > 0) f.hurtT -= dt;
       else if (f.blockStunT > 0) { /* blockstun */ }
       else if (f.attack) {
@@ -346,6 +373,12 @@ export class Match {
     }
     f.landT = Math.max(0, f.landT - dt);
     f.x = clamp(f.x, 112, W - 112);
+    if (this.mode === "training" && f.side === 1) {
+      // Manichino fermo: nessuna deriva da colpi, separazione o fisica.
+      f.x = f.homeX; f.y = GROUND; f.vx = 0; f.vy = 0;
+      f.attack = null; f.crouch = false; f.blocking = false; f.blockPose = false;
+      f.energy = 100;
+    }
     f.state = f.ko ? "ko" : f.hurtT > 0 ? "hurt" : f.attack ? f.attack :
       f.tauntT > 0 ? "taunt" : f.y < GROUND - 1 ? "jump" : f.crouch ? "crouch" :
       Math.abs(f.vx) > 25 && grounded ? (f.vx * f.facing < 0 ? "walkback" : "walk") : "idle";
@@ -354,6 +387,14 @@ export class Match {
   separate() {
     const [a, b] = this.fighters;
     if (!a || !b || a.ko || b.ko) return;
+    if (this.mode === "training") {
+      // Il manichino resta fermo: si sposta solo il giocatore.
+      b.x = b.homeX; b.y = GROUND; b.vx = 0; b.vy = 0;
+      const d = a.x - b.x;
+      if (Math.abs(d) < 112 && Math.abs(a.y - b.y) < 190)
+        a.x = clamp(b.x + (d >= 0 ? 112 : -112), 112, W - 112);
+      return;
+    }
     const d = b.x - a.x, min = 112;
     if (Math.abs(d) < min && Math.abs(a.y - b.y) < 190) {
       const push = (min - Math.abs(d)) / 2 * (d >= 0 ? 1 : -1);
@@ -454,7 +495,10 @@ export class Match {
     const empty = { left:false,right:false,jump:false,crouch:false,leftP:false,rightP:false,jumpP:false,crouchP:false,
       punchP:false,kickP:false,specialP:false,superP:false,throwP:false,dashP:false,tauntP:false };
     const inp0 = this.phase === "fight" ? inputs[0] : empty;
-    const inp1 = this.phase === "fight" ? inputs[1] : empty;
+    // Training: avversario fermo, nessun input/IA che lo muova o attacchi.
+    const inp1 = this.mode === "training" ? empty :
+      this.phase === "fight" ? inputs[1] : empty;
+    if (this.mode === "training") this.fighters.forEach(f => f.energy = 100);
     this.updateFighter(this.fighters[0], this.fighters[1], inp0, dt);
     this.updateFighter(this.fighters[1], this.fighters[0], inp1, dt);
     this.separate();

@@ -185,12 +185,18 @@ check("Select step0 conferma -> passo avversario",
 const sel2 = new scenes.SelectScene(); sel2.init({ step: 1 });
 sel2.registry.set("chosen", [1, 2]); sel2.create(); sel2.confirm();
 check("Select step1 conferma -> StageSelect", sel2.started === "StageSelect");
+// Training: niente StageSelect, Training Room automatica -> Versus.
+const selT = new scenes.SelectScene(); selT.init({ step: 1 });
+selT.registry.set("mode", "training"); selT.registry.set("chosen", [0, 1]);
+selT.registry.set("stageIdx", 2); selT.create(); selT.confirm();
+check("Select Training step1 -> Versus diretto, stage Training Room forzato",
+  selT.started === "Versus" && selT.registry.get("stageIdx") === 8);
 
 const stage = new scenes.StageSelectScene(); stage.create();
-check("StageSelect: 7 card, Old assente, solo Sensōji attivo, cursore su Sensōji",
-  stage.cards.length === 7 &&
-  stage.cards.map(c => c.stageIdx).join() === "1,2,3,4,5,6,7" &&
-  stage.cards.map(c => c.locked).join() === "true,false,true,true,true,true,true" &&
+check("StageSelect: 8 card, Old assente, Sensōji+Training attivi, cursore su Sensōji",
+  stage.cards.length === 8 &&
+  stage.cards.map(c => c.stageIdx).join() === "1,2,3,4,5,6,7,8" &&
+  stage.cards.map(c => c.locked).join() === "true,false,true,true,true,true,true,false" &&
   stage.cursor === 2 && stage.cursorPos === 1);
 stage.cursorPos = 0; stage.cursor = 1; stage.refresh(); stage.confirm();
 check("nuova Akihabara bloccata non confermabile, messaggio chiaro",
@@ -198,9 +204,13 @@ check("nuova Akihabara bloccata non confermabile, messaggio chiaro",
   stage.lockMsg.text.includes("bloccato, in arrivo"));
 stage.cursorPos = 6; stage.cursor = 7; stage.refresh(); stage.confirm();
 check("altri stage bloccati non confermabili", !stage.started && !stage.confirmed);
-stage.cursorPos = 1; stage.cursor = 2; stage.refresh(); stage.confirm();
-check("Sensōji confermabile -> Versus", stage.started === "Versus" &&
-  stage.confirmed && stage.registry.get("stageIdx") === 2);
+stage.cursorPos = 7; stage.cursor = 8; stage.refresh(); stage.confirm();
+check("Training Room selezionabile in StageSelect -> Versus", stage.started === "Versus" &&
+  stage.confirmed && stage.registry.get("stageIdx") === 8);
+const stage2 = new scenes.StageSelectScene(); stage2.create();
+stage2.cursorPos = 1; stage2.cursor = 2; stage2.refresh(); stage2.confirm();
+check("Sensōji confermabile -> Versus", stage2.started === "Versus" &&
+  stage2.confirmed && stage2.registry.get("stageIdx") === 2);
 
 const versus = new scenes.VersusScene(); versus.create();
 check("Versus crea con watchdog armato su Sensōji", !!versus.versusWatchdog && !versus.noStage);

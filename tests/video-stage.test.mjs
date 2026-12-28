@@ -1,5 +1,5 @@
-// Regressione video-stage: Sensōji attivo in loop 3D senza audio
-// (v1.2.3), Akihabara Old nascosta conservata, fallback poster,
+// Regressione video-stage: Sensōji + Training Room attivi in loop
+// senza audio (v1.2.4), Akihabara Old nascosta, fallback poster,
 // pausa/blur/visibility, destroy senza leak, menu non bloccato.
 import assert from "node:assert";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -30,10 +30,25 @@ check("data Sensōji sbloccato con video/poster nuovi e tint neutro",
     buf.includes(Buffer.from("avc1")) && !buf.includes(Buffer.from("mp4a")) &&
     !buf.includes(Buffer.from("soun")));
 }
+check("video+poster Training Room presenti",
+  existsSync(new URL("assets/stages/training-room-loop.mp4", root)) &&
+  existsSync(new URL("assets/stages/training-room-poster.jpg", root)) &&
+  statSync(new URL("assets/stages/training-room-loop.mp4", root)).size > 3_000_000);
+check("data Training Room sbloccata/selezionabile con video/poster e tint neutro",
+  data.includes('id:"training-room", unlocked:true, playable:true') &&
+  data.includes('file:"assets/stages/training-room-poster.jpg"') &&
+  data.includes('video:"assets/stages/training-room-loop.mp4"'));
+{ // MP4 Training Room: solo video, niente audio (come Sensōji).
+  const buf = readFileSync(new URL("assets/stages/training-room-loop.mp4", root));
+  check("MP4 Training Room senza traccia audio (niente mp4a/soun, sì avc1)",
+    buf.includes(Buffer.from("avc1")) && !buf.includes(Buffer.from("mp4a")) &&
+    !buf.includes(Buffer.from("soun")));
+}
 check("NESSUN preload video bloccante (bug VS v1.0.9): Fight precarica solo immagini/JSON",
   !fight.includes("load.video") && !boot.includes("akihabara-3d-loop.mp4") &&
   !loader.includes("akihabara-3d-loop.mp4") &&
-  !boot.includes("sensoji-3d-loop.mp4") && !loader.includes("sensoji-3d-loop.mp4"));
+  !boot.includes("sensoji-3d-loop.mp4") && !loader.includes("sensoji-3d-loop.mp4") &&
+  !boot.includes("training-room-loop.mp4") && !loader.includes("training-room-loop.mp4"));
 check("video DOM differito a fine create, niente Phaser Video/rVFC bloccante",
   fight.includes("this.pendingStageVideo = st.video") &&
   fight.includes("setTimeout(() => {") &&

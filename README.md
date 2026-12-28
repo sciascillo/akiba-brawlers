@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.3
+# 🥊 Akiba Brawlers Alpha — v1.2.4
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,22 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.2.4 — Training Room attiva e obbligatoria in Training**:
+  nuovo stage video senza audio fornito da Francesco
+  (`assets/stages/training-room-loop.mp4`, 8s, 1280×720, poster dalla
+  stessa inquadratura): palestra futuristica bianca, persone agli
+  attrezzi ai lati, sparring in fondo e centro libero per i
+  combattenti. La Training Room è selezionabile normalmente nella
+  schermata dei livelli, ma scegliendo la modalità Training viene
+  scelta in automatico senza far scegliere il livello (selezione
+  personaggi → Versus diretto, stage forzato anche in Versus/Fight).
+  Sensōji resta selezionabile; nuova Akihabara resta bloccata/in
+  arrivo e Akihabara Old resta nascosta e irraggiungibile.
+  In modalità Training compaiono a schermo mosse e combo del
+  personaggio scelto (speciale/ultra incluse), l'avversario resta
+  fermo sul posto senza attaccare né essere spinto, non muore mai
+  (a vita zero la vita si ricarica subito al massimo, senza KO) e
+  le ultra sono sempre al 100% per entrambi.
 - **v1.2.3 — Tempio Sensōji attivo in video 3D**: nuovo sfondo-loop
   panoramico senza audio (`assets/stages/sensoji-3d-loop.mp4`, 11s,
   poster dalla stessa inquadratura) approvato da Francesco: braciere
@@ -161,7 +177,7 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Enigmimmo danno + confusione.
 - **Stordimento con decadimento**, IA con probabilità al secondo e decisione
   chain unica, 3 difficoltà (◀ ▶ nel menu).
-- **Allenamento**: vita/energia infinite, hitbox (B) e frame data a schermo.
+- **Allenamento**: mosse/combo a schermo, avversario fermo che non muore mai (vita ricaricata a zero), ultra sempre 100%, hitbox (B) e frame data.
 - Arcade, VS CPU, 2 giocatori, CPU vs CPU, touch completo, controller
   PlayStation con menu navigabili da pad.
 
