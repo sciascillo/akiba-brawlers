@@ -65,7 +65,7 @@ export const ANIM_ALIAS = {
 };
 
 export const DIFFICULTY = {
-  facile:   { label:"Facile",   react:.30, chain:.35, aggression:.75, dmgTaken:1.1 },
-  normale:  { label:"Normale",  react:.45, chain:.60, aggression:1.0, dmgTaken:1.0 },
-  difficile:{ label:"Difficile",react:.62, chain:.85, aggression:1.2, dmgTaken:.92 },
+  facile:   { label:"Facile",   react:.30, chain:.30, aggression:.65, dmgTaken:1.1 },
+  normale:  { label:"Normale",  react:.45, chain:.50, aggression:.88, dmgTaken:1.0 },
+  difficile:{ label:"Difficile",react:.62, chain:.80, aggression:1.15, dmgTaken:.92 },
 };

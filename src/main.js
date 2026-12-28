@@ -1,6 +1,6 @@
 import { Application, Assets, Container, Sprite, Graphics, Text, Texture, Rectangle, ColorMatrixFilter } from "pixi.js";
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, DIFFICULTY } from "./data.js";
-import { chainNext, comboScale, isHeavy, hurtDuration, pushback, isPerfectParry } from "./combat.js";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, DIFFICULTY } from "./data.js?v=0.3.1";
+import { chainNext, comboScale, isHeavy, hurtDuration, pushback, isPerfectParry } from "./combat.js?v=0.3.1";
 
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd = (a,b)=>a+Math.random()*(b-a);
@@ -181,7 +181,7 @@ function frameTexture(charId,frame,mirror){
 function makeFighter(charIdx,side){
   const c=CHARS[charIdx];
   const root=new Container();
-  const shadow=new Graphics().ellipse(0,14,86,14).fill({color:0x000000,alpha:.38});
+  const shadow=new Graphics().ellipse(0,14,96,15).fill({color:0x000000,alpha:.52});
   const glow=new Sprite(); glow.alpha=0; glow.blendMode="add"; glow.visible=false;
   const sprite=new Sprite();
   const shield=new Graphics();
@@ -238,7 +238,8 @@ function startRound(){
   S.fighters=[makeFighter(chosen[0],0),makeFighter(chosen[1],1)];
   S.fighters[0].energy=energy[0]; S.fighters[1].energy=energy[1];
   if(S.mode==="training"){ S.fighters.forEach(f=>f.energy=100); }
-  S.combo=[0,0]; S.comboT=[0,0]; S.timer=60; S.fightAnnounced=false; S.phase="intro"; S.phaseT=0; S.screen="fight"; S.paused=false;
+  S.combo=[0,0]; S.comboT=[0,0]; S.timer=60; S.fightAnnounced=false; S.lastMove="—";
+  if(S.cutin){S.cutin.band.destroy({children:true});S.cutin=null;} S.phase="intro"; S.phaseT=0; S.screen="fight"; S.paused=false;
   hideOverlay(); $("hud").classList.remove("hidden");
   $("name0").textContent=CHARS[chosen[0]].name;
   $("name1").textContent=CHARS[chosen[1]].name;
@@ -388,7 +389,7 @@ function aiInput(f,opp,dt){
       if(f.aiPlan==="throw"&&dist<150)press.add("throw");
       else if(f.aiPlan==="lowattack"){held.crouch=true;press.add(Math.random()<.5?"punch":"kick");}
       else press.add(dist>185?"kick":(Math.random()<.56?"punch":"kick"));
-      f.aiPlan="approach"; f.aiT=rnd(.32,.64)/diff.aggression;
+      f.aiPlan="approach"; f.aiT=rnd(.42,.78)/diff.aggression;
     }
   }
   else if(f.aiPlan==="special"||f.aiPlan==="super"){
@@ -483,8 +484,8 @@ function applyHit(att,def,dmg,kind,hitX,hitY){
     ring(def.x,def.y-200,0xffb020,170);
   }
   const projKind=["special","super","lettera"].includes(kind);
-  att.energy=clamp(att.energy+(projKind?2:(att.chainHits>1?4:7)),0,100);
-  def.energy=clamp(def.energy+(projKind?3:5),0,100);
+  att.energy=clamp(att.energy+(projKind?2:(att.chainHits>1?3:6)),0,100);
+  def.energy=clamp(def.energy+(projKind?3:4),0,100);
   const ai=att.side;
   S.combo[ai]=S.comboT[ai]>0?S.combo[ai]+1:1; S.comboT[ai]=1.1;
   sparks(hitX,hitY,kind==="special"||kind==="super"?att.c.accent:0xffffff,isHeavy(kind)?22:14,isHeavy(kind)?680:520);
@@ -505,6 +506,7 @@ function endRound(winnerSide,ko){
   loser.ko=ko; loser.attack=null; winner.attack=null; winner.winPose=true;
   for(const p of S.projectiles){p.s.destroy();p.glow.destroy();}
   S.projectiles=[];
+  if(S.cutin){S.cutin.band.destroy({children:true});S.cutin=null;}
   S.phase="roundEnd"; S.phaseT=0; S.slow=ko?.85:0; S.flash=ko?.6:0;
   announce(ko?"K.O.!":"TEMPO!"); S.maidExcite=2.2;
   if(ko){sfx.ko();ring(loser.x,loser.y-200,0xff2233,260);sparks(loser.x,loser.y-190,0xffffff,44,760);}
@@ -1100,7 +1102,7 @@ function drawFighter(f){
   f.glow.alpha+= ((charging?.4:0)-f.glow.alpha)*(1-Math.pow(.0001,1/60));
   f.glow.visible=f.glow.alpha>.02;
   f.root.position.set(f.x,f.y);
-  f.shadow.alpha=clamp(.42-(GROUND-f.y)/900,.1,.42);
+  f.shadow.alpha=clamp(.55-(GROUND-f.y)/900,.14,.55);
   f.shadow.scale.set(clamp(1-(GROUND-f.y)/1100,.45,1),1);
   f.shield.clear();
   if((f.blockPose||f.blockT>0)&&!f.ko){
@@ -1308,6 +1310,7 @@ function step(dtReal){
   if(pressed.has("KeyM"))toggleMute();
   if(S.screen==="fight"&&pressed.has("KeyP")&&S.phase!=="matchEnd"){
     S.paused=!S.paused;
+    $("announce").textContent=S.paused?"PAUSA":"";
     if(S.paused)bgm.pause(); else if(!muted)bgm.play().catch(()=>{});
   }
   if(pressed.has("KeyQ")&&(S.screen==="fight"||S.screen==="versus")){showTitle();pressed.clear();return;}

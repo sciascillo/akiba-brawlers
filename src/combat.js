@@ -1,5 +1,5 @@
 // Pure combat rules: no rendering, no DOM. Unit-tested in tests/combat.test.mjs.
-import { GROUND } from "./data.js";
+import { GROUND } from "./data.js?v=0.3.1";
 
 export const CHAIN_SCALING = [1, .85, .7, .55];
 export const comboScale = chainHits => CHAIN_SCALING[Math.min(chainHits, 3)];
