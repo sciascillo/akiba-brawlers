@@ -1,0 +1,49 @@
+// Regressioni grafiche HUD di Francesco v1.0.14: asset ritagliati,
+// caricamento con fallback, annunci, super MAX, combo/counter.
+import assert from "node:assert";
+import { readFileSync, existsSync, statSync } from "node:fs";
+const root = new URL("../", import.meta.url);
+const read = p => readFileSync(new URL(p, root), "utf8");
+let n = 0;
+const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
+
+const boot = read("src/scenes/BootScene.js");
+const fight = read("src/scenes/FightScene.js");
+const menu = read("src/scenes/MenuScenes.js");
+const match = read("src/game/match.js");
+const extract = read("tools/extract_hud.py");
+
+const assets = ["health-p1","health-p2","timer-frame","medal","star","ready","fight","ko",
+  "double-ko","perfect","you-win","you-lose","player1","player2","round1","round2","round3",
+  "final-round","super-bar","super-max","combo3","combo10","counter","stun-bar","guard-bar"];
+for (const a of assets) {
+  const p = new URL(`assets/hud/${a}.png`, root);
+  check(`asset hud/${a}.png presente e non vuoto`, existsSync(p) && statSync(p).size > 500);
+  // PNG con alpha (color type 6) o palette+alpha: firma + IHDR
+  const buf = readFileSync(p);
+  check(`asset hud/${a}.png è PNG valido`, buf.subarray(1, 4).toString() === "PNG");
+}
+check("Boot carica asset HUD", boot.includes('L.image("hud-" + n, `assets/hud/${n}.png`)'));
+check("script estrazione riproducibile", extract.includes("BOXES") && extract.includes("flood"));
+check("niente nomi Ryu/Ken/Chun-Li/Akuma negli asset HUD",
+  !/ryu|ken|chun|akuma/i.test(assets.join(" ")) && !extract.includes('"ryu"'));
+check("cornici vita con riempimento dinamico e ghost", fight.includes("hud-health-p") && fight.includes("ghostFrac"));
+check("vita cambia colore verde/giallo/rosso", fight.includes("0x39d353") && fight.includes("0xffb020") && fight.includes("0xff2233"));
+check("ritratti reali nel rombo HUD", fight.includes('"portrait-" + CHARS[this.chosen[i]].id'));
+check("timer cornice sheet + numero dinamico", fight.includes("hud-timer-frame") && fight.includes("this.timerText.setText"));
+check("punti round medaglie/stelle", fight.includes("hud-medal") && fight.includes("hud-star") && fight.includes("roundIcons"));
+check("super in basso con MAX a energia piena", fight.includes("hud-super-bar") && fight.includes("hud-super-max") && fight.includes("enFrac >= 1"));
+check("stun/guard piccoli", fight.includes("hud-stun-bar") && fight.includes("hud-guard-bar"));
+check("fallback HUD senza asset", fight.includes("Fallback senza asset") && fight.includes("hudTex"));
+check("annunci READY/FIGHT/KO/DOUBLE/PERFECT/FINAL",
+  ["hud-ready","hud-fight","hud-ko","hud-double-ko","hud-perfect","hud-final-round"].every(k => fight.includes(k)));
+check("match annuncia READY prima di FIGHT", match.includes('fx("announce", "READY")'));
+check("match PERFECT solo vittoria senza danni", match.includes("this.perfect = ko") && match.includes('fx("announce", "PERFECT")'));
+check("pareggio annuncia DOUBLE K.O.", match.includes('"DOUBLE K.O."'));
+check("counter rilevato su colpo durante attacco avversario",
+  match.includes('fx("counter", att.side)') && fight.includes("showCounter"));
+check("niente CRITICAL inventato", !fight.includes("hud-critical") && !match.includes("CRITICAL"));
+check("combo badge 3/10 HIT + contatore dinamico",
+  fight.includes("hud-combo3") && fight.includes("hud-combo10") && fight.includes('" COLPI!"'));
+check("MatchEnd YOU WIN/YOU LOSE", menu.includes("hud-you-win") && menu.includes("hud-you-lose"));
+console.log(`\n${n} TEST HUD SUPERATI`);

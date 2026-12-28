@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.0.13";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.0.13";
-import { sfx, voice } from "../audio.js?v=1.0.13";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.0.14";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.0.14";
+import { sfx, voice } from "../audio.js?v=1.0.14";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -45,7 +45,9 @@ export class Match {
     this.timer = 60; this.phase = "intro"; this.phaseT = 0;
     this.fightAnnounced = false; this.lastMove = "—";
     this.fx("clearCutin");
-    this.fx("announce", "ROUND " + this.round);
+    this.perfectAnnounced = false; this.readyAnnounced = false;
+    const finalRound = this.wins[0] === 1 && this.wins[1] === 1;
+    this.fx("announce", finalRound ? "FINAL ROUND" : "ROUND " + this.round);
     voice("round" + Math.min(3, this.round));
   }
 
@@ -72,6 +74,8 @@ export class Match {
       sfx.block(); this.shake = Math.max(this.shake, 3);
       return false;
     }
+    // Counter: colpo a segno mentre il difensore sta attaccando.
+    if (def.attack && !def.ko) this.fx("counter", att.side);
     const scale = isProjectileKind(kind) ? 1 : comboScale(att.chainHits);
     let real = Math.max(1, Math.round(dmg * att.c.power * scale));
     if (def.side === 1 && this.mode !== "2p" && this.mode !== "training")
@@ -122,7 +126,8 @@ export class Match {
     this.projectiles = [];
     this.fx("clearProjectiles"); this.fx("clearCutin");
     this.phase = "roundEnd"; this.phaseT = 0; this.slow = ko ? .85 : 0; this.flash = ko ? .6 : 0;
-    this.fx("announce", ko ? "K.O.!" : winnerSide < 0 ? "PAREGGIO!" : "TEMPO!");
+    this.perfect = ko && winnerSide >= 0 && this.fighters[winnerSide].hp >= this.fighters[winnerSide].c.maxHp;
+    this.fx("announce", ko ? "K.O.!" : winnerSide < 0 ? "DOUBLE K.O." : "TEMPO!");
     voice(ko ? "ko" : "tempo");
     this.maidExcite = 2.2;
     if (ko) { const loser = this.fighters[1 - winnerSide]; sfx.ko(); this.fx("ring", loser.x, loser.y - 200, 0xff2233, 260); this.fx("sparks", loser.x, loser.y - 190, 0xffffff, 44, 760); }
@@ -397,6 +402,10 @@ export class Match {
     for (let i = 0; i < 2; i++) { this.comboT[i] -= dt; if (this.comboT[i] <= 0) this.combo[i] = 0; }
     this.phaseT += dt;
     if (this.phase === "intro") {
+      if (this.phaseT > .45 && !this.readyAnnounced) {
+        this.readyAnnounced = true;
+        this.fx("announce", "READY");
+      }
       if (this.phaseT > .8 && !this.fightAnnounced) {
         this.fightAnnounced = true;
         this.fx("announce", "FIGHT!"); voice("fight");
@@ -408,6 +417,10 @@ export class Match {
         if (this.timer <= 0) { this.timer = 0; const [a,b] = this.fighters; this.endRound(a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1, false); }
       }
     } else if (this.phase === "roundEnd") {
+      if (this.perfect && !this.perfectAnnounced && this.phaseT > 1.15) {
+        this.perfectAnnounced = true;
+        this.fx("announce", "PERFECT");
+      }
       if (this.phaseT > 2.7) {
         if (this.winner >= 0 && this.wins[this.winner] >= 2) {
           this.phase = "matchEnd"; this.phaseT = 0;

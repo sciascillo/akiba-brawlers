@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.13
+# 🥊 Akiba Brawlers Alpha — v1.0.14
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,13 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.0.14 — grafiche HUD di Francesco**: sheet ritagliato in
+  `assets/hud/` (script `tools/extract_hud.py`): cornici vita con
+  ritratti/nomi reali e riempimento dinamico, timer con cornice,
+  medaglie/stelle round, super in basso con grafica MAX, stun/guard,
+  annunci READY/FIGHT!/K.O./DOUBLE K.O./PERFECT/FINAL ROUND, badge
+  combo e COUNTER, YOU WIN/YOU LOSE a fine match. Fallback disegnato
+  se un asset manca.
 - **v1.0.3 — animazioni fluide**: treno Akihabara che attraversa il ponte
   con pausa sul vuoto (niente frame bloccato sullo sfondo), TV in dissolvenza,
   respiro idle per personaggio, idle/walk/crouch in ping-pong, NPC/maid con

@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.13";
-import { installKeyboard } from "../input.js?v=1.0.13";
+import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.14";
+import { installKeyboard } from "../input.js?v=1.0.14";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -45,6 +45,13 @@ export class BootScene extends Phaser.Scene {
     L.image("odaiba-sheet", "assets/stages/odaiba-sheet.jpg");
     L.image("odaiba-crowd", "assets/stages/odaiba-folla.png");
     for (const n of ["round1","round2","round3","fight","ko","tempo","vs"]) L.image("ann-" + n, `assets/annunci/${n}.png`);
+    // Grafiche HUD di Francesco (sheet ritagliato in assets/hud/, vedi
+    // tools/extract_hud.py). Se un file manca, Fight usa il fallback
+    // disegnato a codice: la partita non si blocca mai per l'HUD.
+    for (const n of ["health-p1","health-p2","timer-frame","medal","star","ready","fight","ko",
+      "double-ko","perfect","you-win","you-lose","player1","player2","round1","round2","round3",
+      "final-round","super-bar","super-max","combo3","combo10","counter","stun-bar","guard-bar"])
+      L.image("hud-" + n, `assets/hud/${n}.png`);
     for (const c of CHARS) {
       L.image("portrait-" + c.id, c.portrait);
       L.image("eyes-" + c.id, c.eyes);
