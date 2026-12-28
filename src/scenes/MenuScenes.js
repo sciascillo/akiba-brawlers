@@ -9,6 +9,9 @@ export function stageBg(scene, idx, alpha = 1) {
   const img = scene.add.image(W/2, H/2, "stage-" + st.id).setAlpha(alpha);
   const scale = Math.max((W + 90) / img.width, H / img.height);
   img.setScale(scale);
+  // Lento zoom continuo (Ken Burns): sfondi menu vivi, mai statici.
+  scene.tweens.add({ targets: img, scale: scale * 1.06, duration: 14000,
+    ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
   scene.add.rectangle(W/2, H/2, W, H, 0x05050c, .45);
   return img;
 }
@@ -16,13 +19,16 @@ export function logoOrText(scene, x, y, width) {
   if (scene.textures.exists("logo-alpha") && scene.textures.get("logo-alpha").key !== "__MISSING") {
     const img = scene.add.image(x, y, "logo-alpha");
     img.setScale(width / img.width);
+    // Logo che respira: scala/bob sottili e continui.
+    scene.tweens.add({ targets: img, scale: width / img.width * 1.018, y: y - 4,
+      duration: 2100, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     return img;
   }
   // Placeholder finché il logo Alpha vero non viene reinserito in pubblicazione.
   const t = scene.add.text(x, y, "AKIBA BRAWLERS\nALPHA", {
     fontFamily: FONT, fontSize: "64px", fontStyle: "italic", align: "center",
     color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
-  scene.add.text(x, y + 92, "v1.0.2 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
+  scene.add.text(x, y + 92, "v1.0.3 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
   return t;
 }
 
@@ -49,6 +55,11 @@ export class MenuList {
       const on = i === this.cursor;
       r.bg.setFillStyle(on ? 0x3a0d16 : 0x14141c, .92).setStrokeStyle(on ? 3 : 2, on ? 0xff2233 : 0x5a1a24);
       r.label.setColor(on ? "#ffffff" : "#c9d2e0");
+      // Cursore pulsante fluido sulla riga attiva.
+      this.scene.tweens.killTweensOf(r.label);
+      r.label.setScale(1);
+      if (on) this.scene.tweens.add({ targets: r.label, scale: 1.06, duration: 620,
+        ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     });
   }
   confirm() { if (this.confirmed) return; this.confirmed = true; sfx.confirm(); this.items[this.cursor].action(); }
@@ -74,7 +85,7 @@ export class IntroScene extends Phaser.Scene {
     img.setAlpha(0);
     const go = () => { if (this.leaving) return; this.leaving = true; this.scene.start("Title"); };
     this.goTitle = go;
-    this.tweens.add({ targets: img, alpha: 1, duration: 400, yoyo: true, hold: 2400, onComplete: go });
+    this.tweens.add({ targets: img, alpha: 1, duration: 650, ease: "Sine.easeInOut", yoyo: true, hold: 2200, onComplete: go });
     this.input.on("pointerdown", () => { audioInit(); go(); });
     this.time.delayedCall(3600, go);
   }

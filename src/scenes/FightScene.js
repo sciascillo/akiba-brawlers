@@ -5,6 +5,10 @@ import { Match } from "../game/match.js";
 import { aiInput } from "../game/ai.js";
 import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js";
 import { audioInit, playTrack, sfx, pauseBgm, resumeBgm, toggleMute } from "../audio.js";
+import { smoothstep, pingpongIndex, breath, trainCrossfade, lerpColor, rgbToHex } from "../game/anim.js";
+// Respiro idle per personaggio: [rate, ampiezza scala, bob px]
+const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
+  momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
 
 const FONT = "Arial Black, Arial, sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -59,7 +63,11 @@ export class FightScene extends Phaser.Scene {
   buildStage() {
     this.cameras.main.setBackgroundColor(0x0d0d14);
     const st = this.stage;
-    const img = this.add.image(0, 0, "stage-" + st.id).setOrigin(0, 0).setDepth(0).setTint(st.tint);
+    // Akihabara: base = frame akiba0 (stessi dintorni dei crop TV/treno,
+    // come nel principale); il crop treno copre sempre la sua area, quindi
+    // niente rettangolo residuo di un'immagine diversa sullo sfondo.
+    const img = this.add.image(0, 0, st.id === "akihabara" ? "akiba0" : "stage-" + st.id)
+      .setOrigin(0, 0).setDepth(0).setTint(st.tint);
     const bw = W * 1.04, bh = bw * img.height / img.width;
     img.setDisplaySize(bw, bh);
     img.setPosition((W - bw) / 2, H - bh - 58);
@@ -94,7 +102,12 @@ export class FightScene extends Phaser.Scene {
       return { root, spr, x, groundY, hgt, dir, phase: i * 1.37, depth, baseW: spr.displayWidth };
     };
     if (st.id === "akihabara") {
-      this.extra.tv = [0, 1].map(i => { const s = this.add.image(0, 0, "akiba0", "tv" + i).setOrigin(0, 0).setVisible(false); this.stageFx.add(s); return s; });
+      // TV: due layer per schermo, crossfade morbido al cambio immagine.
+      this.extra.tv = [0, 1].map(i => [0, 1].map(() => {
+        const s = this.add.image(0, 0, "akiba0", "tv" + i).setOrigin(0, 0).setVisible(false);
+        this.stageFx.add(s); return s;
+      }));
+      this.tvFrom = 0; this.tvTo = 0; this.tvFade = 1;
       this.extra.train = [0, 1].map(() => { const s = this.add.image(0, 0, "akiba0", "train").setOrigin(0, 0).setVisible(false); this.stageFx.add(s); return s; });
       for (let i = 0; i < 6; i++) {
         const left = i < 3, slot = i % 3;
@@ -128,6 +141,8 @@ export class FightScene extends Phaser.Scene {
       this.npcLayer.add([this.extra.kiryu, this.extra.majima]);
     }
     if (st.id === "odaiba") {
+      // Secondo layer stage per crossfade continuo tra i frame Gundam.
+      this.extra.odaibaTop = this.add.image(0, 0, "odaiba-sheet", "od-0").setOrigin(0, 0).setDepth(0).setAlpha(0);
       this.extra.crowd = this.add.image(W/2, 0, "odaiba-crowd").setOrigin(.5, 1).setAlpha(0);
       this.stageFx.add(this.extra.crowd);
       this.extra.flashes = this.add.graphics(); this.stageFx.add(this.extra.flashes);
@@ -159,36 +174,52 @@ export class FightScene extends Phaser.Scene {
     const excite = this.match.maidExcite > 0 ? Math.abs(Math.sin(t * 11)) * 16 : 0;
     for (const m of this.maids) {
       const walk = Math.sin(t * .5 + m.phase) * 18 * m.depth;
-      const dir = Math.cos(t * .5 + m.phase) >= 0 ? 1 : -1;
+      const vel = Math.cos(t * .5 + m.phase); // velocità: zero agli estremi
       const bob = Math.abs(Math.sin(t * 5 + m.phase)) * 4 + excite * (.6 + .4 * Math.sin(m.phase));
       m.root.setPosition(m.x + walk, m.groundY - bob);
       m.root.setRotation(Math.sin(t * 2.4 + m.phase) * .04);
-      const breathe = 1 + Math.sin(t * 2.2 + m.phase) * .018;
-      m.spr.setDisplaySize(m.baseW * (2 - breathe) * .5 + m.baseW * .5, m.hgt * breathe);
-      m.spr.setFlipX(m.dir * dir < 0);
+      const br = breath(t, 2.2, m.phase);
+      // Voltata morbida: schiacciamento orizzontale vicino all'inversione,
+      // invece di flip secco; respiro continuo in altezza.
+      const turn = .35 + .65 * Math.min(1, Math.abs(vel) * 2.2);
+      m.spr.setDisplaySize(m.baseW * turn * (1 - br * .010), m.hgt * (1 + br * .018));
+      m.spr.setFlipX(m.dir * (vel >= 0 ? 1 : -1) < 0);
     }
     for (const l of this.lights) {
-      const flick = Math.sin(t * 13 + l.seed * 9) > .93 ? .25 : 1;
+      // Sfarfallio neon continuo (niente gradino on/off per-frame).
+      const flick = .82 + .18 * Math.sin(t * 13 + l.seed * 9) * Math.sin(t * 5.7 + l.seed);
       const pulse = (.55 + .45 * Math.sin(t * 2 + l.seed)) * flick;
       l.g.setAlpha(.16 * pulse);
       l.g.setScale(l.base * (.9 + .25 * pulse));
     }
     const { x: bx, y: by, w: bw, h: bh } = this.stageBox;
     if (st.id === "akihabara" && this.extra.tv) {
-      if (t > this.akibaNext) {
-        let n; do { n = Math.floor(Math.random() * 3); } while (n === this.akibaIdx);
-        this.akibaIdx = n; this.akibaNext = t + 3 + Math.random() * 3;
-      }
       const sx = bw / 1493, sy = bh / 640;
-      this.extra.tv.forEach((s, i) => {
+      // TV: cambiano lente e casuali, in dissolvenza (0,9s smoothstep).
+      if (t > this.akibaNext && this.tvFade >= 1) {
+        let n; do { n = Math.floor(Math.random() * 3); } while (n === this.tvTo);
+        this.tvFrom = this.tvTo; this.tvTo = n; this.tvFade = 0;
+        this.akibaNext = t + 3.5 + Math.random() * 3;
+      }
+      this.tvFade = Math.min(1, this.tvFade + dt / .9);
+      const tvA = smoothstep(this.tvFade);
+      this.extra.tv.forEach((layers, i) => {
         const r = [[608,108,155,104],[608,228,155,104]][i];
-        s.setTexture("akiba" + this.akibaIdx, "tv" + i).setVisible(true);
-        s.setPosition(bx + r[0] * sx, by + r[1] * sy).setDisplaySize(r[2] * sx, r[3] * sy);
+        [[this.tvFrom, 1], [this.tvTo, tvA]].forEach(([fi, al], k) => {
+          const s = layers[k];
+          s.setTexture("akiba" + fi, "tv" + i).setVisible(al > 0);
+          s.setPosition(bx + r[0] * sx, by + r[1] * sy).setDisplaySize(r[2] * sx, r[3] * sy).setAlpha(al);
+        });
       });
-      const ph = (t % 6) / 2, i0 = Math.floor(ph) % 3, i1 = (i0 + 1) % 3, a = ph - Math.floor(ph);
-      [[i0, 1], [i1, a]].forEach(([fi, al], k) => {
+      // Treno: pausa ponte vuoto -> entra -> pieno -> esce -> vuoto,
+      // dissolvenze smoothstep tra frame veri (anim.js). Lo stato -1 è
+      // il crop di akihabara.jpg (ponte vuoto): a fine passaggio non
+      // resta nessun frame bloccato sullo sfondo.
+      const tr = trainCrossfade(t);
+      const keyOf = fi => fi < 0 ? "stage-akihabara" : "akiba" + fi;
+      [[tr.from, 1], [tr.to, tr.alpha]].forEach(([fi, al], k) => {
         const s = this.extra.train[k];
-        s.setTexture("akiba" + fi, "train").setVisible(true);
+        s.setTexture(keyOf(fi), "train").setVisible(al > 0);
         s.setPosition(bx + 930 * sx, by + 55 * sy).setDisplaySize(563 * sx, 165 * sy).setAlpha(al);
       });
     }
@@ -197,63 +228,92 @@ export class FightScene extends Phaser.Scene {
       const torre = this.extra.torre;
       torre.setPosition(bx + lx * sx, by + ly * sy).setDisplaySize(lw * sx, lh * sy);
       torre.setTint(Phaser.Display.Color.HSVToRGB(((t * 16) % 360) / 360, .55, 1).color);
+      const LED = [[255,60,110],[0,229,255],[255,200,0],[120,255,180]];
       this.extra.torreGlows.forEach((g, i) => {
         g.setPosition(bx + (lx + lw / 2) * sx + Math.sin(i * 2.4) * lw * sx * .05, by + (ly + lh * (.06 + i * .105)) * sy);
-        g.setTint([0xff3c6e,0x00e5ff,0xffc800,0x78ffb4][Math.floor(t * 2 + i) % 4]);
+        // LED che sfumano da un colore all'altro, niente salto secco.
+        const ph = (t * .7 + i * .37) % LED.length, i0 = Math.floor(ph);
+        g.setTint(rgbToHex(lerpColor(LED[i0], LED[(i0 + 1) % LED.length], smoothstep(ph - i0))));
         g.setAlpha(.14 + .1 * Math.sin(t * 3 + i));
+        g.setScale(1.8 * (1 + .18 * Math.sin(t * 2.4 + i * 1.3)));
       });
     }
     if (st.id === "kabukicho") {
-      const fr = Math.floor(t * 6);
+      // Kiryu/Majima litigano in fondo: frame in ping-pong fluido,
+      // saltello e respiro continui (proporzioni approvate intatte).
+      const fr = t * 7;
       if (this.extra.kiryu) {
-        this.extra.kiryu.setFrame("kiryu-" + (fr % 17)).setDisplaySize(34, 40);
+        const br = breath(t, 3.1, 0);
+        this.extra.kiryu.setFrame("kiryu-" + pingpongIndex(fr, 17))
+          .setDisplaySize(34 * (1 - br * .015), 40 * (1 + br * .02));
         this.extra.kiryu.y = 470 - Math.abs(Math.sin(t * 6)) * 3;
+        this.extra.kiryu.setRotation(Math.sin(t * 3.4) * .05);
       }
       if (this.extra.majima) {
-        this.extra.majima.setFrame("majima-" + ((fr + 8) % 24)).setDisplaySize(34, 40);
+        const br = breath(t, 3.6, 2);
+        this.extra.majima.setFrame("majima-" + pingpongIndex(fr + 8, 24))
+          .setDisplaySize(34 * (1 - br * .015), 40 * (1 + br * .02));
         this.extra.majima.y = 470 - Math.abs(Math.cos(t * 6)) * 3;
+        this.extra.majima.setRotation(Math.sin(t * 3.9 + 1) * .05);
       }
       for (const n of this.npcs) {
-        const pose = Math.floor(t * 1.2 + n.i) % 3;
-        n.spr.setFrame(`npc-${n.i}-${pose}`).setDisplaySize(n.h * 160 / 280, n.h);
+        const pose = pingpongIndex(t * .9 + n.i, 3);
+        const br = breath(t, 2.3, n.i * 1.4);
+        n.spr.setFrame(`npc-${n.i}-${pose}`)
+          .setDisplaySize(n.h * 160 / 280 * (1 - br * .008), n.h * (1 + br * .014));
         if (n.i >= 3) n.spr.setFlipX(true);
         n.spr.setPosition(n.x, n.y - Math.abs(Math.sin(t * 3 + n.i * 1.4)) * (3 + excite));
+        n.spr.setRotation(Math.sin(t * 2.1 + n.i) * .02);
       }
     }
     if (st.id === "odaiba" && this.extra.crowd) {
-      const cyc = t % 27; let idx = 0, crowdA = 0, flash = 0;
-      if (cyc < 3) idx = 0;
-      else if (cyc < 11) { idx = Math.min(48, Math.floor((cyc - 3) / 8 * 49)); crowdA = (cyc - 3) / 8; flash = 1; }
-      else if (cyc < 19) { idx = 48; crowdA = 1; flash = 1; }
-      else if (cyc < 24) { idx = Math.max(0, 48 - Math.floor((cyc - 19) / 5 * 49)); crowdA = 1 - (cyc - 19) / 5; }
-      this.stageImg.setTexture("odaiba-sheet", "od-" + idx);
+      // Gundam: posizione continua 0..48 con crossfade tra frame
+      // adiacenti (trasformazione/illuminazione fluida, niente scatti 6fps).
+      const cyc = t % 27; let pos = 0, crowdA = 0, flash = 0;
+      if (cyc < 3) pos = 0;
+      else if (cyc < 11) { pos = smoothstep((cyc - 3) / 8) * 48; crowdA = smoothstep((cyc - 3) / 8); flash = 1; }
+      else if (cyc < 19) { pos = 48; crowdA = 1; flash = 1; }
+      else if (cyc < 24) { pos = (1 - smoothstep((cyc - 19) / 5)) * 48; crowdA = 1 - smoothstep((cyc - 19) / 5); }
+      const i0 = Math.min(47, Math.floor(pos)), frac = pos - i0;
+      this.stageImg.setTexture("odaiba-sheet", "od-" + i0);
       this.stageImg.setDisplaySize(bw, bh).setPosition(bx, by);
+      const top = this.extra.odaibaTop;
+      top.setTexture("odaiba-sheet", "od-" + (i0 + 1)).setDisplaySize(bw, bh).setPosition(bx, by)
+        .setAlpha(frac > .01 && frac < .99 ? frac : 0);
       const cw = bw * .62, crowd = this.extra.crowd;
       crowd.setDisplaySize(cw, cw * crowd.height / crowd.width);
       crowd.setPosition(W/2, by + bh * .88).setAlpha(crowdA);
       const g = this.extra.flashes; g.clear();
       if (flash) for (let i = 0; i < 16; i++) {
-        const seed = Math.floor(t * 7) * 31 + i * 97;
+        // Flash fotografici con inviluppo morbido (nascono/svaniscono).
+        const slot = Math.floor(t * 7), seed = slot * 31 + i * 97;
         if ((seed * 2654435761 >>> 0) % 100 < 34) {
-          const x = W * .22 + (seed * 73) % (W * .56), y = by + bh * .88 - 15 - ((seed * 41) % 90), r = 7 + ((seed * 13) % 12);
-          g.lineStyle(2, 0xffffff, .9);
+          const env = Math.sin(Math.PI * ((t * 7) - slot));
+          const x = W * .22 + (seed * 73) % (W * .56), y = by + bh * .88 - 15 - ((seed * 41) % 90);
+          const r = (7 + ((seed * 13) % 12)) * (.5 + .5 * env);
+          g.lineStyle(2, 0xffffff, .9 * env);
           g.lineBetween(x - r * 1.6, y, x + r * 1.6, y);
           g.lineBetween(x, y - r * 1.6, x, y + r * 1.6);
-          g.fillStyle(0xffffff, 1).fillCircle(x, y, 2.5);
+          g.fillStyle(0xffffff, env).fillCircle(x, y, 2.5);
         }
       }
     }
     for (const p of this.petals) {
+      // Petali: caduta + deriva + rotazione + flutter di scala continui.
       const fall = 26 + (p.seed % 5) * 9;
       p.s.y = ((p.seed * 13 + t * fall) % (H + 60)) - 30;
-      p.s.x = ((p.seed * 71) % (W + 80)) - 40 + Math.sin(t * .9 + p.seed) * 30;
+      p.s.x = ((p.seed * 71) % (W + 80)) - 40
+        + Math.sin(t * .9 + p.seed) * 30 + Math.sin(t * 2.3 + p.seed * 2) * 8;
+      p.s.setRotation(t * (.7 + (p.seed % 3) * .35) + p.seed);
+      const fl = .75 + .25 * Math.sin(t * 3.1 + p.seed * 4);
+      p.s.setScale((.09 + (p.seed % 4) * .035) * fl, (.09 + (p.seed % 4) * .035) / fl);
       p.s.setAlpha(.4 + .3 * Math.sin(t * 1.7 + p.seed * 3));
     }
     for (const l of this.lanterns) {
       const flick = .82 + .18 * Math.sin(t * 7 + l.i * 2.7) * Math.sin(t * 3.1 + l.i);
       const pulse = (.72 + .28 * Math.sin(t * 1.8 + l.i * 1.9)) * flick;
       l.g.setAlpha(.34 * pulse).setScale(l.base * (.9 + .3 * pulse));
-      l.core.setAlpha(.65 * pulse);
+      l.core.setAlpha(.65 * pulse).setScale(.5 * (.85 + .3 * pulse));
     }
     if (this.rainG) {
       const g = this.rainG; g.clear();
@@ -290,17 +350,18 @@ export class FightScene extends Phaser.Scene {
       if (["punch2","cpunch2","retreatpunch"].includes(f.attack)) idx = frames.length - 1 - idx;
       return frames[idx];
     }
-    if (f.crouch && f.y >= GROUND - 1) return A.crouch[0];
+    if (f.crouch && f.y >= GROUND - 1)
+      return A.crouch[pingpongIndex(t * 2.2 + f.side, A.crouch.length)];
     if (f.blockPose || f.blockT > 0) return A.block[0];
     if (f.tauntT > 0) return A.taunt[0];
     if (f.y < GROUND - 1) return A.jump.length === 1 ? A.jump[0] : (f.vy < 0 ? A.jump[0] : A.jump[A.jump.length - 1]);
-    if (f.state === "walk" || f.state === "walkback") {
-      const n = A.walk.length;
-      return A.walk[((Math.floor(f.walkPhase) % n) + n) % n];
-    }
-    return A.idle[Math.floor(t * 5 + f.side * 2) % A.idle.length];
+    if (f.state === "walk" || f.state === "walkback")
+      return A.walk[pingpongIndex(f.walkPhase, A.walk.length)];
+    // Idle ping-pong lento: niente salto dall'ultimo frame al primo.
+    const rate = (BREATH[f.c.id] || [2.2])[0];
+    return A.idle[pingpongIndex(t * rate * 1.15 + f.side * 2, A.idle.length)];
   }
-  drawFighter(f, view) {
+  drawFighter(f, view, dt = 1/60) {
     const mirror = f.side === 1 && this.match.fighters[0] && this.match.fighters[0].charIdx === f.charIdx;
     const frame = this.frameFor(f);
     const atlas = this.cache.json.get(mirror ? "atlas-mirror" : "atlas");
@@ -322,8 +383,22 @@ export class FightScene extends Phaser.Scene {
       bobY = -Math.abs(Math.sin(f.walkPhase * 2)) * 5;
       lean = (f.state === "walk" ? f.facing : -f.facing) * .055;
       sy = 1 + Math.sin(f.walkPhase * 4) * .016; sx = 1 - Math.sin(f.walkPhase * 4) * .012;
-    } else if (f.crouch) { sy = .97; sx = 1.02; }
-    else { const br = Math.sin(t * 2.4 + f.side * 2.1); sy = 1 + br * .018; sx = 1 - br * .011; bobY = br * 1.6; }
+    } else if (f.crouch) {
+      const [rate, amp] = BREATH[f.c.id] || [2.2, .018];
+      const br = breath(t, rate * .8, f.side * 2.1);
+      sy = .97 * (1 + br * amp * .6); sx = 1.02 * (1 - br * amp * .35); bobY = br * .8;
+    } else if (f.blockPose || f.blockT > 0) {
+      const [rate, amp] = BREATH[f.c.id] || [2.2, .018];
+      const br = breath(t, rate * 1.3, f.side * 2.1); // respiro trattenuto in guardia
+      sy = 1 + br * amp * .5; sx = 1 - br * amp * .3; bobY = br * .7;
+    } else {
+      // Respiro idle vero: espansione torace + bob sottile, piedi fermi
+      // (origine ai piedi, scala dal basso: hitbox/piedi non si spostano).
+      const [rate, amp, bob] = BREATH[f.c.id] || [2.2, .018, 1.6];
+      const br = breath(t, rate, f.side * 2.1);
+      sy = 1 + br * amp; sx = 1 - br * amp * .55; bobY = br * bob;
+      lean = Math.sin(t * rate * .5 + f.side) * .008;
+    }
     if (f.landT > 0) { const k = f.landT / .16; sy *= 1 - .13 * k; sx *= 1 + .11 * k; }
     if (f.dashT > 0) { lean = f.facing * .14; sx *= 1.08; sy *= .94; }
     for (const spr of [view.sprite, view.glow]) {
@@ -337,7 +412,8 @@ export class FightScene extends Phaser.Scene {
     view.sprite.setAlpha(f.flash > 0 ? .75 : 1);
     const charging = f.attack === "special" || f.attack === "super" || f.dashT > 0;
     view.glow.setTint(f.c.accent);
-    view.glow.alpha += ((charging ? .4 : 0) - view.glow.alpha) * .25;
+    // Lerp basato su dt: stessa fluidità a 60/120/144 Hz.
+    view.glow.alpha += ((charging ? .4 : 0) - view.glow.alpha) * Math.min(1, dt * 14);
     view.glow.setVisible(view.glow.alpha > .02);
     view.root.setPosition(f.x, f.y);
     view.shadow.setAlpha(clamp(.55 - (GROUND - f.y) / 900, .14, .55));
@@ -367,7 +443,8 @@ export class FightScene extends Phaser.Scene {
       const a = Math.random() * Math.PI * 2, sp = Phaser.Math.FloatBetween(90, power);
       this.tweens.add({
         targets: s, x: x + Math.cos(a) * sp * .35, y: y + (Math.sin(a) * sp - 80) * .35 + 60,
-        alpha: 0, duration: Phaser.Math.Between(180, 500), ease: "Quad.easeOut",
+        alpha: 0, scaleX: 0, scaleY: 0,
+        duration: Phaser.Math.Between(220, 540), ease: "Cubic.easeOut",
         onComplete: () => s.destroy(),
       });
     }
@@ -376,7 +453,7 @@ export class FightScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(45).setBlendMode(Phaser.BlendModes.ADD);
     const state = { r: 14, alpha: .85 };
     this.tweens.add({
-      targets: state, r: 14 + maxR, alpha: 0, duration: 380, ease: "Quad.easeOut",
+      targets: state, r: 14 + maxR, alpha: 0, duration: 380, ease: "Cubic.easeOut",
       onUpdate: () => { g.clear().lineStyle(6, color, state.alpha).strokeCircle(x, y, state.r); },
       onComplete: () => g.destroy(),
     });
@@ -384,7 +461,9 @@ export class FightScene extends Phaser.Scene {
   floater(x, y, text, color = "#ffffff", size = 30) {
     const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: size + "px", fontStyle: "italic",
       color, stroke: "#000000", strokeThickness: 5 }).setOrigin(.5).setDepth(50);
-    this.tweens.add({ targets: t, y: y - 55, alpha: 0, duration: 1050, ease: "Quad.easeOut",
+    t.setScale(.6);
+    this.tweens.add({ targets: t, scale: 1, duration: 160, ease: "Back.easeOut" });
+    this.tweens.add({ targets: t, y: y - 55, alpha: 0, duration: 1050, ease: "Sine.easeOut",
       onComplete: () => t.destroy() });
   }
   afterimage(f, tint, alpha, dx) {
@@ -393,7 +472,8 @@ export class FightScene extends Phaser.Scene {
       .setOrigin(view.sprite.originX, 1).setScale(view.sprite.scaleX, view.sprite.scaleY)
       .setRotation(view.sprite.rotation).setTint(tint).setAlpha(alpha)
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(19);
-    this.tweens.add({ targets: s, alpha: 0, duration: 320, onComplete: () => s.destroy() });
+    this.tweens.add({ targets: s, alpha: 0, x: s.x - f.facing * 14,
+      duration: 340, ease: "Quad.easeOut", onComplete: () => s.destroy() });
   }
   showCutin(f, isSuper) {
     this.clearCutin();
@@ -410,7 +490,11 @@ export class FightScene extends Phaser.Scene {
     band.add([bg, eyes, label]);
     const dir = f.side === 0 ? 1 : -1;
     band.x = dir * W * .55; band.alpha = 0;
-    this.tweens.add({ targets: band, x: 0, alpha: 1, duration: 140, ease: "Quad.easeOut" });
+    this.tweens.add({ targets: band, x: 0, alpha: 1, duration: 150, ease: "Cubic.easeOut" });
+    // Pan lento degli occhi + pop del nome: cut-in vivo, non statico.
+    this.tweens.add({ targets: eyes, x: W/2 - dir * 26, duration: isSuper ? 830 : 610, ease: "Sine.easeInOut" });
+    label.setScale(.7);
+    this.tweens.add({ targets: label, scale: 1, duration: 200, delay: 60, ease: "Back.easeOut" });
     this.tweens.add({ targets: band, x: -dir * W * .55, alpha: 0, delay: isSuper ? 650 : 430,
       duration: 180, ease: "Quad.easeIn",
       onComplete: () => { band.destroy(); if (this.cutin === band) this.cutin = null; } });
@@ -445,6 +529,9 @@ export class FightScene extends Phaser.Scene {
       p.spriteImg.setPosition(p.x, p.y);
       p.spriteGlow.setPosition(p.x, p.y);
       if (p.spin) p.spriteImg.rotation += p.spin * dt;
+      const pulse = 1 + Math.sin(this.match.time * 16 + p.x * .02) * .16;
+      p.spriteGlow.setScale(p.size / 90 * pulse);
+      p.spriteGlow.setAlpha(.18 + .08 * Math.sin(this.match.time * 16 + p.x * .02));
     }
   }
 
@@ -483,7 +570,7 @@ export class FightScene extends Phaser.Scene {
         duration: 320, ease: "Back.easeOut" });
       this.announceText.setText("");
       this.tweens.add({ targets: this.announceImg, alpha: 0, delay: txt === "FIGHT!" ? 550 : 1100,
-        duration: 300, onComplete: () => this.announceImg.setVisible(false) });
+        duration: 340, ease: "Sine.easeInOut", onComplete: () => this.announceImg.setVisible(false) });
     } else {
       this.announceImg.setVisible(false);
       this.announceText.setText(txt);
@@ -608,7 +695,7 @@ export class FightScene extends Phaser.Scene {
     clearPressed();
 
     this.updateStageFx(dt);
-    this.match.fighters.forEach((f, i) => this.drawFighter(f, this.fighterViews[i]));
+    this.match.fighters.forEach((f, i) => this.drawFighter(f, this.fighterViews[i], dt));
     this.syncProjectiles(dt);
     this.drawHud(dt);
     if (this.match.shake > (this.prevShake || 0)) this.cameras.main.shake(90, this.match.shake / 4000);
