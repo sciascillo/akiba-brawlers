@@ -54,7 +54,7 @@ function playTrack(src){
   if(!muted) bgm.play().catch(()=>{});
 }
 const VOICES={};
-["round1","round2","round3","fight","ko","tempo","versus"].forEach(n=>{
+["round1","round2","round3","fight","ko","tempo","versus","titolo","scegli-eroe","scegli-livello","arcade"].forEach(n=>{
   const a=new Audio(`assets/voci/${n}.mp3`); a.preload="auto"; VOICES[n]=a;
 });
 function voice(n){ const a=VOICES[n]; if(!a||muted)return; try{a.currentTime=0;a.play().catch(()=>{});}catch(e){} }
@@ -65,7 +65,7 @@ const S={
   chosen:[0,2], stageIdx:0, fighters:[], projectiles:[],
   phase:"intro", phaseT:0, round:1, wins:[0,0], timer:60, winner:-1,
   time:0, hitstop:0, slow:0, shake:0, flash:0, paused:false,
-  combo:[0,0], comboT:[0,0], arcade:null, showHitbox:false, lastMove:"—",
+  combo:[0,0], comboT:[0,0], arcade:null, showHitbox:false, lastMove:"—", cutin:null, introT:0, maidExcite:0, titleStage:0, titlePrev:-1, titleAt:0, stageFxFor:"",
 };
 const keys=new Set(), pressed=new Set();
 function setKey(code,down){
@@ -93,10 +93,14 @@ $("stage").appendChild(app.canvas);
 const world=new Container(), fxLayer=new Container(), uiLayer=new Container();
 app.stage.addChild(world,fxLayer,uiLayer);
 const stageSprite=new Sprite(); world.addChild(stageSprite);
+const stagePrevSprite=new Sprite(); stagePrevSprite.alpha=0; world.addChild(stagePrevSprite);
+const stageAnimLayer=new Container(); world.addChild(stageAnimLayer);
+const npcLayer=new Container(); world.addChild(npcLayer);
 const stageShade=new Graphics(); world.addChild(stageShade);
 const rainLayer=new Container(); world.addChild(rainLayer);
 const fighterLayer=new Container(); world.addChild(fighterLayer);
 const projLayer=new Container(); world.addChild(projLayer);
+const fgLayer=new Container(); world.addChild(fgLayer);
 const hitboxG=new Graphics(); world.addChild(hitboxG);
 const flashG=new Graphics(); uiLayer.addChild(flashG);
 const vignette=new Graphics(); uiLayer.addChild(vignette);
@@ -109,6 +113,16 @@ async function loadAssets(){
     sprites:"assets/sprites.png", mirror:"assets/sprites-mirror.png", logo:"assets/logo.webp",
   };
   for(const st of STAGES) files["stage_"+st.id]=st.file;
+  Object.assign(files,{
+    intro:"assets/intro-aislop-v2.png", maids:"assets/maids-v2.png",
+    bg:"assets/bg-akihabara.jpg", torre:"assets/stages/den-den-town-torre.png",
+    npc:"assets/stages/kabukicho-npc.png", kiryu:"assets/stages/kabukicho-kiryu.png",
+    majima:"assets/stages/kabukicho-majima.png",
+    odaibaSheet:"assets/stages/odaiba-sheet.jpg", odaibaCrowd:"assets/stages/odaiba-folla.png",
+    akiba0:"assets/stages/akihabara-0.jpg", akiba1:"assets/stages/akihabara-1.jpg", akiba2:"assets/stages/akihabara-2.jpg",
+  });
+  for(const n of ["round1","round2","round3","fight","ko","tempo","vs"]) files["ann_"+n]=`assets/annunci/${n}.png`;
+  for(const c of CHARS) files["eyes_"+c.id]=c.eyes;
   for(const id of ["zaku","emil","renault-ft","lettera","cart-0","cart-1","cart-2","cart-3","cart-4","cart-5"])
     files["spec_"+id]=`assets/specials/${id}.png`;
   for(const [k,src] of Object.entries(files)) tex[k]=await Assets.load(src);
@@ -146,7 +160,7 @@ function makeFighter(charIdx,side){
     walkPhase:0,ko:false,winPose:false,tauntT:0,flash:0,
     chainHits:0,chainT:0,lastAttack:null,buffer:null,comboScale:1,
     dashT:0,dashCd:0,backTapAt:-9,parryUsed:false,confuseT:0,dizzyT:0,dmgWindow:0,
-    aiT:0,aiPlan:"approach",trailT:0,
+    aiT:0,aiPlan:"approach",trailT:0,landT:0,prevVy:0,
   };
 }
 function clearFighters(){
@@ -179,7 +193,12 @@ function startRound(){
   announce("ROUND "+S.round);
 }
 function announce(txt){
-  $("announce").textContent=txt;
+  const img=$("announceImg");
+  const key=txt==="ROUND 1"?"round1":txt==="ROUND 2"?"round2":txt==="ROUND 3"?"round3":
+            txt==="FIGHT!"?"fight":txt==="K.O.!"?"ko":txt==="TEMPO!"?"tempo":"";
+  if(key&&img){img.src=`assets/annunci/${key}.png`;img.classList.remove("pop");void img.offsetWidth;img.classList.add("pop");
+    $("announce").textContent="";}
+  else{$("announce").textContent=txt;if(img)img.classList.remove("pop");}
   voice(txt==="ROUND 1"?"round1":txt==="ROUND 2"?"round2":txt==="ROUND 3"?"round3":
         txt==="FIGHT!"?"fight":txt==="K.O.!"?"ko":txt==="TEMPO!"?"tempo":"");
 }
@@ -412,7 +431,7 @@ function applyHit(att,def,dmg,kind,hitX,hitY){
   sparks(hitX,hitY,kind==="special"||kind==="super"?att.c.accent:0xffffff,isHeavy(kind)?30:18,isHeavy(kind)?680:520);
   if(isHeavy(kind)){ ring(hitX,hitY,att.c.accent,130); rgbSplit(def); }
   floater(def.x,def.y-340,"-"+real,"#ffffff",28);
-  S.shake=Math.max(S.shake,isHeavy(kind)?10:6);
+  S.shake=Math.max(S.shake,isHeavy(kind)?10:6); if(isHeavy(kind))S.maidExcite=Math.max(S.maidExcite,.7);
   S.hitstop=Math.max(S.hitstop,isHeavy(kind)?.06:.035);
   if(["kick","kick2","dashkick","finisher","airkick"].includes(kind))sfx.kick();
   else if(kind==="sweep"||kind==="lowfinisher")sfx.sweep();
@@ -426,7 +445,7 @@ function endRound(winnerSide,ko){
   const loser=S.fighters[1-winnerSide],winner=S.fighters[winnerSide];
   loser.ko=ko; loser.attack=null; winner.attack=null; winner.winPose=true;
   S.phase="roundEnd"; S.phaseT=0; S.slow=ko?.85:0; S.flash=ko?.6:0;
-  announce(ko?"K.O.!":"TEMPO!");
+  announce(ko?"K.O.!":"TEMPO!"); S.maidExcite=2.2;
   if(ko){sfx.ko();ring(loser.x,loser.y-200,0xff2233,260);sparks(loser.x,loser.y-190,0xffffff,44,760);}
 }
 function startAttack(f,kind,opts={}){
@@ -445,6 +464,7 @@ function startAttack(f,kind,opts={}){
   const a=ATK[kind];
   if(a?.advance)f.vx=f.facing*a.advance;
   S.lastMove=`${f.c.name}: ${kind} (startup ${Math.round(a.from*60)}f, attivo ${Math.round((a.to-a.from)*60)}f, totale ${Math.round(a.dur*60)}f, danno ${a.dmg})`;
+  showCutin(f,kind==="super");
   if(kind==="super"){sfx.super();S.flash=Math.max(S.flash,.5);S.slow=Math.max(S.slow,.35);
     floater(f.x+f.facing*160,f.y-400,f.c.super.toUpperCase()+"!",f.c.accentCss,38);}
   else if(kind==="special")sfx.special();
@@ -596,9 +616,14 @@ function updateFighter(f,opp,inp,dt){
     if(!f.attack&&(grounded||f.hurtT>0))f.vx*=Math.pow(.0001,dt);
     if(f.attack&&grounded)f.vx*=Math.pow(ATK[f.attack]?.advance?.02:.001,dt);
   }
+  f.prevVy=f.vy;
   f.vy+=2500*dt;
   f.x+=f.vx*dt; f.y+=f.vy*dt;
-  if(f.y>=GROUND){f.y=GROUND;f.vy=0;}
+  if(f.y>=GROUND){
+    if(f.prevVy>520){f.landT=.16;sparks(f.x,GROUND,0xd7dde8,8,170);}
+    f.y=GROUND;f.vy=0;
+  }
+  f.landT=Math.max(0,f.landT-dt);
   f.x=clamp(f.x,96,W-96);
   f.state=f.ko?"ko":f.hurtT>0?"hurt":f.attack?f.attack:
     f.tauntT>0?"taunt":f.y<GROUND-1?"jump":f.crouch?"crouch":
@@ -654,6 +679,244 @@ function updateProjectiles(dt){
   S.projectiles=S.projectiles.filter(p=>!p.dead&&p.x>=-320&&p.x<=W+320&&p.y<=H+200);
 }
 
+
+/* ---------------- Stage animation & NPC (PixiJS) ---------------- */
+const MAID_RECTS=[[7,0,139,232],[167,0,128,232],[331,0,111,232],[489,0,111,232],[645,0,120,232],[774,0,150,232],[932,0,145,232],[0,232,154,232],[154,232,154,232],[308,232,154,232],[462,232,154,232],[616,232,137,232],[799,232,102,232],[951,232,106,232],[7,464,139,232],[154,464,154,232],[308,464,146,232],[463,464,153,232],[616,464,154,232],[775,464,140,232],[933,464,143,232],[21,696,111,232],[163,696,133,232],[330,696,113,232],[490,696,104,232],[621,696,148,232],[770,696,149,232],[929,696,149,232]];
+const FX={maids:[],npcs:[],lights:[],petals:[],lanterns:[],extra:{},akibaIdx:0,akibaNext:0};
+function cropTex(base,x,y,w,h){return new Texture({source:base.source,frame:new Rectangle(x,y,w,h)});}
+function glowDot(color,x,y,scale,alpha=.3){
+  const s=new Sprite(tex.dot);s.tint=color;s.blendMode="add";s.anchor.set(.5);
+  s.position.set(x,y);s.scale.set(scale);s.alpha=alpha;
+  s.filters=[new BlurFilter({strength:18,quality:2})];
+  return s;
+}
+function makeMaid(i,x,groundY,hgt,dir,depth=1){
+  const r=MAID_RECTS[(i*7+3)%MAID_RECTS.length];
+  const root=new Container();
+  const shadow=new Graphics().ellipse(0,4,hgt*.22,6).fill({color:0x000000,alpha:.35});
+  const spr=new Sprite(cropTex(tex.maids,r[0],r[1],r[2],r[3]));
+  spr.anchor.set(.5,1); spr.height=hgt; spr.width=hgt*r[2]/r[3];
+  root.addChild(shadow,spr); root.position.set(x,groundY);
+  npcLayer.addChild(root);
+  return {root,spr,x,groundY,hgt,dir,phase:i*1.37,depth,baseW:spr.width};
+}
+function buildStageFx(){
+  const st=STAGES[S.stageIdx];
+  const key=S.screen==="intro"?"intro":(S.screen==="fight"||S.screen==="versus")?st.id:"title";
+  if(S.stageFxFor===key)return;
+  S.stageFxFor=key;
+  stageAnimLayer.removeChildren(); npcLayer.removeChildren(); fgLayer.removeChildren();
+  FX.maids=[];FX.npcs=[];FX.lights=[];FX.petals=[];FX.lanterns=[];FX.extra={};
+  const id=key==="title"?"akihabara":key;
+  if(id==="intro")return;
+  // neon lights
+  const lightCols={akihabara:[0x00e5ff,0xff0080,0xff3c3c,0xffc800],
+    dotonbori:[0x00e5ff,0xffdc00,0xff0096,0x78ffb4],
+    denden:[0x00e5ff,0xff0096,0xffc800,0x78ffb4],
+    kabukicho:[0xff1e3c,0xff00aa,0x00c8ff,0xffb400]};
+  if(lightCols[id]){
+    for(let i=0;i<16;i++){
+      const seed=i*137.5+id.length*31;
+      const g=glowDot(lightCols[id][i%4],((seed*73)%1000)/1000*W,60+((seed*41)%430),5+(i%5)*2.4,.22);
+      stageAnimLayer.addChild(g); FX.lights.push({g,seed,base:g.scale.x});
+    }
+  }
+  if(id==="akihabara"){
+    // TV screens + train crops, crossfaded in update
+    FX.extra.tv=[0,1].map(()=>{const s=new Sprite();stageAnimLayer.addChild(s);return s;});
+    FX.extra.train=[0,1].map(()=>{const s=new Sprite();stageAnimLayer.addChild(s);return s;});
+    for(let i=0;i<6;i++){
+      const left=i<3,slot=i%3;
+      FX.maids.push(makeMaid(i,left?74+slot*92:W-74-slot*92,GROUND-58,128,left?1:-1));
+    }
+  }
+  if(id==="denden"){
+    const torre=new Sprite(tex.torre);
+    torre.filters=[new ColorMatrixFilter()];
+    stageAnimLayer.addChild(torre); FX.extra.torre=torre;
+    FX.extra.torreGlows=[];
+    for(let i=0;i<9;i++){const g=glowDot(0xffffff,0,0,4,.3);stageAnimLayer.addChild(g);FX.extra.torreGlows.push(g);}
+    for(let side=0;side<2;side++)for(let i=0;i<5;i++){
+      const d=i/4,edgeX=side===0?46:W-46,farX=side===0?512:W-512;
+      FX.maids.push(makeMaid(6+side*5+i,edgeX+(farX-edgeX)*d,GROUND+34-d*158,238-d*178,side===0?1:-1,1-d*.6));
+    }
+  }
+  if(id==="kabukicho"){
+    const spots=[[320,575,260],[400,580,270],[475,585,280],[805,585,280],[880,580,270],[960,575,260]];
+    spots.forEach((sp,i)=>{
+      const spr=new Sprite();spr.anchor.set(.5,1);spr.position.set(sp[0],sp[1]);
+      if(i>=3)spr.scale.x=-1;
+      npcLayer.addChild(spr);
+      FX.npcs.push({spr,i,h:sp[2],x:sp[0],y:sp[1]});
+    });
+    FX.extra.kiryu=new Sprite();FX.extra.kiryu.position.set(605,510);npcLayer.addChild(FX.extra.kiryu);
+    FX.extra.majima=new Sprite();FX.extra.majima.position.set(642,510);npcLayer.addChild(FX.extra.majima);
+  }
+  if(id==="odaiba"){
+    FX.extra.crowd=new Sprite(tex.odaibaCrowd);FX.extra.crowd.anchor.set(.5,1);FX.extra.crowd.alpha=0;
+    stageAnimLayer.addChild(FX.extra.crowd);
+    FX.extra.flashes=new Graphics();stageAnimLayer.addChild(FX.extra.flashes);
+    FX.extra.fgCrowd=new Graphics();fgLayer.addChild(FX.extra.fgCrowd);
+  }
+  if(id==="sensoji"){
+    for(let i=0;i<46;i++){
+      const s=new Sprite(tex.dot);s.tint=i%3===0?0xffd7e6:i%3===1?0xffb7d1:0xfff0f5;
+      s.anchor.set(.5);s.alpha=.75;
+      fgLayer.addChild(s);
+      FX.petals.push({s,seed:i*97.31,r:5+(i%4)*2.2});
+    }
+  }
+  if(id==="mitaka"){
+    const L=[[282,345,120],[755,314,130],[1027,412,95],[555,386,55],[470,372,42]];
+    L.forEach((l,i)=>{
+      const g=glowDot(0xffaa3c,l[0],l[1],l[2]/9,.4);
+      const core=glowDot(0xffe6b4,l[0],l[1],1.6,.8);
+      stageAnimLayer.addChild(g,core);
+      FX.lanterns.push({g,core,i,base:l[2]/9});
+    });
+  }
+}
+function updateStageFx(dt){
+  buildStageFx();
+  S.maidExcite=Math.max(0,S.maidExcite-dt);
+  const excite=S.maidExcite>0?Math.abs(Math.sin(S.time*11))*16:0;
+  // maids: walk path, bob, tilt, breathing squash, cheer on big hits
+  for(const m of FX.maids){
+    const walk=Math.sin(S.time*.5+m.phase)*18*m.depth;
+    const dir=Math.cos(S.time*.5+m.phase)>=0?1:-1;
+    const bob=Math.abs(Math.sin(S.time*5+m.phase))*4+excite*(0.6+0.4*Math.sin(m.phase));
+    m.root.position.set(m.x+walk,m.groundY-bob);
+    m.root.rotation=Math.sin(S.time*2.4+m.phase)*.04;
+    const breathe=1+Math.sin(S.time*2.2+m.phase)*.018;
+    m.spr.scale.x=(m.dir*dir)*Math.abs(m.spr.scale.x);
+    m.spr.height=m.hgt*breathe;
+    m.spr.width=m.baseW*(2-breathe)*.5+m.baseW*.5;
+  }
+  // neon flicker
+  for(const l of FX.lights){
+    const flick=Math.sin(S.time*13+l.seed*9)>.93?.25:1;
+    const pulse=(.55+.45*Math.sin(S.time*2+l.seed))*flick;
+    l.g.alpha=.3*pulse; const sc=l.base*(0.9+0.25*pulse); l.g.scale.set(sc);
+  }
+  const id=S.stageFxFor==="title"?"akihabara":S.stageFxFor;
+  const bw=stageSprite.width,bh=stageSprite.height,bx=stageSprite.x,by=stageSprite.y;
+  if(id==="akihabara"&&FX.extra.tv){
+    if(S.time>FX.akibaNext){let n;do{n=Math.floor(Math.random()*3);}while(n===FX.akibaIdx);
+      FX.akibaIdx=n;FX.akibaNext=S.time+3+Math.random()*3;}
+    const fr=tex["akiba"+FX.akibaIdx],sx=bw/1493,sy=bh/640;
+    FX.extra.tv.forEach((s,i)=>{
+      const r=[[608,108,155,104],[608,228,155,104]][i];
+      s.texture=cropTex(fr,r[0],r[1],r[2],r[3]);
+      s.position.set(bx+r[0]*sx,by+r[1]*sy);s.width=r[2]*sx;s.height=r[3]*sy;
+    });
+    const ph=(S.time%6)/2,i0=Math.floor(ph)%3,i1=(i0+1)%3,a=ph-Math.floor(ph);
+    [[i0,1],[i1,a]].forEach(([fi,al],k)=>{
+      const s=FX.extra.train[k];
+      s.texture=cropTex(tex["akiba"+fi],930,55,563,165);
+      s.position.set(bx+930*sx,by+55*sy);s.width=563*sx;s.height=165*sy;s.alpha=al;
+    });
+  }
+  if(id==="denden"&&FX.extra.torre){
+    const [lx,ly,lw,lh]=[565,50,218,533],sx=bw/1344,sy=bh/756;
+    const t=FX.extra.torre;
+    t.position.set(bx+lx*sx,by+ly*sy);t.width=lw*sx;t.height=lh*sy;
+    t.filters[0].hue((S.time*16)%360,false);
+    FX.extra.torreGlows.forEach((g,i)=>{
+      g.position.set(bx+(lx+lw/2)*sx+Math.sin(i*2.4)*lw*sx*.05,by+(ly+lh*(.06+i*.105))*sy);
+      g.tint=[0xff3c6e,0x00e5ff,0xffc800,0x78ffb4][Math.floor(S.time*2+i)%4];
+      g.alpha=.22+.18*Math.sin(S.time*3+i);
+    });
+  }
+  if(id==="kabukicho"){
+    const fr=Math.floor(S.time*6);
+    if(FX.extra.kiryu){FX.extra.kiryu.texture=cropTex(tex.kiryu,(fr%17)*84,0,84,100);
+      FX.extra.kiryu.width=34;FX.extra.kiryu.height=40;FX.extra.kiryu.y=510-Math.abs(Math.sin(S.time*6))*3;}
+    if(FX.extra.majima){FX.extra.majima.texture=cropTex(tex.majima,((fr+8)%24)*84,0,84,100);
+      FX.extra.majima.width=34;FX.extra.majima.height=40;FX.extra.majima.y=510-Math.abs(Math.cos(S.time*6))*3;}
+    for(const n of FX.npcs){
+      const pose=Math.floor(S.time*1.2+n.i)%3;
+      n.spr.texture=cropTex(tex.npc,n.i*160,pose*280,160,280);
+      const h=n.h; n.spr.height=h; n.spr.width=h*160/280*(n.i>=3?-1:1);
+      n.spr.position.set(n.x,n.y-Math.abs(Math.sin(S.time*3+n.i*1.4))*(3+excite));
+    }
+  }
+  if(id==="odaiba"&&FX.extra.crowd){
+    const cyc=S.time%27;let idx=0,crowdA=0,flash=0;
+    if(cyc<3)idx=0;
+    else if(cyc<11){idx=Math.min(48,Math.floor((cyc-3)/8*49));crowdA=(cyc-3)/8;flash=1;}
+    else if(cyc<19){idx=48;crowdA=1;flash=1;}
+    else if(cyc<24){idx=Math.max(0,48-Math.floor((cyc-19)/5*49));crowdA=1-(cyc-19)/5;}
+    const sheet=tex.odaibaSheet,fw=sheet.width/7,fh=sheet.height/7;
+    stageSprite.texture=cropTex(sheet,(idx%7)*fw,Math.floor(idx/7)*fh,fw,fh);
+    const cw=bw*.62;
+    FX.extra.crowd.width=cw;FX.extra.crowd.height=cw*tex.odaibaCrowd.height/tex.odaibaCrowd.width;
+    FX.extra.crowd.position.set(W/2,by+bh*.88);FX.extra.crowd.alpha=crowdA;
+    const g=FX.extra.flashes;g.clear();
+    if(flash)for(let i=0;i<16;i++){
+      const seed=Math.floor(S.time*7)*31+i*97;
+      if((seed*2654435761>>>0)%100<34){
+        const x=W*.22+(seed*73)%(W*.56),y=by+bh*.88-15-((seed*41)%90),r=7+((seed*13)%12);
+        g.moveTo(x-r*1.6,y).lineTo(x+r*1.6,y).stroke({width:2,color:0xffffff,alpha:.9});
+        g.moveTo(x,y-r*1.6).lineTo(x,y+r*1.6).stroke({width:2,color:0xffffff,alpha:.9});
+        g.circle(x,y,2.5).fill(0xffffff);
+      }
+    }
+    const fg=FX.extra.fgCrowd;fg.clear();
+    fg.rect(0,618,W,H-618).fill({color:0x4a3f33,alpha:.55});
+    const jumping=(cyc>=6&&cyc<8.2)?Math.abs(Math.sin((cyc-6)*7)):0;
+    for(let i=0;i<26;i++){
+      const x=24+i*49+((i*37)%22),y=718+((i*29)%10),hop=jumping*(38+((i*13)%26));
+      fg.circle(x,y-72-hop,13).fill([0x1c2438,0x3a1c24,0x1c3328,0x333333][i%4]);
+      fg.rect(x-12,y-60-hop,24,62).fill([0x1c2438,0x3a1c24,0x1c3328,0x333333][i%4]);
+      if(jumping>0){fg.rect(x-34,y-84-hop,22,8).fill(0x222222);fg.rect(x+12,y-84-hop,22,8).fill(0x222222);}
+    }
+  }
+  for(const p of FX.petals){
+    const fall=26+(p.seed%5)*9;
+    p.s.y=((p.seed*13+S.time*fall)%(H+60))-30;
+    p.s.x=((p.seed*71)%(W+80))-40+Math.sin(S.time*.9+p.seed)*30;
+    p.s.rotation=S.time*(.7+(p.seed%3)*.35)+p.seed;
+    p.s.scale.set(p.r/7,p.r/10);
+    p.s.alpha=.45+.35*Math.sin(S.time*1.7+p.seed*3);
+  }
+  for(const l of FX.lanterns){
+    const flick=.82+.18*Math.sin(S.time*7+l.i*2.7)*Math.sin(S.time*3.1+l.i);
+    const pulse=(.72+.28*Math.sin(S.time*1.8+l.i*1.9))*flick;
+    l.g.alpha=.45*pulse;l.g.scale.set(l.base*(0.9+0.3*pulse));
+    l.core.alpha=.8*pulse;
+  }
+}
+
+/* ---------------- Eyes cut-in (special / super) ---------------- */
+const cutinLayer=new Container(); uiLayer.addChild(cutinLayer);
+function showCutin(f,isSuper){
+  cutinLayer.removeChildren();
+  const band=new Container();
+  const bg=new Graphics().rect(-40,230,W+80,212).fill(0x0a0a10)
+    .rect(-40,230,W+80,6).fill(0xe1061b).rect(-40,436,W+80,6).fill(0xe1061b);
+  const eyes=new Sprite(tex["eyes_"+f.c.id]);
+  const sc=Math.max(W*1.15/eyes.texture.width,196/eyes.texture.height);
+  eyes.scale.set(sc); eyes.anchor.set(.5);
+  eyes.position.set(W/2,336);
+  const mask=new Graphics().rect(0,238,W,196).fill(0xffffff);
+  eyes.mask=mask;
+  const label=new Text({text:`${f.c.name.toUpperCase()} — ${(isSuper?f.c.super:f.c.special).toUpperCase()}`,
+    style:{fontFamily:"Arial Black, sans-serif",fontSize:34,fontWeight:"900",fontStyle:"italic",fill:0xffffff,stroke:{color:0x8f0a18,width:6}}});
+  label.anchor.set(.5); label.position.set(W/2,478);
+  band.addChild(bg,eyes,mask,label);
+  cutinLayer.addChild(band);
+  S.cutin={band,t:0,life:isSuper?1.15:.85,side:f.side};
+}
+function updateCutin(dt){
+  if(!S.cutin)return;
+  const c=S.cutin;c.t+=dt;
+  const inP=clamp(c.t/.14,0,1),outP=clamp((c.life-c.t)/.18,0,1),p=Math.min(inP,outP);
+  const dir=c.side===0?1:-1;
+  c.band.x=(1-p)*dir*W*.55;
+  c.band.alpha=clamp(p*1.4,0,1);
+  if(c.t>=c.life){cutinLayer.removeChildren();S.cutin=null;}
+}
+
 /* ---------------- Rendering ---------------- */
 function frameFor(f){
   const A=f.c.anim;
@@ -678,15 +941,33 @@ function frameFor(f){
   return A.idle[Math.floor(S.time*5+f.side*2)%A.idle.length];
 }
 function drawStage(){
-  const st=STAGES[S.stageIdx];
+  let st=STAGES[S.stageIdx];
+  if(S.screen==="title"||S.screen==="select"||S.screen==="stage"){
+    if(S.time-S.titleAt>4.5){S.titlePrev=S.titleStage;
+      let n=S.titleStage;while(n===S.titleStage)n=Math.floor(Math.random()*STAGES.length);
+      S.titleStage=n;S.titleAt=S.time;}
+    st=STAGES[S.titleStage];
+    const fade=clamp((S.time-S.titleAt)/1.1,0,1);
+    if(S.titlePrev>=0&&fade<1){
+      stagePrevSprite.texture=tex["stage_"+STAGES[S.titlePrev].id];
+      stagePrevSprite.alpha=1;
+      const pw=stagePrevSprite.texture.width,ph=stagePrevSprite.texture.height;
+      const ps=Math.max((W+90)/pw,H/ph);stagePrevSprite.scale.set(ps);
+      stagePrevSprite.position.set((W-pw*ps)/2+Math.sin(S.time*.12)*14,(H-ph*ps)/2);
+    }else stagePrevSprite.alpha=0;
+    stageSprite.alpha=S.titlePrev>=0?fade:1;
+  }else{stageSprite.alpha=1;stagePrevSprite.alpha=0;}
   stageSprite.texture=tex["stage_"+st.id];
   stageSprite.tint=st.tint;
-  const tw=stageSprite.texture.width, th=stageSprite.texture.height;
+  let tw=stageSprite.texture.width, th=stageSprite.texture.height;
+  if(st.id==="odaiba"&&(S.screen==="fight"||S.screen==="versus")){
+    tw=tex.odaibaSheet.width/7; th=tex.odaibaSheet.height/7;
+  }
   const scale=Math.max((W+90)/tw,H/th);
   stageSprite.scale.set(scale);
   const mid=S.fighters.length===2?(S.fighters[0].x+S.fighters[1].x)/2:W/2;
   const par=clamp((mid-W/2)*-.045,-42,42);
-  stageSprite.position.set((W-tw*scale)/2+par,(H-th*scale)/2);
+  stageSprite.position.set((W-tw*scale)/2+par+((S.screen==="title"||S.screen==="select"||S.screen==="stage")?Math.sin(S.time*.12)*14:0),(H-th*scale)/2);
   stageShade.clear()
     .rect(0,H-120,W,120).fill({color:0x05050c,alpha:.42})
     .rect(0,GROUND+8,W,3).fill({color:0xffffff,alpha:.14});
@@ -694,11 +975,31 @@ function drawStage(){
 function drawFighter(f){
   const mirror=f.side===1&&S.fighters[0]&&S.fighters[0].charIdx===f.charIdx;
   const {texture,ax,w}=frameTexture(f.c.id,frameFor(f),mirror);
+  // procedural re-animation: breathing, walk bob/lean, jump stretch, landing squash
+  const grounded=f.y>=GROUND-1;
+  let sx=1,sy=1,lean=0,bobY=0;
+  if(f.ko){lean=f.facing*-.12;}
+  else if(f.hurtT>0){lean=f.facing*-.07;sx=1.05;sy=.96;}
+  else if(f.attack){const a=ATK[f.attack],k=clamp(f.attackT/a.dur,0,1);
+    lean=f.facing*Math.sin(k*Math.PI)*.06;sx=1+Math.sin(k*Math.PI)*.04;sy=1-Math.sin(k*Math.PI)*.03;}
+  else if(!grounded){const st=clamp(Math.abs(f.vy)/1600,0,.14);sy=1+st;sx=1-st*.6;lean=f.facing*clamp(f.vx/5200,-.08,.08);}
+  else if(f.state==="walk"||f.state==="walkback"){
+    const ph=f.walkPhase;
+    bobY=-Math.abs(Math.sin(ph*2))*5;
+    lean=(f.state==="walk"?f.facing:-f.facing)*.055;
+    sy=1+Math.sin(ph*4)*.016;sx=1-Math.sin(ph*4)*.012;
+    if(Math.sin(ph*2)>0.96&&Math.random()<.5)sparks(f.x-f.facing*30,GROUND,0xcfd8e6,2,90);
+  }
+  else if(f.crouch){sy=.97;sx=1.02;}
+  else{const br=Math.sin(S.time*2.4+f.side*2.1);sy=1+br*.018;sx=1-br*.011;bobY=br*1.6;}
+  if(f.landT>0){const k=f.landT/.16;sy*=1-.13*k;sx*=1+.11*k;}
+  if(f.dashT>0){lean=f.facing*.14;sx*=1.08;sy*=.94;}
   for(const spr of [f.sprite,f.glow]){
     spr.texture=texture;
     spr.anchor.set(ax/w,1);
-    spr.position.set(0,0);
-    spr.scale.set(f.facing*f.c.scale,f.c.scale);
+    spr.position.set(0,bobY);
+    spr.scale.set(f.facing*f.c.scale*sx,f.c.scale*sy);
+    spr.rotation=lean;
   }
   f.sprite.tint=f.flash>0?0xffffff:0xffffff;
   f.sprite.alpha=f.flash>0?.75:1;
@@ -761,8 +1062,20 @@ function updateHud(){
 const overlay=$("overlay"), panel=$("panel");
 function hideOverlay(){overlay.classList.add("hidden");}
 function showOverlay(html){panel.innerHTML=html;overlay.classList.remove("hidden");}
+const introBg=new Graphics().rect(0,0,W,H).fill(0x0d0630); introBg.visible=false; uiLayer.addChild(introBg);
+const introSprite=new Sprite(); introSprite.visible=false; uiLayer.addChild(introSprite);
+function showIntro(){
+  S.screen="intro"; S.introT=0;
+  $("hud").classList.add("hidden"); hideOverlay(); clearFighters();
+  introSprite.texture=tex.intro; introSprite.visible=true; introBg.visible=true; introSprite.alpha=1;
+  const sc=Math.min(W/introSprite.texture.width,H/introSprite.texture.height);
+  introSprite.scale.set(sc); introSprite.anchor.set(.5);
+  introSprite.position.set(W/2,H/2);
+  S.stageFxFor="__none";
+}
 function showTitle(){
-  S.screen="title"; S.phase="title";
+  S.screen="title"; S.phase="title"; introSprite.visible=false; introBg.visible=false;
+  if(AC)voice("titolo");
   $("hud").classList.add("hidden");
   clearFighters(); S.stageIdx=0; drawStage();
   playTrack("assets/musica.mp3");
@@ -777,14 +1090,22 @@ function showTitle(){
       <button data-mode="training">ALLENAMENTO<small>Vita ed energia infinite, hitbox e frame data</small></button>
       <button data-mode="cpucpu">CPU VS CPU<small>Guarda le CPU picchiarsi da sole</small></button>
     </div>
+    <div class="row"><button id="introBtn">▶ INTRO VIDEO</button></div>
     <div class="row" id="diffRow">
       ${Object.entries(DIFFICULTY).map(([k,v])=>`<button data-diff="${k}" class="${S.difficulty===k?"on":""}">${v.label}</button>`).join("")}
     </div>`);
   panel.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{
     audioInit(); sfx.confirm();
-    S.mode=b.dataset.mode; S.arcade=null;
+    S.mode=b.dataset.mode; S.arcade=null; if(S.mode==="arcade")voice("arcade");
     showSelect(0);
   });
+  $("introBtn").onclick=()=>{
+    audioInit();
+    const v=document.createElement("video");
+    v.id="introVideo";v.src="assets/intro.mp4";v.autoplay=true;v.controls=true;
+    v.onended=()=>v.remove(); v.onclick=()=>{v.pause();v.remove();};
+    $("wrap").appendChild(v);
+  };
   panel.querySelectorAll("[data-diff]").forEach(b=>b.onclick=()=>{
     S.difficulty=b.dataset.diff; sfx.select(); showTitle();
   });
@@ -797,7 +1118,7 @@ function charCard(c,i,sel){
     <span class="stats">VITA ${c.maxHp} • POTENZA ${pow} • VELOCITÀ ${spd}</span></button>`;
 }
 function showSelect(step){
-  S.screen="select";
+  S.screen="select"; voice("scegli-eroe");
   playTrack("assets/musica-selezione.mp3");
   const who=S.mode==="arcade"||step===0?"Scegli il tuo lottatore":(S.mode==="2p"?"Giocatore 2: scegli il lottatore":"Scegli l'avversario");
   showOverlay(`<h2>${who}</h2><p>${step===0?"":CHARS[S.chosen[0]].name+" è pronto. "}Ogni lottatore ha speciale e super proprie.</p>
@@ -820,7 +1141,7 @@ function showSelect(step){
   if(rb)rb.onclick=()=>{S.chosen[1]=Math.floor(Math.random()*CHARS.length);showStageSelect();};
 }
 function showStageSelect(){
-  S.screen="stage";
+  S.screen="stage"; voice("scegli-livello");
   showOverlay(`<h2>Scegli lo stage</h2><p>${CHARS[S.chosen[0]].name} VS ${CHARS[S.chosen[1]].name}</p>
     <div class="cards">${STAGES.map((st,i)=>`
       <button class="card stage" data-stage="${i}"><img src="${st.file}" alt="${st.name}">
@@ -839,7 +1160,7 @@ function showVersus(){
     <h2>${st.name} <span style="color:#9fb0c3;font-size:.65em">${st.sub}</span></h2>
     <div class="cards" style="grid-template-columns:1fr auto 1fr;align-items:center">
       ${charCard(CHARS[a],a,true)}
-      <div style="font-size:54px;font-weight:900;font-style:italic;color:#ff2233">VS</div>
+      <img src="assets/annunci/vs.png" alt="VS" style="width:min(300px,40vw);filter:drop-shadow(0 8px 24px rgba(225,6,27,.65))">
       ${charCard(CHARS[b],b,true)}
     </div>
     <p>“${CHARS[a].quote}” — “${CHARS[b].quote}”</p>
@@ -850,6 +1171,7 @@ function showMatchEnd(){
   const w=CHARS[S.chosen[S.winner]];
   const arcadeNext=S.mode==="arcade"&&S.winner===0&&S.arcade&&S.arcade.step<S.arcade.order.length-1;
   showOverlay(`
+    <img class="eyesBanner" src="${w.eyes}" alt="">
     <h1>${w.name} VINCE!</h1>
     <p>“${w.quote}”</p>
     <div class="menu">
@@ -886,14 +1208,18 @@ function step(dtReal){
   S.flash=Math.max(0,S.flash-dtReal*1.6);
   for(let i=0;i<2;i++){S.comboT[i]-=dt;if(S.comboT[i]<=0)S.combo[i]=0;}
 
-  if(S.screen==="versus"){
+  if(S.screen==="intro"){
+    S.introT+=dtReal;
+    introSprite.alpha=clamp(S.introT/.4,0,1)*clamp((3.5-S.introT)/.4,0,1); introBg.alpha=introSprite.alpha;
+    if(S.introT>3.5||pressed.has("Enter")||pressed.has("Space"))showTitle();
+  }else if(S.screen==="versus"){
     S.phaseT+=dt;
     if(S.phaseT>2.6||pressed.has("Enter"))startRound();
   }else if(S.screen==="fight"){
     S.phaseT+=dt;
     if(S.phase==="intro"){
       if(S.phaseT>1.02&&$("announce").textContent!=="FIGHT!")announce("FIGHT!");
-      if(S.phaseT>1.55){S.phase="fight";S.phaseT=0;$("announce").textContent="";}
+      if(S.phaseT>1.55){S.phase="fight";S.phaseT=0;$("announce").textContent="";$("announceImg").classList.remove("pop");}
     }else if(S.phase==="fight"){
       if(S.mode!=="training"){
         S.timer-=dt;
@@ -902,7 +1228,7 @@ function step(dtReal){
     }else if(S.phase==="roundEnd"){
       if(S.phaseT>2.7){
         if(S.wins[S.winner]>=2){
-          S.phase="matchEnd";S.phaseT=0;$("announce").textContent="";
+          S.phase="matchEnd";S.phaseT=0;$("announce").textContent="";$("announceImg").classList.remove("pop");
           const loser=S.fighters[1-S.winner],winner=S.fighters[S.winner];
           loser.y=GROUND;loser.vx=loser.vy=0;winner.vx=winner.vy=0;
           showMatchEnd();
@@ -921,6 +1247,8 @@ function step(dtReal){
   }
   updateFx(dt);
   drawStage();
+  updateStageFx(dt);
+  updateCutin(dtReal);
   for(const f of S.fighters)drawFighter(f);
   drawHitboxes();
   updateHud();
@@ -944,6 +1272,6 @@ $("btnMenu").onclick=()=>showTitle();
 window.addEventListener("pointerdown",()=>{audioInit();if(!muted)bgm.play().catch(()=>{});},{once:true});
 
 await loadAssets();
-showTitle();
+showIntro();
 app.ticker.add(ticker=>step(ticker.deltaMS/1000));
-window.AKIBA_ALPHA={S,CHARS,STAGES,ATK,startMatch,startRound,showTitle};
+window.AKIBA_ALPHA={S,CHARS,STAGES,ATK,startMatch,startRound,showTitle,FX};

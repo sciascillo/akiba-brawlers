@@ -1,5 +1,7 @@
 # 🥊 Akiba Brawlers Alpha
 
+![Akiba Brawlers Alpha](assets/logo-alpha.png)
+
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore nuovo.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
 resta il gioco stabile in Canvas 2D; qui si sperimenta con **PixiJS su WebGL**
@@ -24,6 +26,17 @@ e sistemi di combattimento più complessi.
 - **Modalità Allenamento**: vita ed energia infinite, hitbox visibili (B),
   frame data dell'ultima mossa a schermo.
 - Arcade, VS CPU con 3 difficoltà, 2 giocatori, CPU vs CPU, touch e controller.
+- **Tutto l'originale importato**: intro AiSlop (immagine e video), annunci
+  grafici ROUND/FIGHT/K.O./VS/TEMPO, primi piani degli occhi con cut-in sulle
+  speciali, ritratti più recenti, voci menu, maid, NPC di Kabukicho con Kiryu
+  e Majima, folla di Odaiba, grafiche e audio completi.
+- **Rianimazione PixiJS**: personaggi con respiro, lean in camminata, bob,
+  polvere ai piedi, stretch in salto e squash in atterraggio; maid che
+  camminano, respirano e festeggiano ai colpi pesanti e al K.O.; stage vivi
+  con treno e schermi TV ad Akihabara, Gundam animato a Odaiba, torre LED
+  cangiante a Den Den Town, sakura al Sensoji, lanterne a Mitaka, neon
+  tremolanti e sfondo titolo rotante tra gli stage.
+- Logo dedicato **Akiba Brawlers Alpha**.
 
 ## Come si gioca
 
