@@ -292,4 +292,60 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
     DIFFICULTY.normale.chain < DIFFICULTY.difficile.chain &&
     DIFFICULTY.difficile.dmgDealt >= 1);
 }
+// Regressione v1.2.6 bug grafici CPU vs CPU (segnalati da Francesco):
+// (1) walkback mentre ci si sposta in avanti; (2) crouch che lampeggia.
+{
+  // Separazione corpi da incrociati spinge in avanti (+33px) mentre
+  // input/vx dicono indietro: lo stato deve seguire lo spostamento netto.
+  const m = fresh("cpucpu", [0, 1]);
+  const [a, b] = m.fighters;
+  a.x = 560; b.x = 520; a.facing = 1; b.facing = -1; a.facingCd = .15;
+  const x0 = a.x;
+  m.step(DT, [{ ...emptyInput(), left: true }, emptyInput()]);
+  check("niente walkback se la separazione spinge in avanti",
+    a.x > x0 && a.state === "walk");
+}
+{
+  // Post-cross-up atterrato oltre la separazione: facing gira subito
+  // (niente finestra walkback avanzando verso l'avversario).
+  const m = fresh("cpucpu", [0, 1]);
+  const [a, b] = m.fighters;
+  a.x = 760; b.x = 500; a.facing = 1; a.facingCd = .15;
+  let walkbackFrames = 0;
+  for (let i = 0; i < 30; i++) {
+    a.aiPlan = "approach"; a.aiT = 999;
+    m.step(DT, [aiInput(a, b, DT, "normale", m.projectiles), emptyInput()]);
+    if (a.state === "walkback") walkbackFrames++;
+  }
+  check("post-cross-up: facing gira subito, zero frame walkback in approach",
+    walkbackFrames === 0 && a.facing === -1);
+}
+{
+  // Piano block IA: crouch deciso una volta per piano, mai a ogni frame
+  // (prima ~98 transizioni in 240 frame = lampeggiamento crouch/walkback).
+  const m = fresh("cpucpu", [0, 1]);
+  const [a, b] = m.fighters;
+  a.x = 500; b.x = 700; a.aiPlan = "block"; a.aiT = 999;
+  let prev = null, transitions = 0;
+  for (let i = 0; i < 240; i++) {
+    const inp = aiInput(a, b, DT, "normale", []);
+    if (prev !== null && inp.crouch !== prev) transitions++;
+    prev = inp.crouch;
+  }
+  check("crouch-block IA stabile per tutto il piano (0 transizioni)",
+    transitions === 0);
+}
+{
+  // Down-forward umano: crouch fermo stabile, nessuna crouch-walk inventata.
+  const m = fresh("2p", [0, 1]);
+  const [a, b] = m.fighters;
+  a.x = 500; b.x = 800;
+  const states = new Set();
+  for (let i = 0; i < 60; i++) {
+    m.step(DT, [{ ...emptyInput(), right: true, crouch: true }, emptyInput()]);
+    states.add(a.state);
+  }
+  check("down-forward = crouch stabile senza spostamento",
+    states.size === 1 && states.has("crouch") && a.x === 500);
+}
 console.log(`\n${n} TEST SIMULAZIONE SUPERATI`);

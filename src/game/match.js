@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.2.5";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.2.5";
-import { sfx, voice } from "../audio.js?v=1.2.5";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.2.6";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.2.6";
+import { sfx, voice } from "../audio.js?v=1.2.6";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -268,8 +268,13 @@ export class Match {
       const dx = opp.x - f.x, desired = dx >= 0 ? 1 : -1;
       // Niente flip da sovrapposti/incrociati, in aria (cross-up: si gira
       // all'atterraggio), in dash o in blockstun: una sola voltata pulita.
+      // Cooldown bypassato se l'avversario e' chiaramente dall'altro lato
+      // oltre la distanza di separazione corpi (112px): niente finestra
+      // post-cross-up in cui l'IA avanza verso l'avversario con facing
+      // vecchio e animazione walkback. Entro l'isteresi resta tutto fermo.
       if (desired !== f.facing && Math.abs(dx) > FACING_HYSTERESIS_PX &&
-          grounded && f.dashT <= 0 && f.blockStunT <= 0 && f.facingCd <= 0) {
+          grounded && f.dashT <= 0 && f.blockStunT <= 0 &&
+          (f.facingCd <= 0 || Math.abs(dx) >= 112)) {
         f.facing = desired;
         f.facingCd = FACING_FLIP_COOLDOWN;
       }
@@ -340,7 +345,8 @@ export class Match {
         } else {
           f.vx = mv * 330 * f.c.speed * (grounded ? 1 : .84);
         }
-        if (mv !== 0 && grounded) f.walkPhase += dt * 9 * mv * f.facing;
+        // walkPhase avanzata in step() dallo spostamento effettivo
+        // (dopo separazione corpi), non dall'input: vedi sotto.
         const buf = f.buffer;
         if ((inp.jumpP || (buf && buf.action === "jump")) && grounded && !f.crouch) {
           f.vy = -1120 * f.c.jump; f.tauntT = 0; sfx.jump();
@@ -499,9 +505,23 @@ export class Match {
     const inp1 = this.mode === "training" ? empty :
       this.phase === "fight" ? inputs[1] : empty;
     if (this.mode === "training") this.fighters.forEach(f => f.energy = 100);
+    const prevX = this.fighters.map(f => f.x);
     this.updateFighter(this.fighters[0], this.fighters[1], inp0, dt);
     this.updateFighter(this.fighters[1], this.fighters[0], inp1, dt);
     this.separate();
+    // Animazione locomozione dallo spostamento EFFETTIVO del frame
+    // (input + pushback + separazione corpi), non dal solo vx: da
+    // incrociati la separazione puo' spingere in avanti mentre vx/input
+    // dicono indietro, e prima usciva walkback andando avanti.
+    this.fighters.forEach((f, i) => {
+      if (f.ko || f.hurtT > 0 || f.attack || f.tauntT > 0 || f.crouch ||
+          f.y < GROUND - 1) return;
+      const effVx = dt > 0 ? (f.x - prevX[i]) / dt : 0;
+      f.state = Math.abs(effVx) > 25
+        ? (effVx * f.facing < 0 ? "walkback" : "walk") : "idle";
+      if (f.state === "walk" || f.state === "walkback")
+        f.walkPhase += dt * 9 * clamp(effVx / 330, -1.4, 1.4) * f.facing;
+    });
     if (this.phase === "fight") this.updateProjectiles(dt);
     return null;
   }

@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.5
+# 🥊 Akiba Brawlers Alpha — v1.2.6
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,14 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.2.6 — Fix bug grafici CPU vs CPU**: niente più animazione
+  walkback mentre il personaggio si sposta in avanti (lo stato di
+  locomozione segue lo spostamento effettivo dopo la separazione
+  corpi e il facing gira subito dopo un cross-up atterrato oltre la
+  distanza di separazione) e niente più lampeggiamento
+  crouch/walkback in parata IA (il crouch-block è deciso una volta
+  per piano, non a ogni frame). Nessun cambio a bilanciamento,
+  stage, roster o regole Training.
 - **v1.2.5 — Nuova Akihabara attiva in video-loop**: sfondo animato
   panoramico senza audio fornito da Francesco
   (`assets/stages/akihabara-new-loop.mp4`, 10s, 1680×720, poster dalla

@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.2.5: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.6: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -196,11 +196,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.2.5 ovunque",
-    JSON.parse(read("package.json")).version === "1.2.5" &&
-    index.includes("v1.2.5") && !index.includes("v1.2.4") &&
-    index.includes("lib/phaser.min.js?v=1.2.5") &&
-    index.includes("src/main.js?v=1.2.5"));
+  check("versione 1.2.6 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.6" &&
+    index.includes("v1.2.6") && !index.includes("v1.2.4") &&
+    index.includes("lib/phaser.min.js?v=1.2.6") &&
+    index.includes("src/main.js?v=1.2.6"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

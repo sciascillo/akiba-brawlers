@@ -1,5 +1,5 @@
 // IA: probabilità al secondo (mai per-frame), decisione chain unica.
-import { GROUND, DIFFICULTY } from "../data.js?v=1.2.5";
+import { GROUND, DIFFICULTY } from "../data.js?v=1.2.6";
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function aiInput(f, opp, dt, difficulty, projectiles) {
@@ -17,6 +17,10 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
     if (projectiles.some(p => p.owner !== f.side && Math.abs(p.x - f.x) < 320) && Math.random() < .55)
       f.aiPlan = Math.random() < .6 ? "block" : "jumpin";
     if (f.energy >= 50 && dist > 300 && Math.random() < .18 * diff.aggression) f.aiPlan = "super";
+    // Crouch-block deciso UNA volta per piano, non a ogni frame: prima
+    // Math.random() in held crouch alternava crouch/walkback frame a
+    // frame ("si abbassa e lampeggia" in CPU vs CPU).
+    f.aiBlockCrouch = Math.random() < .3;
   }
   const held = { left:false, right:false, jump:false, crouch:false };
   const press = new Set();
@@ -62,7 +66,9 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
     if (dist > 235 && dist < 370 && !f.attack && f.hurtT <= 0 && perSec(.35 * diff.aggression)) press.add("kick");
     if (dist > 430 && perSec(.25 * diff.aggression)) press.add("dash");
   } else if (f.aiPlan === "retreat") held[away] = true;
-  else if (f.aiPlan === "block") { held[away] = true; if (Math.random() < .3) held.crouch = true; }
+  else if (f.aiPlan === "block") { held[away] = true;
+    if (f.aiBlockCrouch === undefined) f.aiBlockCrouch = Math.random() < .3;
+    if (f.aiBlockCrouch) held.crouch = true; }
   else if (f.aiPlan === "jumpin") {
     held[toward] = true;
     if (f.y >= GROUND - 1 && perSec(2.2)) press.add("jump");
