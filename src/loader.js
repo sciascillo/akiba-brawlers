@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.2.6): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.2.7): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -6,14 +6,14 @@
 // speciali di tutti. Al primo accesso il canvas restava vuoto circa un
 // minuto. Ora ogni schermata carica solo ciò che le serve:
 //   Boot        intro + menu principale + ritratti sciascillo/Bass
-//   Select      titolo, pulsanti e ritratti (anche bloccati: si vedono)
+//   Select      titolo, pulsanti, ritratti e hero di tutti e 5
 //   StageSelect card di tutti gli stage (extra/NPC solo in Fight)
 //   Versus      ann-vs + asset del match scelto (sheet/HUD/speciali)
 //   Fight       solo eventuali residui (dedup: di solito zero)
 //   MatchEnd    occhi del vincitore + grafiche risultato
-// Sheet mirror solo per il mirror match, personaggi/stage bloccati mai
-// in partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.6";
+// Sheet mirror solo per il mirror match, stage bloccati mai in
+// partita, legacy solo se una sheet manca davvero (loaderror).
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.7";
 
 export const LOAD_WATCHDOG_MS = 8000;
 export const BOOT_DEADLINE_MS = 7000;
@@ -97,13 +97,13 @@ export function queueJson(scene, key, url) {
 const queueMenu = (scene, names) =>
   names.reduce((n, name) => n + queueImage(scene, "menu-" + name, `assets/menu/${name}.webp`), 0);
 const queueHero = (scene, idx) => {
-  // Hero anche dei bloccati (visibili scuri in selezione): niente resolve.
+  // Hero di tutti i personaggi (roster completo sbloccato).
   const c = CHARS[idx] || CHARS[0];
   return queueImage(scene, "hero-" + c.id, `assets/hero/${c.id}.webp`);
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.2.6): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.2.7): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // logo e poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -128,8 +128,7 @@ export function queueSelectAssets(scene) {
     "btn-confirm", "btn-cancel", "badge-in-arrivo", "plate-wide",
     "plate-small", "btn-glow", "label-player1", "label-player2",
     "arrow-left", "arrow-right"]);
-  // Ritratti + hero di tutti: anche i bloccati sono visibili in
-  // griglia/pannello (scuri). Le loro sheet non si caricano mai.
+  // Ritratti + hero di tutti e 5 (griglia e pannelli selezione).
   for (const c of CHARS) n += queueImage(scene, "portrait-" + c.id, c.portrait);
   for (let i = 0; i < CHARS.length; i++) n += queueHero(scene, i);
   return n;

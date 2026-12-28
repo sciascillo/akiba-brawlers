@@ -2,7 +2,7 @@
 import assert from "node:assert";
 import { Match } from "../src/game/match.js";
 import { aiInput } from "../src/game/ai.js";
-import { emptyInput } from "../src/input.js";
+import { emptyInput, invertInput } from "../src/input.js";
 
 let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
@@ -99,14 +99,96 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   const dmg = 96 - m.fighters[1].hp;
   check(`super sciascillo bilanciata (${dmg} danni)`, dmg >= 20 && dmg <= 40);
 }
-// Speciale Momo: carro 1 colpo
+// Speciale Momo: Renault FT (contatto 2 + un colpo da 10), niente
+// sostituzione con sciascillo/cartucce come quando era bloccata.
 {
-  const m = fresh("cpu", [3, 1]);
+  const kinds = [];
+  const m = fresh("cpu", [3, 1], { projectileSpawn: p => kinds.push(p.kind + "/" + p.img) });
+  check("Momo in partita davvero (non risolta a sciascillo)",
+    m.fighters[0].c.id === "momo");
   m.fighters[0].x = 300; m.fighters[1].x = 820;
   m.fighters[0].energy = 100;
   run(m, .1, () => [press({}, "special"), emptyInput()]);
   run(m, 3, idle);
-  check("speciale Momo colpisce", m.fighters[1].hp < 96);
+  check("speciale Momo: carro + 1 colpo, danno totale 13",
+    kinds.join() === "tank/renault-ft,shell/null" && 96 - m.fighters[1].hp === 13);
+}
+// Super Momo: carro + due colpi da 12. Enigmimmo: lettera 1 + confusione
+// 3s, super 8 + confusione; comandi invertiti umano e CPU.
+{
+  const kinds = [];
+  const m = fresh("2p", [3, 4], { projectileSpawn: p => kinds.push(p.kind) });
+  m.fighters[0].x = 300; m.fighters[1].x = 820; m.fighters[0].energy = 100;
+  const hp0 = m.fighters[1].hp;
+  run(m, .1, () => [press({}, "super"), emptyInput()]);
+  run(m, 3.5, idle);
+  check("super Momo: carro + 2 colpi (danno 29 con power)",
+    kinds.join() === "tank,shell,shell" && hp0 - m.fighters[1].hp === 29);
+}
+{
+  const kinds = [];
+  const m = fresh("2p", [4, 1], { projectileSpawn: p => kinds.push(p.kind + "/" + p.img) });
+  check("Enigmimmo in partita davvero", m.fighters[0].c.id === "enigmimmo");
+  m.fighters[0].x = 300; m.fighters[1].x = 820; m.fighters[0].energy = 100;
+  let confuseMax = 0;
+  run(m, .1, () => [press({}, "special"), emptyInput()]);
+  run(m, 1.2, (mm) => { confuseMax = Math.max(confuseMax, mm.fighters[1].confuseT); return idle(); });
+  check("speciale Enigmimmo: lettera, 1 danno, confusione 3s",
+    kinds.join() === "lettera/lettera" && 96 - m.fighters[1].hp === 1 && confuseMax > 2.9);
+  const inp = invertInput({ ...emptyInput(), left: true, jump: true, punchP: true, specialP: true });
+  check("confusione inverte sinistra/salto/pugno/speciale",
+    inp.right && !inp.left && inp.crouch && !inp.jump && inp.kickP && !inp.punchP &&
+    inp.superP && !inp.specialP);
+  run(m, 3.2, idle);
+  check("confusione finisce dopo 3s", m.fighters[1].confuseT <= 0);
+  m.fighters[0].x = 300; m.fighters[1].x = 820; m.fighters[0].energy = 100;
+  const hp1 = m.fighters[1].hp; confuseMax = 0;
+  run(m, .1, () => [press({}, "super"), emptyInput()]);
+  run(m, 1.2, (mm) => { confuseMax = Math.max(confuseMax, mm.fighters[1].confuseT); return idle(); });
+  check("super Enigmimmo potenziata: 8 danni + confusione 3s",
+    hp1 - m.fighters[1].hp === 8 && confuseMax > 2.9);
+}
+// Speciali/super di tutti e 5: spawn con kind/img propri, danno > 0.
+{
+  const expected = { sciascillo: "cart", bass: "emil", zechs: "zaku",
+    momo: "tank", enigmimmo: "lettera" };
+  for (const ci of [0, 1, 2, 3, 4]) for (const kind of ["special", "super"]) {
+    const kinds = [];
+    const m = fresh("2p", [ci, 1], { projectileSpawn: p => kinds.push(p.kind) });
+    m.fighters[0].x = 300; m.fighters[1].x = 820; m.fighters[0].energy = 100;
+    const hp0 = m.fighters[1].hp;
+    run(m, .1, () => [press({}, kind), emptyInput()]);
+    run(m, 3.5, idle);
+    check(`${m.fighters[0].c.id} ${kind}: spawn ${expected[m.fighters[0].c.id]} e danno`,
+      kinds[0] === expected[m.fighters[0].c.id] && m.fighters[1].hp < hp0);
+  }
+}
+// Zechs walkback: stato, spostamento e fase coerenti (indietreggia
+// guardando l'avversario, facing mai girato, frame walkback in ordine).
+{
+  const m = fresh("2p", [2, 1]);
+  const [a, b] = m.fighters;
+  a.x = 600; b.x = 900; a.facing = 1;
+  const x0 = a.x, states = new Set(), facings = new Set();
+  let phase0 = a.walkPhase;
+  for (let i = 0; i < 60; i++) {
+    m.step(DT, [{ ...emptyInput(), left: true }, emptyInput()]);
+    states.add(a.state); facings.add(a.facing);
+  }
+  check("Zechs walkback: indietreggia, facing verso avversario, fase cala",
+    a.x < x0 - 200 && states.size === 1 && states.has("walkback") &&
+    facings.size === 1 && facings.has(1) && a.walkPhase < phase0);
+  const m2 = fresh("2p", [1, 2]);
+  const z = m2.fighters[1];
+  z.x = 680; m2.fighters[0].x = 380; z.facing = -1;
+  const zx0 = z.x, zStates = new Set(), zFacings = new Set();
+  for (let i = 0; i < 60; i++) {
+    m2.step(DT, [emptyInput(), { ...emptyInput(), right: true }]);
+    zStates.add(z.state); zFacings.add(z.facing);
+  }
+  check("Zechs walkback lato destro: indietreggia a destra, facing -1",
+    z.x > zx0 + 200 && zStates.size === 1 && zStates.has("walkback") &&
+    zFacings.size === 1 && zFacings.has(-1));
 }
 // Speciale/super: fascia nome per entrambi i lati, effetti super intatti
 {

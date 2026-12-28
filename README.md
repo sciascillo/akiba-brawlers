@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.6
+# 🥊 Akiba Brawlers Alpha — v1.2.7
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,19 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.2.7 — Roster completo sbloccato**: tutti e 5 i personaggi
+  (sciascillo, Bass, Zechs, Momo Gunplagirl ed Enigmimmo, mirror
+  inclusi) selezionabili in Versus CPU, 2 giocatori, CPU vs CPU,
+  Training e Arcade (4 avversari + finale mirror, 5 tappe).
+  Effetti completi per Momo (Renault FT: carro che avanza, contatto
+  2, un colpo da 10; super due colpi da 12, tracciante e polvere
+  cingoli) ed Enigmimmo (Lettera Minatoria: 1 danno + comandi
+  invertiti 3s con spirale viola sopra la testa; super 8 danni +
+  confusione). Ancore sprite stabilizzate per tutti (centroide
+  costante in idle/walk/walkback/crouch/dash/backdash/block/hurt/
+  jump/ko): niente più lurch laterale frame a frame, in particolare
+  Zechs che indietreggiando sembrava girarsi. Stage invariati
+  (Akihabara/Sensōji/Training attivi, Old nascosta).
 - **v1.2.6 — Fix bug grafici CPU vs CPU**: niente più animazione
   walkback mentre il personaggio si sposta in avanti (lo stato di
   locomozione segue lo spostamento effettivo dopo la separazione

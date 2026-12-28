@@ -243,6 +243,49 @@ def derive(frame, ax, tf):
     return out, round(new_ax, 1)
 
 
+# Animazioni non d'attacco: il centroide deve restare ancorato, altrimenti
+# il corpo lurchia frame a frame (Zechs walk/walkback: centroide-ax con
+# escursione 14-17px sheet, ~26px in gioco: "si gira" indietreggiando;
+# Momo 11-13px, KO sciascillo 57px). Gli attacchi NON si stabilizzano:
+# li' l'estensione in avanti e' voluta.
+STABILIZE_ANIMS = {"idle", "walk", "walkback", "crouch", "dash",
+                   "backdash", "block", "hurt", "jump", "ko"}
+
+
+def _centroid_x(im):
+    alpha = im.getchannel("A")
+    w, h = im.size
+    px = alpha.load()
+    total = count = 0
+    for yy in range(h):
+        for xx in range(w):
+            if px[xx, yy] > 16:
+                total += xx
+                count += 1
+    return total / max(1, count)
+
+
+def stabilize_anchors(frames):
+    """Sposta ax (solo metadato atlas, pixel intatti) cosi' che
+    centroide-ax sia costante (= mediana) dentro ogni animazione
+    stabilizzata: niente salti laterali del corpo tra frame."""
+    by_anim = {}
+    for i, (name, im, ax) in enumerate(frames):
+        anim = name.rsplit("_", 1)[0]
+        if anim in STABILIZE_ANIMS:
+            by_anim.setdefault(anim, []).append(i)
+    out = list(frames)
+    for anim, idxs in by_anim.items():
+        offsets = [_centroid_x(frames[i][1]) - frames[i][2] for i in idxs]
+        median = sorted(offsets)[len(offsets) // 2]
+        for i, off in zip(idxs, offsets):
+            name, im, ax = frames[i]
+            new_ax = round((ax + (off - median)) * 2) / 2
+            new_ax = max(0.0, min(float(im.width), new_ax))
+            out[i] = (name, im, new_ax)
+    return out
+
+
 def build_char(img, atlas, char_id):
     poses = POSES[char_id]
     frames = []  # (nome, immagine, ax)
@@ -260,7 +303,7 @@ def build_char(img, atlas, char_id):
                 src, ax = base_frame(img, atlas, char_id, indexes[idx % len(indexes)])
                 out, new_ax = derive(src, ax, tf)
             frames.append((f"{anim}_{i}", out, new_ax))
-    return frames
+    return stabilize_anchors(frames)
 
 
 def pack(frames):

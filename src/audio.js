@@ -54,6 +54,18 @@ export function playTrack(src) {
   const oldDeck = decks[activeDeck];
   activeDeck = 1 - activeDeck;
   const newDeck = decks[activeDeck];
+  // I temi/musiche vivono nella root del repo (tema-*.mp3, musica*.mp3)
+  // ma i percorsi storici puntano ad assets/: se il primo URL 404,
+  // riprova senza prefisso invece di restare in silenzio.
+  newDeck.onerror = () => {
+    if (currentTrack === src && src.startsWith("assets/") &&
+        !newDeck.dataset?.retried) {
+      if (newDeck.dataset) newDeck.dataset.retried = "1";
+      newDeck.src = src.slice("assets/".length);
+      if (canPlay()) tryPlay(newDeck);
+    }
+  };
+  if (newDeck.dataset) delete newDeck.dataset.retried;
   newDeck.src = src;
   newDeck.volume = 0;
   if (canPlay()) {

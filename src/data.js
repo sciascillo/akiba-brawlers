@@ -39,12 +39,12 @@ export const CHARS = [
     accent:0xff6a2e, accentCss:"#ff6a2e", scale:1.78, speed:1.0, power:1.09, jump:1.0, maxHp:106,
     portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs.mp3",
     animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,13,11],crouch:[14,15],jump:[19,20,21],punch:[22,23,24],cpunch:[25],kick:[27,28,29],sweep:[26],special:[30,31,32],block:[33],hurt:[34,35],ko:[37],win:[30],taunt:[30]} },
-  { id:"momo", unlocked:false, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
+  { id:"momo", unlocked:true, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:1.82, speed:1.02, power:1.05, jump:1.0, maxHp:104,
     portrait:"assets/portraits/momo-v7.png", eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3",
     animLegacy:{idle:[0,1,2,3,4,5,6],walk:[7,0,8,1],crouch:[9,10],jump:[11,12],punch:[14,15],cpunch:[16],kick:[17,18,19],sweep:[13],special:[20],block:[21,22],hurt:[23,24],ko:[25],win:[20],taunt:[20]} },
-  { id:"enigmimmo", unlocked:false, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
+  { id:"enigmimmo", unlocked:true, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
     accent:0xb44dff, accentCss:"#b44dff", scale:1.82, speed:1.05, power:1.0, jump:1.05, maxHp:100,
     portrait:"assets/portraits/enigmimmo-v7.png", eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo.mp3",
@@ -56,8 +56,9 @@ export const CHARS = [
 // per-personaggio manca o non si carica.
 for (const c of CHARS) c.anim = ANIM_SEQUENCES;
 
-// Personaggi sbloccati uno alla volta: per ora sciascillo, Bass e Zechs.
-// Momo ed Enigmimmo sono bloccati; per aprirne uno basta il flag `unlocked`.
+// Roster completo sbloccato (v1.2.7, ordine di Francesco): tutti e 5
+// selezionabili in ogni modalita', mirror inclusi. Il flag `unlocked`
+// resta il meccanismo di blocco per eventuali personaggi futuri.
 export const isCharUnlocked = i => !!CHARS[i]?.unlocked;
 export const unlockedCharIndexes = () =>
   CHARS.map((c, i) => i).filter(i => CHARS[i].unlocked);
@@ -73,7 +74,7 @@ export function randomUnlockedCharIdx(rng = Math.random) {
   if (!open.length) return 0;
   return open[Math.min(open.length - 1, Math.floor(rng() * open.length))];
 }
-/** Ordine Arcade: avversari sbloccati (mai bloccati), finale mirror. */
+/** Ordine Arcade: tutti gli altri 4 avversari, finale mirror (5 tappe). */
 export function arcadeOrderFor(idx, rng = Math.random) {
   const me = resolveCharIdx(idx);
   const others = unlockedCharIndexes().filter(j => j !== me);

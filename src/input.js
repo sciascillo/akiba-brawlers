@@ -1,5 +1,5 @@
 // Input unificato: tastiera, gamepad PlayStation, touch (stato condiviso).
-import { audioInit } from "./audio.js?v=1.2.6";
+import { audioInit } from "./audio.js?v=1.2.7";
 
 export const P1 = { left:"KeyA", right:"KeyD", jump:"KeyW", crouch:"KeyS", punch:"KeyF", kick:"KeyG",
   special:"KeyH", super:"KeyU", throw:"KeyJ", dash:"ShiftLeft", taunt:"KeyT" };
@@ -49,6 +49,16 @@ export function humanInput(map) {
     o.specialP = o.specialP || pressed.has("Numpad3");
   }
   return o;
+}
+/** Lettera Minatoria: comandi invertiti (umano e CPU) finche' dura
+ *  confuseT. Sinistra<->destra, salto<->accovacciato, pugno<->calcio,
+ *  speciale<->super. Muta e ritorna l'input. */
+export function invertInput(inp) {
+  const sw = (a, b) => { const v = inp[a]; inp[a] = inp[b]; inp[b] = v; };
+  sw("left", "right"); sw("leftP", "rightP");
+  sw("jump", "crouch"); sw("jumpP", "crouchP");
+  sw("punchP", "kickP"); sw("specialP", "superP");
+  return inp;
 }
 export function emptyInput() {
   return { left:false,right:false,jump:false,crouch:false,leftP:false,rightP:false,jumpP:false,crouchP:false,

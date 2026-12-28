@@ -1,7 +1,7 @@
-// Regressione v1.0.9: solo sciascillo/Bass/Zechs sbloccati e audio senza
-// accavallamenti nei menu (una musica, voci in coda, SFX deduplicati).
+// Roster completo sbloccato (v1.2.7) e audio senza accavallamenti
+// nei menu (una musica, voci in coda, SFX deduplicati).
 import assert from "node:assert";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { CHARS, isCharUnlocked, unlockedCharIndexes, resolveCharIdx,
   randomUnlockedCharIdx, arcadeOrderFor } from "../src/data.js";
 
@@ -11,45 +11,50 @@ let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
 
 check("5 personaggi presenti", CHARS.length === 5);
-check("sbloccati solo sciascillo, Bass e Zechs",
-  CHARS.filter(c => c.unlocked).map(c => c.id).join(",") === "sciascillo,bass,zechs");
-check("Momo ed Enigmimmo bloccati",
-  CHARS[3].id === "momo" && CHARS[3].unlocked === false &&
-  CHARS[4].id === "enigmimmo" && CHARS[4].unlocked === false);
-check("isCharUnlocked", isCharUnlocked(0) && isCharUnlocked(1) && isCharUnlocked(2) &&
-  !isCharUnlocked(3) && !isCharUnlocked(4) && !isCharUnlocked(-1) && !isCharUnlocked(undefined));
-check("unlockedCharIndexes = [0,1,2]",
-  JSON.stringify(unlockedCharIndexes()) === "[0,1,2]");
-check("resolveCharIdx tiene gli sbloccati",
-  [0, 1, 2].every(i => resolveCharIdx(i) === i));
-check("resolveCharIdx blocca Momo/Enigmimmo e input invalidi",
-  [3, 4, 99, -1, undefined, null, "x"].every(i => resolveCharIdx(i) === 0));
-check("randomUnlockedCharIdx mai bloccati",
-  [0, .2, .34, .5, .67, .99, 1].every(r => [0, 1, 2].includes(randomUnlockedCharIdx(() => r))));
-for (const me of [0, 1, 2]) {
+check("roster completo sbloccato (tutti e 5)",
+  CHARS.filter(c => c.unlocked).map(c => c.id).join(",") ===
+  "sciascillo,bass,zechs,momo,enigmimmo");
+check("isCharUnlocked tutti, invalidi no",
+  [0, 1, 2, 3, 4].every(i => isCharUnlocked(i)) &&
+  !isCharUnlocked(-1) && !isCharUnlocked(5) && !isCharUnlocked(undefined));
+check("unlockedCharIndexes = [0,1,2,3,4]",
+  JSON.stringify(unlockedCharIndexes()) === "[0,1,2,3,4]");
+check("resolveCharIdx tiene tutti e 5 (Momo/Enigmimmo inclusi)",
+  [0, 1, 2, 3, 4].every(i => resolveCharIdx(i) === i));
+check("resolveCharIdx input invalidi -> sciascillo",
+  [99, -1, undefined, null, "x"].every(i => resolveCharIdx(i) === 0));
+check("randomUnlockedCharIdx copre tutto il roster",
+  [0, .2, .4, .6, .8, .99].map(r => randomUnlockedCharIdx(() => r)).join() === "0,1,2,3,4,4");
+for (const me of [0, 1, 2, 3, 4]) {
   const order = arcadeOrderFor(me, () => .42);
-  check(`Arcade da ${CHARS[me].name}: avversari sbloccati + mirror finale`,
-    order.length === 3 && order[2] === me &&
-    order.slice(0, 2).every(j => [0, 1, 2].includes(j) && j !== me) &&
-    new Set(order.slice(0, 2)).size === 2);
+  check(`Arcade da ${CHARS[me].name}: 4 avversari + finale mirror (5 tappe)`,
+    order.length === 5 && order[4] === me &&
+    new Set(order.slice(0, 4)).size === 4 &&
+    order.slice(0, 4).every(j => j !== me && j >= 0 && j <= 4));
 }
-check("Arcade da indice bloccato risolve a sciascillo",
-  arcadeOrderFor(3, () => 0)[2] === 0);
+check("temi musicali di tutti presenti (root o assets/)",
+  CHARS.every(c => existsSync(new URL(c.theme, root)) ||
+    existsSync(new URL(c.theme.replace("assets/", ""), root))));
+check("ritratti/occhi/hero di Momo ed Enigmimmo presenti",
+  [3, 4].every(i => existsSync(new URL(CHARS[i].portrait, root)) &&
+    existsSync(new URL(CHARS[i].eyes, root)) &&
+    existsSync(new URL(`assets/hero/${CHARS[i].id}.webp`, root))));
 
 const menu = read("src/scenes/MenuScenes.js");
 const fight = read("src/scenes/FightScene.js");
 const match = read("src/game/match.js");
-check("Select mostra BLOCCATO con lucchetto per i personaggi",
-  (menu.match(/BLOCCATO • IN ARRIVO/g) || []).length >= 2 && menu.includes("isCharUnlocked(i)"));
+check("Select: nessun personaggio bloccato nel testo (solo stage/modi)",
+  !menu.includes("per ora sciascillo, Bass e Zechs") &&
+  menu.includes("roster completo sbloccato"));
 check("Select conferma impossibile su personaggio bloccato",
   menu.includes("if (!isCharUnlocked(this.cursor)) { this.denied(); return; }"));
-check("Arcade usa arcadeOrderFor (niente avversari bloccati)",
+check("Arcade usa arcadeOrderFor (tutti gli avversari + mirror)",
   menu.includes("arcadeOrderFor(i)") &&
   !menu.includes("CHARS.map((c, j) => j).filter(j => j !== i)"));
-check("Versus/MatchEnd risolvono personaggi bloccati",
+check("Versus/MatchEnd risolvono gli indici personaggio",
   (menu.match(/\.map\(resolveCharIdx\)/g) || []).length >= 2 &&
   menu.includes("resolveCharIdx(arcade.order[arcade.step])"));
-check("FightScene e Match mai personaggi bloccati in partita",
+check("FightScene e Match risolvono gli indici in partita",
   fight.includes('.map(resolveCharIdx)') && match.includes("chosen.map(resolveCharIdx)"));
 
 /* Audio anti-accavallamento */
@@ -66,6 +71,8 @@ check("SFX deduplicati per nome", audio.includes("sfxGate") &&
   audio.includes('sfxGate("confirm", 280)') && audio.includes('sfxGate("select", 70)'));
 check("conferma senza setTimeout nella scena successiva",
   !audio.includes("setTimeout(() => tone(990") && audio.includes("tone(990, .15, \"square\", .1, 0, .08)"));
+check("fallback percorso temi root/assets (niente silenzio da 404)",
+  audio.includes("newDeck.onerror") && audio.includes('src.slice("assets/".length)'));
 check("audioInit non riaccende musica in pausa",
   !/export function audioInit\(\) \{[^}]*resumeBgm\(\)/.test(audio) &&
   audio.includes("gameSuspended"));

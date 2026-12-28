@@ -173,15 +173,21 @@ title2.menu.setCursor(8); title2.menu.confirm();
 check("EXIT GAME torna all'intro", title2.started === "Intro");
 
 const sel = new scenes.SelectScene(); sel.init({ step: 0 }); sel.create();
-check("Select step0: 5 card, Momo/Enigmimmo bloccate",
-  sel.cards.length === 5 && sel.cards.map(c => c.locked).join() === "false,false,false,true,true");
+check("Select step0: 5 card, tutte sbloccate",
+  sel.cards.length === 5 && sel.cards.map(c => c.locked).join() === "false,false,false,false,false");
 sel.cursor = 3; sel.refresh(); sel.confirm();
-check("Momo bloccata non confermabile in selezione",
-  !sel.started && !sel.confirmed && sel.lockMsg.text.includes("bloccato"));
-sel.cursor = 1; sel.refresh(); sel.confirm();
-check("Select step0 conferma -> passo avversario",
+check("Momo confermabile in selezione -> passo avversario",
   sel.started === "Select" && sel.startedData.step === 1 &&
-  sel.registry.get("chosen")[0] === 1);
+  sel.registry.get("chosen")[0] === 3);
+const selE = new scenes.SelectScene(); selE.init({ step: 0 }); selE.create();
+selE.cursor = 4; selE.refresh(); selE.confirm();
+check("Enigmimmo confermabile in selezione",
+  selE.started === "Select" && selE.registry.get("chosen")[0] === 4);
+const selM = new scenes.SelectScene(); selM.init({ step: 1 });
+selM.registry.set("mode", "cpucpu"); selM.registry.set("chosen", [3, 4]);
+selM.create(); selM.cursor = 4; selM.refresh(); selM.confirm();
+check("CPU vs CPU Momo vs Enigmimmo -> StageSelect",
+  selM.started === "StageSelect" && selM.registry.get("chosen").join() === "3,4");
 const sel2 = new scenes.SelectScene(); sel2.init({ step: 1 });
 sel2.registry.set("chosen", [1, 2]); sel2.create(); sel2.confirm();
 check("Select step1 conferma -> StageSelect", sel2.started === "StageSelect");

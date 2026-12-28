@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.2.6";
-import { Match } from "../game/match.js?v=1.2.6";
-import { aiInput } from "../game/ai.js?v=1.2.6";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.6";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.6";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.6";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.2.7";
+import { Match } from "../game/match.js?v=1.2.7";
+import { aiInput } from "../game/ai.js?v=1.2.7";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.7";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.7";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.7";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerLegacyFrames, registerPortraitFrames, registerStageExtras,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.6";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.7";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -564,6 +564,17 @@ export class FightScene extends Phaser.Scene {
       g.arc(f.facing * 30, -190, 104, f.facing > 0 ? -.95 : Math.PI - .95, f.facing > 0 ? .95 : Math.PI + .95, false);
       g.strokePath();
     }
+    if (f.confuseT > 0 && !f.ko) {
+      // Lettera Minatoria attiva: spirale viola sopra la testa finche'
+      // i comandi restano invertiti (3s), leggibile in partita.
+      g.fillStyle(0xb44dff, 1);
+      for (let i = 0; i < 3; i++) {
+        const a = t * 5 + i * 2.1;
+        g.fillCircle(Math.cos(a) * 46, -368 + Math.sin(a) * 12, 7);
+      }
+      g.lineStyle(3, 0xd18cff, .8);
+      g.beginPath(); g.arc(0, -368, 46, t * 5, t * 5 + 4.2, false); g.strokePath();
+    }
     if (f.dizzyT > 0 && !f.ko) {
       g.fillStyle(0xffd21f, 1);
       for (let i = 0; i < 3; i++) {
@@ -657,7 +668,19 @@ export class FightScene extends Phaser.Scene {
 
   spawnProjectileView(p, f) {
     let spr;
-    if (p.img && this.hudTex("spec-" + p.img)) {
+    // Burst allo spawn per ogni speciale/super (carro e lettera inclusi),
+    // alla pari di cartucce/Emil/Zaku: niente proiettili che poppano muti.
+    if (p.delay <= 0 && p.kind !== "shell") {
+      this.sparks(p.x, p.y, f.c.accent, p.kind === "tank" ? 20 : 12, 420);
+      this.ring(p.x, p.y, f.c.accent, p.kind === "tank" ? 120 : 80);
+    }
+    if (p.kind === "shell") {
+      // Colpo del Renault FT: tracciante allungato, non un puntino.
+      spr = this.add.image(p.x, p.y, "dot").setTint(0xffc040)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      spr.setScale(1.15, .22);
+      spr.setRotation(Math.atan2(p.vy, p.vx));
+    } else if (p.img && this.hudTex("spec-" + p.img)) {
       spr = this.add.image(p.x, p.y, "spec-" + p.img);
       const dispH = Math.min(p.size, 350); spr.setDisplaySize(dispH * spr.width / spr.height, dispH);
       if (p.vx < 0 && !p.spin) spr.setFlipX(true);
@@ -680,6 +703,10 @@ export class FightScene extends Phaser.Scene {
       p.spriteImg.setPosition(p.x, p.y);
       p.spriteGlow.setPosition(p.x, p.y);
       if (p.spin) p.spriteImg.rotation += p.spin * dt;
+      if (p.kind === "shell" && Math.random() < .75)
+        this.sparks(p.x - Math.sign(p.vx) * 26, p.y, 0xffb020, 1, 60);
+      if (p.kind === "tank" && Math.random() < .5)
+        this.sparks(p.x - Math.sign(p.vx) * 120, GROUND - 6, 0x9a8a70, 1, 90);
       const pulse = 1 + Math.sin(this.match.time * 16 + p.x * .02) * .16;
       p.spriteGlow.setScale(Math.min(p.size, 350) / 360 * pulse);
       p.spriteGlow.setAlpha(.18 + .08 * Math.sin(this.match.time * 16 + p.x * .02));
@@ -1115,7 +1142,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.2.6";
+      vid.src = (src || this.stage?.video || "") + "?v=1.2.7";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
@@ -1236,12 +1263,9 @@ Ultima mossa: ${this.match.lastMove}
       inp0 = humanInput(P1);
       inp1 = aiInput(m.fighters[1], m.fighters[0], dt, this.difficulty, m.projectiles);
     }
+    // Lettera Minatoria: comandi invertiti per umano e CPU.
     [inp0, inp1].forEach((inp, i) => {
-      if (m.fighters[i].confuseT > 0) {
-        const sw = (a, b) => { const v = inp[a]; inp[a] = inp[b]; inp[b] = v; };
-        sw("left", "right"); sw("leftP", "rightP"); sw("jump", "crouch"); sw("jumpP", "crouchP");
-        sw("punchP", "kickP"); sw("specialP", "superP");
-      }
+      if (m.fighters[i].confuseT > 0) invertInput(inp);
     });
     return [inp0, inp1];
   }

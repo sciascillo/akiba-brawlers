@@ -1,18 +1,18 @@
-// Scene menu v1.2.6 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.2.7 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
-// Personaggi: solo sciascillo/Bass/Zechs sbloccati, Momo/Enigmimmo
-// bloccati; Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
+// Personaggi: roster completo sbloccato (tutti e 5, mirror inclusi);
+// Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.6";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.6";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.6";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.7";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.7";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.7";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.6";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.7";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {
@@ -379,7 +379,7 @@ export class IntroScene extends Phaser.Scene {
 // bottoni forniti/migliorati, ONLINE/CHALLENGES bloccate IN ARRIVO.
 export const TITLE_MODES = [
   { mode:"arcade", label:"ARCADE MODE", asset:"menu-btn-main-arcade",
-    desc:"Scala gli avversari sbloccati, finale mirror" },
+    desc:"Scala tutti e 4 gli avversari, finale mirror" },
   { mode:"cpu", label:"VERSUS CPU", asset:"menu-btn-main-versus-cpu",
     desc:"Una sfida singola contro il computer" },
   { mode:"training", label:"TRAINING", asset:"menu-btn-main-training",
@@ -821,14 +821,14 @@ export class SelectScene extends Phaser.Scene {
     const c = CHARS[this.cursor];
     this.infoText.setText(isCharUnlocked(this.cursor)
       ? `Speciale: ${c.special}  •  Super: ${c.super}\n${c.desc}`
-      : `🔒 ${c.name}: BLOCCATO • IN ARRIVO\nUn personaggio alla volta: per ora sciascillo, Bass e Zechs.`);
+      : `🔒 ${c.name}: BLOCCATO • IN ARRIVO`);
     this.infoText.setScale(1);
     if (this.infoText.width > 500) this.infoText.setScale(500 / this.infoText.width);
   }
   denied() {
     sfx.back();
     const card = this.cards[this.cursor];
-    this.lockMsg.setText(`🔒 ${CHARS[this.cursor].name}: bloccato, arriva più avanti. Per ora sciascillo, Bass e Zechs.`);
+    this.lockMsg.setText(`🔒 ${CHARS[this.cursor].name}: bloccato, arriva più avanti.`);
     this.tweens.killTweensOf(this.lockMsg);
     this.lockMsg.setAlpha(1);
     this.tweens.add({ targets: this.lockMsg, alpha: 0, delay: 1600, duration: 500 });

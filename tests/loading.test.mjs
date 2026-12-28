@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.2.6: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.7: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -121,6 +121,25 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     keys(s).includes("spec-zaku"));
 }
 
+/* Momo vs Enigmimmo: sheet + speciali carro/lettera accodati. */
+{
+  const s = stubScene();
+  queueFightAssets(s, [3, 4], 1);
+  const ks = keys(s);
+  check("Fight Momo/Enigmimmo: sheet, carro e lettera caricati",
+    ks.includes("sheet-momo") && ks.includes("sheet-enigmimmo") &&
+    ks.includes("spec-renault-ft") && ks.includes("spec-lettera") &&
+    ks.includes("portrait-momo") && ks.includes("portrait-enigmimmo"));
+  const s2 = stubScene();
+  queueFightAssets(s2, [3, 3], 1);
+  check("mirror Momo carica sheet mirror",
+    keys(s2).includes("sheet-momo") && keys(s2).includes("sheet-momo-mirror"));
+  const s3 = stubScene();
+  queueMatchEndAssets(s3, [3, 4], 1);
+  check("MatchEnd occhi vincitore Enigmimmo",
+    keys(s3).filter(k => k.startsWith("eyes-")).join() === "eyes-enigmimmo");
+}
+
 /* Stage bloccato/nascosto mai in Fight: Old forzata risolve Akihabara. */
 {
   const s = stubScene();
@@ -196,11 +215,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.2.6 ovunque",
-    JSON.parse(read("package.json")).version === "1.2.6" &&
-    index.includes("v1.2.6") && !index.includes("v1.2.4") &&
-    index.includes("lib/phaser.min.js?v=1.2.6") &&
-    index.includes("src/main.js?v=1.2.6"));
+  check("versione 1.2.7 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.7" &&
+    index.includes("v1.2.7") && !index.includes("v1.2.6") &&
+    index.includes("lib/phaser.min.js?v=1.2.7") &&
+    index.includes("src/main.js?v=1.2.7"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

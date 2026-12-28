@@ -84,6 +84,23 @@ check("glow con isteresi di visibilita'",
 check("build_sheets.py riproducibile presente",
   existsSync(new URL("tools/build_sheets.py", root)) &&
   read("tools/build_sheets.py").includes("SEQUENCES"));
+check("build_sheets stabilizza le ancore (centroide costante, v1.2.7)",
+  read("tools/build_sheets.py").includes("stabilize_anchors") &&
+  read("tools/build_sheets.py").includes("STABILIZE_ANIMS"));
+// Ancore stabilizzate negli atlas: ax Zechs walk/walkback corretti
+// (prima escursione centroide 14-17px sheet: "si gira" indietreggiando).
+{
+  const zechs = JSON.parse(read("assets/sheets/zechs.json"));
+  const axOf = anim => [0,1,2,3,4,5].map(i => zechs[`${anim}_${i}`][4]);
+  check("Zechs walk ax stabilizzati",
+    axOf("walk").join() === "38,31.5,54.5,44,44.5,49.5");
+  check("Zechs walkback ax stabilizzati",
+    axOf("walkback").join() === "51.5,45.5,55.5,54,44.5,50");
+  const momo = JSON.parse(read("assets/sheets/momo.json"));
+  check("Momo walkback ax stabilizzati (niente alternanza centroide)",
+    [0,1,2,3,4,5].every(i => momo[`walkback_${i}`][4] >= 40 &&
+      momo[`walkback_${i}`][4] <= momo[`walkback_${i}`][2]));
+}
 
 /* Niente READY: intro ROUND -> FIGHT! diretto, audio coerente. */
 check("niente READY in match/fight/boot",
