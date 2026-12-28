@@ -1,18 +1,18 @@
-// Scene menu v1.2.4 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.2.5 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
 // Personaggi: solo sciascillo/Bass/Zechs sbloccati, Momo/Enigmimmo
-// bloccati; Akihabara Old nascosta/irraggiungibile, nuova Akihabara bloccata.
+// bloccati; Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.4";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.4";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.4";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.5";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.5";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.5";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.4";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.5";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {

@@ -88,9 +88,11 @@ export const STAGES = [
   // Akihabara Old: codice/asset conservati ma NASCOSTA e irraggiungibile
   // per decisione di Francesco. Mai in StageSelect/Arcade/random/fallback.
   { id:"akihabara-old", unlocked:false, hidden:true, playable:false, name:"Akihabara Old", sub:"秋葉原 • TOKYO", desc:"Vecchia Akihabara nascosta.", file:"assets/stages/akihabara.jpg", video:"assets/stages/akihabara-3d-loop.mp4", rain:0, tint:0xffffff },
-  // Nuova Akihabara: slot preparato, bloccata/in arrivo finché Francesco
-  // non fornisce l'immagine e non la creiamo. Nessun file da caricare ora.
-  { id:"akihabara", unlocked:false, hidden:false, playable:false, comingSoon:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Nuova Akihabara in arrivo.", file:null, video:null, rain:0, tint:0xffffff },
+  // Nuova Akihabara attiva: video-loop fornito da Francesco (maid
+  // piccole a figura intera alla palizzata ai lati, centro libero,
+  // treno Yamanote, passanti sullo sfondo, luci/schermi anime), senza
+  // audio. Cover centrata: maid ai lati visibili, piazza in primo piano.
+  { id:"akihabara", unlocked:true, hidden:false, playable:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, maid alla palizzata e treno Yamanote sul ponte.", file:"assets/stages/akihabara-new-poster.jpg", video:"assets/stages/akihabara-new-loop.mp4", rain:0, tint:0xffffff },
   // Sensōji attivo: video-sfondo 3D in loop senza audio approvato da
   // Francesco (braciere/fumo, ciliegi/petali, gente alle bancarelle,
   // bambino matsuri in basso a destra). frameScale/focusX tengono il
@@ -108,11 +110,10 @@ export const STAGES = [
   { id:"training-room", unlocked:true, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", rain:0, tint:0xffffff },
 ];
 
-// Livelli sbloccati uno alla volta. Ora sono giocabili Sensōji e
-// Training Room: Akihabara Old è nascosta/irraggiungibile e la nuova
-// Akihabara è solo uno slot bloccato in attesa dell'immagine. Mai
-// usare la Old come fallback: resolve/random scelgono solo tra gli
-// sbloccati visibili.
+// Livelli sbloccati uno alla volta. Ora sono giocabili Akihabara,
+// Sensōji e Training Room: Akihabara Old è nascosta/irraggiungibile.
+// Mai usare la Old come fallback: resolve/random scelgono solo tra
+// gli sbloccati visibili.
 export const isStageHidden = i => !!STAGES[i]?.hidden;
 export const isStageUnlocked = i => !!STAGES[i]?.unlocked && !STAGES[i]?.hidden;
 export const visibleStageIndexes = () =>
@@ -122,7 +123,7 @@ export const unlockedStageIndexes = () =>
 export const hasPlayableStage = () => unlockedStageIndexes().length > 0;
 /** Indice stage sicuro: nascosto/bloccato/invalido -> primo sbloccato,
  *  oppure -1 se nessuno stage è giocabile (mai Akihabara Old). Accetta
- *  anche un id salvato; il vecchio id "akihabara" non riapre la Old. */
+ *  anche un id salvato; id "akihabara" = nuova Akihabara, mai la Old. */
 export function resolveStageIdx(idx) {
   const byId = typeof idx === "string" ? STAGES.findIndex(st => st.id === idx) : idx;
   if (isStageUnlocked(byId)) return byId;

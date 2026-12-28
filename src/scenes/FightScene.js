@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.2.4";
-import { Match } from "../game/match.js?v=1.2.4";
-import { aiInput } from "../game/ai.js?v=1.2.4";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.4";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.4";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.4";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.2.5";
+import { Match } from "../game/match.js?v=1.2.5";
+import { aiInput } from "../game/ai.js?v=1.2.5";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.5";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.5";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.5";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerLegacyFrames, registerPortraitFrames, registerStageExtras,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.4";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.5";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -141,7 +141,7 @@ export class FightScene extends Phaser.Scene {
     // Canvas trasparente: il video DOM dello stage sta dietro il canvas,
     // lottatori/HUD Phaser restano sopra. Altri stage: fondo opaco.
     this.cameras.main.setBackgroundColor(st.video ? "rgba(0,0,0,0)" : 0x0d0d14);
-    // Stage video (Sensōji/Training Room attivi): loop approvato da
+    // Stage video (Akihabara/Sensōji/Training Room attivi): loop approvato da
     // Francesco sopra il poster/fallback della stessa inquadratura.
     // Gli elementi animati sono già nel video: niente duplicati a codice.
     // Niente tint sullo stage: colori veri.
@@ -1115,7 +1115,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.2.4";
+      vid.src = (src || this.stage?.video || "") + "?v=1.2.5";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();

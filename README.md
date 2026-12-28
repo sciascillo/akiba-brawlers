@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.4
+# 🥊 Akiba Brawlers Alpha — v1.2.5
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,15 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.2.5 — Nuova Akihabara attiva in video-loop**: sfondo animato
+  panoramico senza audio fornito da Francesco
+  (`assets/stages/akihabara-new-loop.mp4`, 10s, 1680×720, poster dalla
+  stessa inquadratura): maid piccole a figura intera alla palizzata
+  ai lati, centro e primo piano liberi per i combattenti, treno
+  Yamanote verde sul ponte, passanti sullo sfondo, negozi aperti,
+  luci neon e schermi anime animati, loop continuo. Akihabara è
+  selezionabile in StageSelect e in Arcade/random insieme a Sensōji
+  e Training Room; Akihabara Old resta nascosta e irraggiungibile.
 - **v1.2.4 — Training Room attiva e obbligatoria in Training**:
   nuovo stage video senza audio fornito da Francesco
   (`assets/stages/training-room-loop.mp4`, 8s, 1280×720, poster dalla

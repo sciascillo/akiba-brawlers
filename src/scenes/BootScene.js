@@ -1,11 +1,11 @@
-// Boot essenziale (v1.2.4): intro WebP + sfondo menu + 9 bottoni
+// Boot essenziale (v1.2.5): intro WebP + sfondo menu + 9 bottoni
 // centrali + hero sciascillo/Bass (<1 MB). Scadenza dura 7s: se un
 // asset si appende, si entra nel menu con fallback a codice invece di
 // restare su canvas blu vuoto. Il resto si carica per schermata.
-import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=1.2.4";
-import { installKeyboard } from "../input.js?v=1.2.4";
+import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=1.2.5";
+import { installKeyboard } from "../input.js?v=1.2.5";
 import { beginSceneLoad, queueBootAssets, ensureGeneratedTextures,
-  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=1.2.4";
+  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=1.2.5";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -16,7 +16,7 @@ export class BootScene extends Phaser.Scene {
     if (!this.registry.get("mode")) this.registry.set("mode", "cpu");
     if (!DIFFICULTY[this.registry.get("difficulty")]) this.registry.set("difficulty", "normale");
     if (!Array.isArray(this.registry.get("chosen"))) this.registry.set("chosen", [0, 2]);
-    // Stage sicuro: Sensōji sbloccato; mai Akihabara Old come fallback.
+    // Stage sicuro tra gli sbloccati; mai Akihabara Old come fallback.
     this.registry.set("stageIdx", resolveStageIdx(this.registry.get("stageIdx")));
     if (this.registry.get("arcade") === undefined) this.registry.set("arcade", null);
   }

@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.2.4): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.2.5): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,7 +13,7 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, personaggi/stage bloccati mai
 // in partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.4";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.5";
 
 export const LOAD_WATCHDOG_MS = 8000;
 export const BOOT_DEADLINE_MS = 7000;
@@ -103,7 +103,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.2.4): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.2.5): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // logo e poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -139,8 +139,7 @@ export function queueStageSelectAssets(scene) {
   let n = queueMenu(scene, ["select-bg", "title-choose-stage", "btn-back",
     "btn-confirm", "badge-in-arrivo", "plate-wide", "plate-small", "btn-glow"]);
   // Card degli stage VISIBILI con poster (bloccati inclusi, si vedono
-  // scuri). Akihabara Old nascosta: mai accodata. Nuova Akihabara senza
-  // immagine: placeholder a codice, nessun download. Extra/NPC/video no.
+  // scuri). Akihabara Old nascosta: mai accodata. Extra/NPC/video no.
   for (const i of visibleStageIndexes()) {
     const st = STAGES[i];
     if (st.file) n += queueImage(scene, "stage-" + st.id, st.file);
@@ -187,7 +186,7 @@ export function queueFightAssets(scene, chosen, stageIdx) {
       n += queueImage(scene, "spec-" + id, `assets/specials/${id}.png`);
   }
   if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
-  // Extra solo dello stage scelto (mai bloccati/nascosti; Sensōji usa
+  // Extra solo dello stage scelto (mai bloccati/nascosti; Akihabara/Sensōji usano
   // solo poster+video, in particolare mai extra di Akihabara Old).
   if (st?.id === "denden") {
     n += queueImage(scene, "torre", "assets/stages/den-den-town-torre.png");

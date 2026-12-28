@@ -1,5 +1,5 @@
-// Regressione video-stage: Sensōji + Training Room attivi in loop
-// senza audio (v1.2.4), Akihabara Old nascosta, fallback poster,
+// Regressione video-stage: Akihabara + Sensōji + Training Room attivi
+// in loop senza audio (v1.2.5), Akihabara Old nascosta, fallback poster,
 // pausa/blur/visibility, destroy senza leak, menu non bloccato.
 import assert from "node:assert";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -19,6 +19,21 @@ check("data conserva video Akihabara Old nascosta", data.includes('video:"assets
 check("video+poster Sensōji presenti", existsSync(new URL("assets/stages/sensoji-3d-loop.mp4", root)) &&
   existsSync(new URL("assets/stages/sensoji-3d-poster.jpg", root)) &&
   statSync(new URL("assets/stages/sensoji-3d-loop.mp4", root)).size > 7_000_000);
+check("video+poster nuova Akihabara presenti",
+  existsSync(new URL("assets/stages/akihabara-new-loop.mp4", root)) &&
+  existsSync(new URL("assets/stages/akihabara-new-poster.jpg", root)) &&
+  statSync(new URL("assets/stages/akihabara-new-loop.mp4", root)).size > 2_000_000);
+check("data nuova Akihabara sbloccata con video/poster e tint neutro",
+  data.includes('id:"akihabara", unlocked:true, hidden:false, playable:true') &&
+  data.includes('file:"assets/stages/akihabara-new-poster.jpg"') &&
+  data.includes('video:"assets/stages/akihabara-new-loop.mp4"') &&
+  !data.includes("comingSoon:true"));
+{ // MP4 Akihabara: solo traccia video, niente audio.
+  const buf = readFileSync(new URL("assets/stages/akihabara-new-loop.mp4", root));
+  check("MP4 nuova Akihabara senza traccia audio (niente mp4a/soun, sì avc1)",
+    buf.includes(Buffer.from("avc1")) && !buf.includes(Buffer.from("mp4a")) &&
+    !buf.includes(Buffer.from("soun")));
+}
 check("data Sensōji sbloccato con video/poster nuovi e tint neutro",
   data.includes('id:"sensoji", unlocked:true, playable:true') &&
   data.includes('file:"assets/stages/sensoji-3d-poster.jpg"') &&
@@ -47,6 +62,7 @@ check("data Training Room sbloccata/selezionabile con video/poster e tint neutro
 check("NESSUN preload video bloccante (bug VS v1.0.9): Fight precarica solo immagini/JSON",
   !fight.includes("load.video") && !boot.includes("akihabara-3d-loop.mp4") &&
   !loader.includes("akihabara-3d-loop.mp4") &&
+  !boot.includes("akihabara-new-loop.mp4") && !loader.includes("akihabara-new-loop.mp4") &&
   !boot.includes("sensoji-3d-loop.mp4") && !loader.includes("sensoji-3d-loop.mp4") &&
   !boot.includes("training-room-loop.mp4") && !loader.includes("training-room-loop.mp4"));
 check("video DOM differito a fine create, niente Phaser Video/rVFC bloccante",
