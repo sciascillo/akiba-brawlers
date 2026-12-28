@@ -5,27 +5,27 @@ export const CHARS = [
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
     accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
     portrait:"assets/portraits/sciascillo-v8.png", eyes:"assets/eyes/sciascillo-v8.jpg", theme:"assets/tema-sciascillo-v2.mp3",
-    anim:{idle:[0,1,2,3],walk:[8,9,10,11],crouch:[12,13],jump:[14],punch:[17,15,16],cpunch:[18],kick:[19,20,21],sweep:[19],special:[23,24],block:[26],hurt:[27],ko:[28],win:[5],taunt:[5]} },
+    anim:{idle:[0,1,2,3],walk:[8,0,9,1],crouch:[12,13],jump:[14],punch:[17,15,16],cpunch:[18],kick:[19,20,21],sweep:[19],special:[23,24],block:[26],hurt:[27],ko:[28],win:[5],taunt:[5]} },
   { id:"bass", name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
     accent:0xff2233, accentCss:"#ff2233", scale:1.82, speed:1.13, power:.96, jump:1.09, maxHp:96,
     portrait:"assets/portraits/bass-v5.png", eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass.mp3",
-    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
+    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
   { id:"zechs", name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
     special:"La cometa rossa", super:"Impatto della cometa", quote:"Brucia. Come i tuoi piani.",
     accent:0xff6a2e, accentCss:"#ff6a2e", scale:1.78, speed:1.0, power:1.09, jump:1.0, maxHp:106,
     portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs.mp3",
-    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,13],crouch:[14,15],jump:[19,20,21],punch:[22,23,24],cpunch:[25],kick:[27,28,29],sweep:[26],special:[30,31,32],block:[33],hurt:[34,35],ko:[37],win:[30],taunt:[30]} },
+    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,13,11],crouch:[14,15],jump:[19,20,21],punch:[22,23,24],cpunch:[25],kick:[27,28,29],sweep:[26],special:[30,31,32],block:[33],hurt:[34,35],ko:[37],win:[30],taunt:[30]} },
   { id:"momo", name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:1.82, speed:1.02, power:1.05, jump:1.0, maxHp:104,
     portrait:"assets/portraits/momo-v7.png", eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3",
-    anim:{idle:[0,1,2,3,4,5,6],walk:[7,8],crouch:[9,10],jump:[11,12],punch:[14,15],cpunch:[16],kick:[17,18,19],sweep:[13],special:[20],block:[21,22],hurt:[23,24],ko:[25],win:[20],taunt:[20]} },
+    anim:{idle:[0,1,2,3,4,5,6],walk:[7,0,8,1],crouch:[9,10],jump:[11,12],punch:[14,15],cpunch:[16],kick:[17,18,19],sweep:[13],special:[20],block:[21,22],hurt:[23,24],ko:[25],win:[20],taunt:[20]} },
   { id:"enigmimmo", name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
     accent:0xb44dff, accentCss:"#b44dff", scale:1.82, speed:1.05, power:1.0, jump:1.05, maxHp:100,
     portrait:"assets/portraits/enigmimmo-v7.png", eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo.mp3",
-    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
+    anim:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
 ];
 
 export const STAGES = [
@@ -54,8 +54,8 @@ export const ATK = {
   airpunch:     { dur:.34, from:.09, to:.22, range:186, dmg:6,  hitY:228 },
   airkick:      { dur:.44, from:.14, to:.30, range:214, dmg:9,  hitY:185 },
   throw:        { dur:.55, from:.12, to:.24, range:150, dmg:12, hitY:190, advance:120 },
-  special:      { dur:.64, from:9,   to:9,   range:0,   dmg:13, hitY:215 },
-  super:        { dur:.95, from:9,   to:9,   range:0,   dmg:22, hitY:215 },
+  special:      { dur:.64, from:.32, to:.32, range:0,   dmg:13, hitY:215 },
+  super:        { dur:.95, from:.42, to:.42, range:0,   dmg:22, hitY:215 },
 };
 
 export const ANIM_ALIAS = {
@@ -65,7 +65,7 @@ export const ANIM_ALIAS = {
 };
 
 export const DIFFICULTY = {
-  facile:   { label:"Facile",   react:.30, chain:.45, aggression:.75, dmgTaken:1.1 },
-  normale:  { label:"Normale",  react:.45, chain:.70, aggression:1.0, dmgTaken:1.0 },
-  difficile:{ label:"Difficile",react:.62, chain:.88, aggression:1.2, dmgTaken:.92 },
+  facile:   { label:"Facile",   react:.30, chain:.35, aggression:.75, dmgTaken:1.1 },
+  normale:  { label:"Normale",  react:.45, chain:.60, aggression:1.0, dmgTaken:1.0 },
+  difficile:{ label:"Difficile",react:.62, chain:.85, aggression:1.2, dmgTaken:.92 },
 };

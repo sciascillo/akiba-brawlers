@@ -31,8 +31,8 @@ export function chainNext(f, buf) {
     if (cur === "punch" && f.chainHits === 1) return "punch2";
     if (cur === "punch2" && f.chainHits === 2) return "punch3";
     if (cur === "cpunch" && f.chainHits === 1) return "punch";
-    if ((cur === "kick" || cur === "dashkick") && f.chainHits === 1) return "retreatpunch";
-    if ((cur === "airkick" || cur === "airpunch") && f.chainHits === 1) return "punch";
+    if ((cur === "kick" || cur === "dashkick" || cur === "sweep") && f.chainHits === 1) return "retreatpunch";
+    if ((cur === "airkick" || cur === "airpunch") && f.chainHits === 1) return f.y < GROUND - 1 ? "airpunch" : "punch";
     return null;
   }
   if (a === "kick") {
@@ -40,6 +40,8 @@ export function chainNext(f, buf) {
     if (cur === "punch2" && f.chainHits === 2) return "finisher";
     if (cur === "punch" && f.chainHits === 2) return "finisher";
     if (cur === "airpunch" && f.chainHits === 1) return f.y < GROUND - 1 ? "airkick" : "kick2";
+    if (cur === "airkick" && f.chainHits === 1) return f.y < GROUND - 1 ? "airkick" : "finisher";
+    if (cur === "sweep" && f.chainHits === 1) return "finisher";
     return null;
   }
   return null;
@@ -51,7 +53,8 @@ export const isHeavy = kind => HEAVY.has(kind);
 export function hurtDuration(kind) {
   if (kind === "finisher" || kind === "lowfinisher" || kind === "throw") return .5;
   if (isHeavy(kind)) return .42;
-  if (kind === "special" || kind === "super") return .44;
+  if (kind === "special") return .34;
+  if (kind === "super") return .44;
   return .3;
 }
 
@@ -60,12 +63,12 @@ export function pushback(kind) {
   if (kind === "throw") return 560;
   if (kind === "lowfinisher") return 420;
   if (["kick","sweep","dashkick","kick2"].includes(kind)) return 460;
-  if (kind === "special" || kind === "super") return 420;
+  if (kind === "special" || kind === "super") return 300;
   if (["punch2","cpunch2","punch3"].includes(kind)) return 210;
   return 260;
 }
 
 /** Perfect parry: back was tapped (not held) just before impact. */
 export function isPerfectParry(def, now) {
-  return def.blocking && def.backTapAt !== undefined && now - def.backTapAt <= .16 && !def.parryUsed;
+  return def.blocking && def.backTapAt !== undefined && now - def.backTapAt <= .12 && !def.parryUsed;
 }

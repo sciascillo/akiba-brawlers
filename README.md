@@ -17,7 +17,7 @@ e sistemi di combattimento più complessi.
   Niente più singolo file monolitico.
 - **Combo universali** con input buffer e cancel solo a segno:
   F→F→G, F→F→F, F→G, G→F, S+F→S+F→S+G, S+F→F→G, cancel in speciale/super,
-  salto+G→F→G, avanti+G. Damage scaling 100/85/70%, massimo 3 colpi.
+  salto+G→F→G, dash+G. Damage scaling 100/85/70%, massimo 3 colpi.
 - **Camminata indietro animata**: la posa di parata compare solo quando un
   colpo sta arrivando.
 - **Sistemi nuovi**: dash e backdash con scia, presa (J/K, spezzabile),
@@ -38,6 +38,25 @@ e sistemi di combattimento più complessi.
   tremolanti e sfondo titolo rotante tra gli stage.
 - Logo dedicato **Akiba Brawlers Alpha**.
 
+## v0.3 — Fix giocabilità (diagnostica 28/12/2026)
+
+- Cut-in degli occhi solo su speciale e super, non a ogni attacco.
+- Sprite dell'ultima versione dell'originale (WebP + atlas aggiornati):
+  sciascillo blu, mirror nera.
+- IA con probabilità al secondo e decisione chain unica: la difficoltà
+  conta davvero e non dipende dagli Hz del monitor.
+- Stordimento con decadimento, super ribilanciate (sciascillo 60→32 danni
+  potenziali, energia dei proiettili ridotta), Renault FT a 1 colpo
+  (2 in super), lettera super potenziata.
+- Avanti+calcio = calcio normale, dashkick solo da dash; buffer generale
+  per attacchi, salto, dash e presa; niente più pattinamento.
+- Inquadratura stage e NPC come nell'originale, frame KO visibili per
+  tutti, camminata ping-pong, speciali solide senza blend additivo.
+- Caricamento parallelo con barra, niente preload inutili, sheet Odaiba
+  caricata solo se serve; via i BlurFilter, cache delle texture, pool
+  effetti, risoluzione con DPR limitato, touch completo di presa/dash/
+  provocazione, menu navigabili da tastiera e controller.
+
 ## Come si gioca
 
 | Azione | Giocatore 1 | Giocatore 2 |
@@ -53,7 +72,7 @@ e sistemi di combattimento più complessi.
 
 **P** pausa • **M** audio • **Q** menu • **B** hitbox in allenamento.
 Controller PlayStation: □ pugno, △ calcio, R1 speciale, R2 super,
-L2 presa, L1 dash, ○ salto/conferma.
+L1 provocazione, L2 dash, L3 presa, ○ salto/conferma.
 
 ## Tecnica
 
