@@ -12,20 +12,20 @@
 <meta property="og:url" content="https://sciascillo.github.io/akiba-brawlers-alpha/">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{background:#08080d;color:#fff;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 10px 26px;background-image:radial-gradient(900px 500px at 50% -10%,#4a0d16 0%,#08080d 62%)}
-  header{text-align:center;margin-bottom:10px}
-  #logoHead{width:min(540px,92vw);display:block;margin:0 auto;filter:drop-shadow(0 6px 18px rgba(225,6,27,.35))}
+  body{background:#08080d;color:#fff;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:8px 10px 14px;background-image:radial-gradient(900px 500px at 50% -10%,#4a0d16 0%,#08080d 62%)}
+  header{text-align:center;margin-bottom:6px}
+  #logoHead{width:min(340px,72vw);max-height:15vh;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 6px 18px rgba(225,6,27,.35))}
   .logoFallback{font-family:"Arial Black",sans-serif;font-style:italic;font-size:clamp(28px,6vw,52px);text-shadow:0 4px 0 #8f0a18,0 8px 24px #000}
   .sub{color:#ffb020;letter-spacing:5px;font-size:clamp(10px,1.8vw,14px);font-weight:800;margin-top:2px}
-  #wrap{position:relative;width:min(1180px,98vw);aspect-ratio:16/9;border:3px solid #4a121c;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #000,0 18px 60px rgba(225,6,27,.3);background:#0d0d14}
+  #wrap{position:relative;width:min(1180px,98vw,calc((100dvh - 205px)*16/9));min-width:min(98vw,320px);aspect-ratio:16/9;border:3px solid #4a121c;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #000,0 18px 60px rgba(225,6,27,.3);background:#0d0d14}
   #wrap:fullscreen{width:100%;height:100%;border:0;border-radius:0}
   #game,#game canvas{width:100%;height:100%;display:block}
-  #bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  #bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
   #bar button{background:#14141c;color:#f2f4f8;border:2px solid #5a1a24;border-radius:999px;padding:8px 16px;font-weight:800;letter-spacing:1px;cursor:pointer;font-size:13px}
   #bar button:hover{border-color:#ff2233}
-  #help{width:min(1180px,98vw);text-align:center;color:#b8c0cf;font-size:13px;line-height:1.65;margin-top:8px}
+  #help{width:min(1180px,98vw);text-align:center;color:#b8c0cf;font-size:12px;line-height:1.5;margin-top:6px}
   #help b{color:#ff4657}
-  footer{color:#7d8698;font-size:12px;margin-top:14px;text-align:center}
+  footer{color:#7d8698;font-size:12px;margin-top:8px;text-align:center}
   @media (pointer:coarse){body{padding:6px 4px 10px}#wrap{width:99vw;touch-action:none}#help,footer{display:none}}
 </style>
 </head>
@@ -33,7 +33,7 @@
 <header>
   <img id="logoHead" src="assets/logo-alpha.png" alt="Akiba Brawlers Alpha"
        onerror="this.outerHTML='&lt;div class=&quot;logoFallback&quot;&gt;AKIBA BRAWLERS ALPHA&lt;/div&gt;'">
-  <div class="sub">PHASER 3 • v1.0</div>
+  <div class="sub">PHASER 3 • v1.0.2</div>
 </header>
 
 <div id="wrap"><div id="game"></div></div>
@@ -52,7 +52,7 @@
   <b>Controller PlayStation:</b> ○ conferma/salto • ✕ annulla • □ pugno • △ calcio • R1 speciale • R2 super • L1 provocazione • L2 dash • L3 presa • Start pausa
 </div>
 
-<footer>Akiba Brawlers Alpha v1.0 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
+<footer>Akiba Brawlers Alpha v1.0.2 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
 Sprite, stage, musiche e voce forniti da Francesco. Progetto fan-made non commerciale.</footer>
 
 <script src="lib/phaser.min.js"></script>

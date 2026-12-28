@@ -59,7 +59,8 @@ export class BootScene extends Phaser.Scene {
     // Frame sprite dagli atlas del principale (ancora ai piedi via ax).
     for (const [texKey, atlasKey, prefix] of [["sprites","atlas","f-"],["sprites-mirror","atlas-mirror","fm-"]]) {
       const tex = this.textures.get(texKey);
-      const atlas = this.cache.json.get(atlasKey);
+      const atlas = this.cache.json.get(atlasKey) || {};
+      if (tex.key === "__MISSING") continue;
       for (const name in atlas) {
         const [x, y, w, h] = atlas[name];
         if (!tex.has(prefix + name)) tex.add(prefix + name, 0, x, y, w, h);
@@ -71,14 +72,31 @@ export class BootScene extends Phaser.Scene {
     ];
     for (const [texKey, prefix, rects] of crops) {
       const tex = this.textures.get(texKey);
+      if (tex.key === "__MISSING") continue;
       rects.forEach((r, i) => { if (!tex.has(prefix + i)) tex.add(prefix + i, 0, r[0], r[1], r[2], r[3]); });
     }
     const npcTex = this.textures.get("npc");
+    if (npcTex.key !== "__MISSING")
     for (let i = 0; i < 6; i++) for (let pose = 0; pose < 3; pose++)
       if (!npcTex.has(`npc-${i}-${pose}`)) npcTex.add(`npc-${i}-${pose}`, 0, i * 160, pose * 280, 160, 280);
     for (const [key, n] of [["kiryu", 17], ["majima", 24]]) {
       const tex = this.textures.get(key);
+      if (tex.key === "__MISSING") continue;
       for (let i = 0; i < n; i++) if (!tex.has(key + "-" + i)) tex.add(key + "-" + i, 0, i * 84, 0, 84, 100);
+    }
+    // Frame ritagliati stage: niente setCrop a runtime (miniature/bande fuori posto).
+    for (let i = 0; i < 3; i++) {
+      const tex = this.textures.get("akiba" + i);
+      if (tex.key === "__MISSING") continue;
+      if (!tex.has("tv0")) tex.add("tv0", 0, 608, 108, 155, 104);
+      if (!tex.has("tv1")) tex.add("tv1", 0, 608, 228, 155, 104);
+      if (!tex.has("train")) tex.add("train", 0, 930, 55, 563, 165);
+    }
+    const od = this.textures.get("odaiba-sheet");
+    if (od.key !== "__MISSING") {
+      const src = od.getSourceImage(), fw = src.width / 7, fh = src.height / 7;
+      for (let i = 0; i < 49; i++)
+        if (!od.has("od-" + i)) od.add("od-" + i, 0, (i % 7) * fw, Math.floor(i / 7) * fh, fw, fh);
     }
     // Texture generate: punto radiale per particelle/glow, ombra ellittica.
     if (!this.textures.exists("dot")) {

@@ -7,11 +7,19 @@ export const P2 = { left:"ArrowLeft", right:"ArrowRight", jump:"ArrowUp", crouch
   kick:"Period", special:"Slash", super:"Quote", throw:"KeyK", dash:"ShiftRight", taunt:"KeyL" };
 
 const keys = new Set(), pressed = new Set();
+const keySources = new Map(); // code -> Set di sorgenti (tastiera/pad): il rilascio di una non cancella l'altra
 export const touchState = {}; // code -> bool, scritto dai pulsanti touch in FightScene
 
-function setKey(code, down) {
-  if (down) { if (!keys.has(code)) pressed.add(code); keys.add(code); }
-  else keys.delete(code);
+function setKey(code, down, source = "kb") {
+  let srcs = keySources.get(code);
+  if (!srcs) { srcs = new Set(); keySources.set(code, srcs); }
+  if (down) { if (!keys.has(code)) pressed.add(code); srcs.add(source); keys.add(code); }
+  else { srcs.delete(source); if (srcs.size === 0) keys.delete(code); }
+}
+function clearAllInput() {
+  keys.clear(); pressed.clear(); keySources.clear();
+  for (const k in touchState) touchState[k] = false;
+  padPrev.forEach(p => { for (const k in p) p[k] = false; });
 }
 let installed = false;
 export function installKeyboard() {
@@ -21,8 +29,8 @@ export function installKeyboard() {
     audioInit(); setKey(e.code, true);
   });
   window.addEventListener("keyup", e => setKey(e.code, false));
-  window.addEventListener("blur", () => keys.clear());
-  document.addEventListener("visibilitychange", () => { if (document.hidden) keys.clear(); });
+  window.addEventListener("blur", clearAllInput);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clearAllInput(); });
 }
 export function wasPressed(code) { return pressed.has(code); }
 export function clearPressed() { pressed.clear(); }
@@ -58,7 +66,10 @@ export function pollPads() {
   const maps = [P1, P2], pads = navigator.getGamepads();
   for (let i = 0; i < 2; i++) {
     const p = pads[i];
-    if (!p || !p.connected) continue;
+    if (!p || !p.connected) {
+      for (const code in padPrev[i]) if (padPrev[i][code]) { setKey(code, false, "pad" + i); padPrev[i][code] = false; }
+      continue;
+    }
     const b = n => !!(p.buttons[n] && p.buttons[n].pressed);
     const ax = p.axes[0] || 0, ay = p.axes[1] || 0, m = maps[i];
     const state = {
@@ -69,8 +80,8 @@ export function pollPads() {
       Enter: b(1), Escape: b(0), KeyP: b(9),
     };
     for (const code in state) {
-      if (state[code] && !padPrev[i][code]) { audioInit(); setKey(code, true); }
-      else if (!state[code] && padPrev[i][code]) setKey(code, false);
+      if (state[code] && !padPrev[i][code]) { audioInit(); setKey(code, true, "pad" + i); }
+      else if (!state[code] && padPrev[i][code]) setKey(code, false, "pad" + i);
       padPrev[i][code] = state[code];
     }
   }

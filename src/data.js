@@ -53,7 +53,7 @@ export const ATK = {
   retreatpunch: { dur:.34, from:.07, to:.22, range:232, dmg:6,  hitY:210, advance:-70 },
   airpunch:     { dur:.34, from:.09, to:.22, range:186, dmg:6,  hitY:228 },
   airkick:      { dur:.44, from:.14, to:.30, range:214, dmg:9,  hitY:185 },
-  throw:        { dur:.55, from:.12, to:.24, range:150, dmg:12, hitY:190, advance:120 },
+  throw:        { dur:.55, from:.10, to:.30, range:190, dmg:12, hitY:190, advance:300 },
   special:      { dur:.64, from:.32, to:.32, range:0,   dmg:13, hitY:215 },
   super:        { dur:.95, from:.42, to:.42, range:0,   dmg:22, hitY:215 },
 };
@@ -65,9 +65,9 @@ export const ANIM_ALIAS = {
 };
 
 export const DIFFICULTY = {
-  facile:   { label:"Facile",   react:.30, chain:.30, aggression:.65, dmgTaken:1.1 },
-  normale:  { label:"Normale",  react:.45, chain:.50, aggression:.88, dmgTaken:1.0 },
-  difficile:{ label:"Difficile",react:.62, chain:.80, aggression:1.15, dmgTaken:.92 },
+  facile:   { label:"Facile",   react:.30, chain:.25, aggression:.58, dmgTaken:1.1, dmgDealt:.8 },
+  normale:  { label:"Normale",  react:.42, chain:.36, aggression:.72, dmgTaken:1.0, dmgDealt:.9 },
+  difficile:{ label:"Difficile",react:.62, chain:.75, aggression:1.1, dmgTaken:.92, dmgDealt:1.0 },
 };
 
 /** Danno totale potenziale speciale/super per personaggio (bilanciamento). */

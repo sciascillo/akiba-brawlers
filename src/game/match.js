@@ -54,7 +54,7 @@ export class Match {
     if (canBlock && def.blocking) {
       if (!isProjectileKind(kind) && isPerfectParry(def, this.time)) {
         def.parryUsed = true; def.blockT = .3; def.energy = clamp(def.energy + 14, 0, 100);
-        att.hurtT = Math.max(att.hurtT, .3); att.attack = null; att.buffer = null; att.chainHits = 0;
+        att.hurtT = Math.max(att.hurtT, .3); att.attack = null; att.buffer = null; att.chainHits = 0; att.chainT = 0; att.vx = 0;
         this.slow = Math.max(this.slow, .3); this.flash = Math.max(this.flash, .35);
         this.fx("floater", def.x, def.y - 380, "PARATA PERFETTA!", "#7cfc98", 34);
         this.fx("ring", def.x + def.facing * 70, def.y - 220, 0x7cfc98, 150);
@@ -75,13 +75,15 @@ export class Match {
     let real = Math.max(1, Math.round(dmg * att.c.power * scale));
     if (def.side === 1 && this.mode !== "2p" && this.mode !== "training")
       real = Math.max(1, Math.round(real * DIFFICULTY[this.difficulty].dmgTaken));
+    if (att.side === 1 && this.mode !== "2p" && this.mode !== "training" && this.mode !== "cpucpu")
+      real = Math.max(1, Math.round(real * (DIFFICULTY[this.difficulty].dmgDealt ?? 1)));
     def.hp = this.mode === "training" ? Math.max(1, def.hp - real) : Math.max(0, def.hp - real);
     if (!isProjectileKind(kind)) { att.attackHit = true; att.chainHits++; }
     def.chainHits = 0; def.chainT = 0; def.buffer = null; def.lastAttack = null;
     if (kind === "lettera") { def.confuseT = 3; this.fx("floater", def.x, def.y - 360, "CONFUSO!", "#d18cff", 30); }
     def.hurtT = hurtDuration(kind);
     def.dmgWindow += real;
-    if (shouldDizzy(def, real)) {
+    if (def.dizzyT <= 0 && shouldDizzy(def, real)) {
       def.dizzyT = 1.3; def.dmgWindow = 0;
       this.fx("floater", def.x, def.y - 390, "STORDITO!", "#ffd21f", 32);
     }
@@ -110,16 +112,19 @@ export class Match {
 
   endRound(winnerSide, ko) {
     if (this.phase !== "fight") return;
-    this.winner = winnerSide; this.wins[winnerSide]++;
-    const loser = this.fighters[1 - winnerSide], winner = this.fighters[winnerSide];
-    loser.ko = ko; loser.attack = null; winner.attack = null; winner.winPose = true;
+    this.winner = winnerSide;
+    if (winnerSide >= 0) {
+      this.wins[winnerSide]++;
+      const loser = this.fighters[1 - winnerSide], winner = this.fighters[winnerSide];
+      loser.ko = ko; loser.attack = null; winner.attack = null; winner.winPose = true;
+    } else this.fighters.forEach(f => f.attack = null);
     this.projectiles = [];
     this.fx("clearProjectiles"); this.fx("clearCutin");
     this.phase = "roundEnd"; this.phaseT = 0; this.slow = ko ? .85 : 0; this.flash = ko ? .6 : 0;
-    this.fx("announce", ko ? "K.O.!" : "TEMPO!");
+    this.fx("announce", ko ? "K.O.!" : winnerSide < 0 ? "PAREGGIO!" : "TEMPO!");
     voice(ko ? "ko" : "tempo");
     this.maidExcite = 2.2;
-    if (ko) { sfx.ko(); this.fx("ring", loser.x, loser.y - 200, 0xff2233, 260); this.fx("sparks", loser.x, loser.y - 190, 0xffffff, 44, 760); }
+    if (ko) { const loser = this.fighters[1 - winnerSide]; sfx.ko(); this.fx("ring", loser.x, loser.y - 200, 0xff2233, 260); this.fx("sparks", loser.x, loser.y - 190, 0xffffff, 44, 760); }
   }
 
   startAttack(f, kind, opts = {}) {
@@ -155,7 +160,7 @@ export class Match {
     const action = inp.punchP ? "punch" : inp.kickP ? "kick" : inp.specialP ? "special" : inp.superP ? "super" :
       inp.throwP ? "throw" : inp.jumpP ? "jump" : inp.dashP ? "dash" : null;
     if (!action) return;
-    f.buffer = { action, crouch: !!inp.crouch, forward: !!(f.facing > 0 ? inp.right : inp.left), t: .28 };
+    f.buffer = { action, crouch: !!inp.crouch, forward: !!(f.facing > 0 ? inp.right : inp.left), t: .35 };
   }
 
   tryChain(f) {
@@ -242,10 +247,11 @@ export class Match {
         if (!["special","super"].includes(f.attack) && !f.hitDone && f.attackT >= a.from && f.attackT <= a.to) {
           const dx = (opp.x - f.x) * f.facing;
           const vertOk = ["sweep","lowfinisher"].includes(f.attack) ? Math.abs(opp.y - f.y) < 120 : Math.abs(opp.y - f.y) < 205;
-          if (f.attack === "throw" && dx > 20 && dx < a.range && this.time - opp.throwTechAt < .18 && opp.hurtT <= 0) {
-            f.hitDone = true; f.attack = null; f.hurtT = .3; opp.hurtT = 0;
+          if (f.attack === "throw" && dx > 0 && dx < a.range && opp.y >= GROUND - 1 && opp.hurtT <= 0 && opp.dizzyT <= 0 && this.time - opp.throwTechAt < .18) {
+            f.hitDone = true; f.attack = null; f.buffer = null; opp.buffer = null; f.hurtT = .3; opp.hurtT = 0;
             this.fx("floater", (f.x + opp.x) / 2, f.y - 360, "PRESA SPEZZATA!", "#ffffff", 28); sfx.block();
-          } else if (dx > 20 && dx < a.range && vertOk && !opp.ko) {
+          } else if (dx > 0 && dx < a.range && vertOk && !opp.ko &&
+              (f.attack !== "throw" || (opp.y >= GROUND - 1 && opp.hurtT <= 0 && opp.dizzyT <= 0))) {
             f.hitDone = true;
             this.applyHit(f, opp, a.dmg, f.attack, f.x + f.facing * (a.range - 24), f.y - a.hitY);
           }
@@ -293,10 +299,10 @@ export class Match {
             inp.kickP ? "kick" : inp.specialP ? "special" :
             (f.buffer && ["throw","super","punch","kick","special"].includes(f.buffer.action) ? f.buffer.action : null);
           if (act === "throw" && grounded) this.startAttack(f, "throw");
-          else if (act === "super") this.startAttack(f, "super");
+          else if (act === "super") { if (!this.startAttack(f, "super") && f.buffer?.action === "super") f.buffer = null; }
           else if (act === "punch") this.startAttack(f, !grounded ? "airpunch" : (f.crouch ? "cpunch" : "punch"));
           else if (act === "kick") this.startAttack(f, !grounded ? "airkick" : (f.crouch ? "sweep" : (f.dashT > 0 ? "dashkick" : "kick")));
-          else if (act === "special") this.startAttack(f, "special");
+          else if (act === "special") { if (!this.startAttack(f, "special") && f.buffer?.action === "special" && grounded) f.buffer = null; }
         }
       }
     }
@@ -325,6 +331,9 @@ export class Match {
     if (Math.abs(d) < min && Math.abs(a.y - b.y) < 190) {
       const push = (min - Math.abs(d)) / 2 * (d >= 0 ? 1 : -1);
       a.x = clamp(a.x - push, 112, W - 112); b.x = clamp(b.x + push, 112, W - 112);
+      const rest = min - Math.abs(b.x - a.x);
+      if (rest > 0) { if (a.x <= 112) b.x = clamp(b.x + rest, 112, W - 112);
+        else if (b.x >= W - 112) a.x = clamp(a.x - rest, 112, W - 112); }
     }
   }
 
@@ -332,7 +341,9 @@ export class Match {
     for (const p of this.projectiles) {
       if (p.delay > 0) {
         p.delay -= dt;
-        if (p.delay <= 0) { const a0 = this.fighters[p.owner]; if (a0 && !a0.ko) { p.x = a0.x + Math.sign(p.vx) * 120; p.y = a0.y - 215; } }
+        if (p.delay <= 0) { const a0 = this.fighters[p.owner];
+          if (!a0 || a0.ko || a0.hurtT > 0) p.dead = true;
+          else { p.x = a0.x + Math.sign(p.vx) * 120; p.y = a0.y - 215; } }
         continue;
       }
       p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
@@ -341,7 +352,7 @@ export class Match {
         p.shotT -= dt;
         if (p.shotT <= 0) {
           p.shotT = .42; p.shots++;
-          const shell = { kind:"shell", img:null, x:p.x + Math.sign(p.vx) * 190, y:p.y - 52,
+          const shell = { kind:"shell", img:null, x:p.x + Math.sign(p.vx) * 120, y:p.y - 52,
             vx:Math.sign(p.vx) * 980, vy:-40, owner:p.owner, dmg:(p.shellDmg || 10) * (p.scale || 1),
             size:64, scale:1, spin:0, delay:0, t:0, dead:false, sprite:null };
           this.projectiles.push(shell);
@@ -389,15 +400,15 @@ export class Match {
         this.fightAnnounced = true;
         this.fx("announce", "FIGHT!"); voice("fight");
       }
-      if (this.phaseT > 1.05) { this.phase = "fight"; this.phaseT = 0; this.fx("announce", ""); }
+      if (this.phaseT > 1.05) { this.phase = "fight"; this.phaseT = 0; }
     } else if (this.phase === "fight") {
       if (this.mode !== "training") {
         this.timer -= dt;
-        if (this.timer <= 0) { this.timer = 0; this.endRound(this.fighters[0].hp >= this.fighters[1].hp ? 0 : 1, false); }
+        if (this.timer <= 0) { this.timer = 0; const [a,b] = this.fighters; this.endRound(a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1, false); }
       }
     } else if (this.phase === "roundEnd") {
       if (this.phaseT > 2.7) {
-        if (this.wins[this.winner] >= 2) {
+        if (this.winner >= 0 && this.wins[this.winner] >= 2) {
           this.phase = "matchEnd"; this.phaseT = 0;
           this.fx("announce", "");
           const loser = this.fighters[1 - this.winner], winner = this.fighters[this.winner];
@@ -412,8 +423,7 @@ export class Match {
     const inp0 = this.phase === "fight" ? inputs[0] : empty;
     const inp1 = this.phase === "fight" ? inputs[1] : empty;
     this.updateFighter(this.fighters[0], this.fighters[1], inp0, dt);
-    if (this.phase === "fight" || this.phase === "roundEnd")
-      this.updateFighter(this.fighters[1], this.fighters[0], inp1, dt);
+    this.updateFighter(this.fighters[1], this.fighters[0], inp1, dt);
     this.separate();
     if (this.phase === "fight") this.updateProjectiles(dt);
     return null;

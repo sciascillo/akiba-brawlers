@@ -7,16 +7,16 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
   f.aiT -= dt;
   const dist = Math.abs(opp.x - f.x), dir = opp.x > f.x ? 1 : -1;
   if (f.aiT <= 0) {
-    f.aiT = rnd(.16, .38) / diff.aggression;
+    f.aiT = rnd(.24, .5) / diff.aggression;
     const r = Math.random();
     if (dist > 620) f.aiPlan = r < .72 ? "approach" : (r < .88 ? "special" : "jumpin");
     else if (dist > 330) f.aiPlan = r < .6 ? "approach" : (r < .78 ? "special" : (r < .9 ? "jumpin" : "retreat"));
     else if (dist > 215) f.aiPlan = r < .72 ? "approach" : (r < .86 ? "retreat" : "jumpin");
-    else f.aiPlan = r < .55 ? "attack" : (r < .7 ? "block" : (r < .82 ? "retreat" : (r < .92 ? "lowattack" : "throw")));
+    else f.aiPlan = r < .42 ? "attack" : (r < .6 ? "block" : (r < .76 ? "retreat" : (r < .9 ? "lowattack" : "throw")));
     if (opp.attack && dist < 280 && Math.random() < diff.react) f.aiPlan = "block";
     if (projectiles.some(p => p.owner !== f.side && Math.abs(p.x - f.x) < 320) && Math.random() < .55)
       f.aiPlan = Math.random() < .6 ? "block" : "jumpin";
-    if (f.energy >= 50 && dist > 300 && Math.random() < .3) f.aiPlan = "super";
+    if (f.energy >= 50 && dist > 300 && Math.random() < .18) f.aiPlan = "super";
   }
   const held = { left:false, right:false, jump:false, crouch:false };
   const press = new Set();
@@ -35,15 +35,18 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
       const cur = f.attack; let opts = [];
       if (cur === "punch") opts = ["punch","punch","kick","special"];
       else if (cur === "punch2") opts = ["kick","kick","punch","special","super"];
-      else if (cur === "cpunch") opts = ["cpunch","punch"];
+      else if (cur === "cpunch") opts = ["cpunch","punch","lowkick"];
       else if (cur === "cpunch2") opts = ["lowkick"];
-      else if (["kick","dashkick","kick2"].includes(cur)) opts = ["punch","special"];
+      else if (cur === "kick2") opts = ["punch","special","super"];
+      else if (cur === "sweep") opts = ["kick","special"];
+      else if (["kick","dashkick"].includes(cur)) opts = ["punch","special"];
       else if (cur === "airkick" || cur === "airpunch") opts = ["kick","punch"];
       if (f.energy < 25) opts = opts.filter(o => o !== "special");
       if (f.energy < 50) opts = opts.filter(o => o !== "super");
       if (opts.length) {
         const pick = opts[Math.floor(Math.random() * opts.length)];
         if (pick === "lowkick") { held.crouch = true; press.add("kick"); }
+        else if (cur === "cpunch" && pick === "punch") press.add("punch");
         else if (cur === "cpunch" && pick === "cpunch") { held.crouch = true; press.add("punch"); }
         else press.add(pick);
         return out();
@@ -70,7 +73,7 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
       if (f.aiPlan === "throw" && dist < 150) press.add("throw");
       else if (f.aiPlan === "lowattack") { held.crouch = true; press.add(Math.random() < .5 ? "punch" : "kick"); }
       else press.add(dist > 185 ? "kick" : (Math.random() < .56 ? "punch" : "kick"));
-      f.aiPlan = "approach"; f.aiT = rnd(.42, .78) / diff.aggression;
+      f.aiPlan = "approach"; f.aiT = rnd(.6, 1.05) / diff.aggression;
     }
   } else if (f.aiPlan === "special" || f.aiPlan === "super") {
     const need = f.aiPlan === "super" ? 50 : 25;

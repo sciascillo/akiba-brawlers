@@ -134,4 +134,99 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   check("CPU vs CPU 45s stabile", m.fighters.every(f => Number.isFinite(f.hp)));
 }
 
+// Stordimento non si riattiva mentre già stordito
+{
+  const m = fresh();
+  const [a, b] = m.fighters;
+  a.x = 500; b.x = 640; b.dizzyT = 1.0; b.dmgWindow = 41;
+  m.applyHit(a, b, 20, "kick", 600, 400);
+  check("stordimento non riattivato da stordito", b.dizzyT <= 1.0);
+}
+// Presa non prende avversario in aria né in hitstun
+{
+  const m = fresh();
+  m.fighters[0].x = 500; m.fighters[1].x = 620; m.fighters[1].y = 628 - 160; m.fighters[1].vy = 0;
+  const hp0 = m.fighters[1].hp;
+  run(m, .1, () => [press({}, "throw"), emptyInput()]);
+  run(m, .5, idle);
+  check("presa a vuoto contro avversario in aria", m.fighters[1].hp === hp0);
+  const m2 = fresh();
+  m2.fighters[0].x = 500; m2.fighters[1].x = 620; m2.fighters[1].hurtT = .5;
+  const hp1 = m2.fighters[1].hp;
+  run(m2, .1, () => [press({}, "throw"), emptyInput()]);
+  run(m2, .5, idle);
+  check("presa non comboa in hitstun", m2.fighters[1].hp === hp1);
+}
+// Timer a pari vita: pareggio, nessun punto round
+{
+  const m = fresh();
+  m.fighters[0].hp = m.fighters[1].hp = 50; m.timer = .01;
+  run(m, .2, idle);
+  check("pareggio a tempo scaduto", m.phase === "roundEnd" && m.winner === -1 && m.wins[0] === 0 && m.wins[1] === 0);
+  run(m, 4, idle);
+  check("dopo pareggio si riparte dal round successivo", m.round === 2 && m.phase === "fight");
+}
+// Buffer premuto presto nel calcio arriva al cancel
+{
+  const m = fresh();
+  m.fighters[0].x = 500; m.fighters[1].x = 680;
+  const hp0 = m.fighters[1].hp;
+  let t = 0;
+  run(m, 1.4, () => {
+    t += DT; const inp = emptyInput();
+    if (t < DT * 1.5) inp.kickP = true;
+    if (Math.abs(t - .05) < DT / 2) inp.punchP = true;
+    inp.right = true;
+    return [inp, emptyInput()];
+  });
+  check("buffer precoce nel calcio chaina (G-F)", hp0 - m.fighters[1].hp >= 12);
+}
+// Cartucce ritardate cancellate se interrotto
+{
+  const m = fresh("cpu", [0, 1]);
+  m.fighters[0].x = 300; m.fighters[1].x = 900; m.fighters[0].energy = 100;
+  run(m, .1, () => [press({}, "special"), emptyInput()]);
+  run(m, .35, idle); // spawn avvenuto, cartucce in delay
+  m.fighters[0].hurtT = .6; // interrotto
+  run(m, 1.2, idle);
+  check("cartucce in delay cancellate da interruzione (solo la prima in volo colpisce)", m.fighters[1].hp >= m.fighters[1].c.maxHp - 7);
+}
+// Separazione all'angolo mantiene distanza minima
+{
+  const m = fresh();
+  m.fighters[0].x = 112; m.fighters[1].x = 150;
+  m.separate();
+  check("separazione all'angolo", Math.abs(m.fighters[1].x - m.fighters[0].x) >= 112);
+}
+// Energia insufficiente: un solo avviso, niente spam dal buffer
+{
+  let floaters = 0;
+  const m = new Match({ mode: "cpu", difficulty: "normale", chosen: [0, 1],
+    hooks: { floater: () => floaters++ } });
+  m.startRound(); run(m, 1.2, idle);
+  m.fighters[0].energy = 0;
+  run(m, DT, () => [press({}, "special"), emptyInput()]);
+  run(m, .6, idle);
+  check("avviso energia una volta sola", floaters === 1);
+}
+
+// Presa affidabile da distanza ravvicinata sensata (175px, oltre la separazione 112)
+{
+  const m = fresh();
+  m.fighters[0].x = 500; m.fighters[1].x = 675;
+  const hp0 = m.fighters[1].hp;
+  run(m, .1, () => [press({}, "throw"), emptyInput()]);
+  run(m, .8, idle);
+  check("presa a segno da 175px", m.fighters[1].hp < hp0);
+}
+// CPU Normale contro parata intermittente (70% del tempo): nessun KO in 20 s
+{
+  const m = fresh("cpu", [0, 1]);
+  let t = 0;
+  run(m, 20, (mm) => { t += DT;
+    return [{ ...emptyInput(), left: (t % 1) < .7 },
+      aiInput(mm.fighters[1], mm.fighters[0], DT, "normale", mm.projectiles)]; });
+  check(`CPU Normale vs parata 70% (hp ${Math.round(m.fighters[0].hp)})`,
+    m.fighters[0].hp > 0 && m.phase === "fight");
+}
 console.log(`\n${n} TEST SIMULAZIONE SUPERATI`);

@@ -15,8 +15,7 @@ new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
     fullscreenTarget: "wrap",
   },
-  fps: { target: 60, forceSetTimeOut: true },
-  input: { gamepad: true },
+  input: { gamepad: true, activePointers: 4 },
   render: { antialias: true, roundPixels: false },
   scene: [BootScene, IntroScene, TitleScene, SelectScene, StageSelectScene, VersusScene, FightScene, MatchEndScene],
 });

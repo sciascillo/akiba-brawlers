@@ -50,6 +50,9 @@ export class FightScene extends Phaser.Scene {
     });
     this.match.startRound();
     this.input.on("pointerdown", () => audioInit());
+    this.onBlur = () => { if (!this.paused && this.match.phase === "fight") this.setPaused(true); };
+    window.addEventListener("blur", this.onBlur);
+    this.events.once("shutdown", () => window.removeEventListener("blur", this.onBlur));
   }
 
   /* ---------- Stage ---------- */
@@ -73,7 +76,7 @@ export class FightScene extends Phaser.Scene {
     if (lightCols[st.id]) {
       for (let i = 0; i < 16; i++) {
         const seed = i * 137.5 + st.id.length * 31;
-        const g = this.add.image(((seed * 73) % 1000) / 1000 * W, 60 + ((seed * 41) % 430), "dot")
+        const g = this.add.image(110 + ((seed * 73) % 1000) / 1000 * (W - 220), 120 + ((seed * 41) % 380), "dot")
           .setTint(lightCols[st.id][i % 4]).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.14);
         g.setScale(2.2 + (i % 5) * 1.1);
         this.stageFx.add(g);
@@ -91,8 +94,8 @@ export class FightScene extends Phaser.Scene {
       return { root, spr, x, groundY, hgt, dir, phase: i * 1.37, depth, baseW: spr.displayWidth };
     };
     if (st.id === "akihabara") {
-      this.extra.tv = [0, 1].map(() => { const s = this.add.image(0, 0, "akiba0").setOrigin(0, 0); this.stageFx.add(s); return s; });
-      this.extra.train = [0, 1].map(() => { const s = this.add.image(0, 0, "akiba0").setOrigin(0, 0); this.stageFx.add(s); return s; });
+      this.extra.tv = [0, 1].map(i => { const s = this.add.image(0, 0, "akiba0", "tv" + i).setOrigin(0, 0).setVisible(false); this.stageFx.add(s); return s; });
+      this.extra.train = [0, 1].map(() => { const s = this.add.image(0, 0, "akiba0", "train").setOrigin(0, 0).setVisible(false); this.stageFx.add(s); return s; });
       for (let i = 0; i < 6; i++) {
         const left = i < 3, slot = i % 3;
         this.maids.push(makeMaid(i, left ? 74 + slot * 92 : W - 74 - slot * 92, GROUND - 58, 128, left ? 1 : -1));
@@ -120,8 +123,8 @@ export class FightScene extends Phaser.Scene {
         this.npcLayer.add(spr);
         this.npcs.push({ spr, i, h: sp[2], x: sp[0], y: sp[1] });
       });
-      this.extra.kiryu = this.add.image(622, 510, "kiryu", "kiryu-0").setOrigin(.5, 1).setDisplaySize(34, 40);
-      this.extra.majima = this.add.image(659, 510, "majima", "majima-0").setOrigin(.5, 1).setDisplaySize(34, 40);
+      this.extra.kiryu = this.add.image(622, 470, "kiryu", "kiryu-0").setOrigin(.5, 1).setDisplaySize(34, 40);
+      this.extra.majima = this.add.image(659, 470, "majima", "majima-0").setOrigin(.5, 1).setDisplaySize(34, 40);
       this.npcLayer.add([this.extra.kiryu, this.extra.majima]);
     }
     if (st.id === "odaiba") {
@@ -179,15 +182,13 @@ export class FightScene extends Phaser.Scene {
       const sx = bw / 1493, sy = bh / 640;
       this.extra.tv.forEach((s, i) => {
         const r = [[608,108,155,104],[608,228,155,104]][i];
-        s.setTexture("akiba" + this.akibaIdx);
-        s.setCrop(r[0], r[1], r[2], r[3]);
+        s.setTexture("akiba" + this.akibaIdx, "tv" + i).setVisible(true);
         s.setPosition(bx + r[0] * sx, by + r[1] * sy).setDisplaySize(r[2] * sx, r[3] * sy);
       });
       const ph = (t % 6) / 2, i0 = Math.floor(ph) % 3, i1 = (i0 + 1) % 3, a = ph - Math.floor(ph);
       [[i0, 1], [i1, a]].forEach(([fi, al], k) => {
         const s = this.extra.train[k];
-        s.setTexture("akiba" + fi);
-        s.setCrop(930, 55, 563, 165);
+        s.setTexture("akiba" + fi, "train").setVisible(true);
         s.setPosition(bx + 930 * sx, by + 55 * sy).setDisplaySize(563 * sx, 165 * sy).setAlpha(al);
       });
     }
@@ -206,11 +207,11 @@ export class FightScene extends Phaser.Scene {
       const fr = Math.floor(t * 6);
       if (this.extra.kiryu) {
         this.extra.kiryu.setFrame("kiryu-" + (fr % 17)).setDisplaySize(34, 40);
-        this.extra.kiryu.y = 510 - Math.abs(Math.sin(t * 6)) * 3;
+        this.extra.kiryu.y = 470 - Math.abs(Math.sin(t * 6)) * 3;
       }
       if (this.extra.majima) {
         this.extra.majima.setFrame("majima-" + ((fr + 8) % 24)).setDisplaySize(34, 40);
-        this.extra.majima.y = 510 - Math.abs(Math.cos(t * 6)) * 3;
+        this.extra.majima.y = 470 - Math.abs(Math.cos(t * 6)) * 3;
       }
       for (const n of this.npcs) {
         const pose = Math.floor(t * 1.2 + n.i) % 3;
@@ -225,10 +226,7 @@ export class FightScene extends Phaser.Scene {
       else if (cyc < 11) { idx = Math.min(48, Math.floor((cyc - 3) / 8 * 49)); crowdA = (cyc - 3) / 8; flash = 1; }
       else if (cyc < 19) { idx = 48; crowdA = 1; flash = 1; }
       else if (cyc < 24) { idx = Math.max(0, 48 - Math.floor((cyc - 19) / 5 * 49)); crowdA = 1 - (cyc - 19) / 5; }
-      const sheet = this.textures.get("odaiba-sheet").getSourceImage();
-      const fw = sheet.width / 7, fh = sheet.height / 7;
-      this.stageImg.setTexture("odaiba-sheet");
-      this.stageImg.setCrop((idx % 7) * fw, Math.floor(idx / 7) * fh, fw, fh);
+      this.stageImg.setTexture("odaiba-sheet", "od-" + idx);
       this.stageImg.setDisplaySize(bw, bh).setPosition(bx, by);
       const cw = bw * .62, crowd = this.extra.crowd;
       crowd.setDisplaySize(cw, cw * crowd.height / crowd.width);
@@ -404,10 +402,7 @@ export class FightScene extends Phaser.Scene {
     bg.fillStyle(0x0a0a10, 1).fillRect(-40, 250, W + 80, 172);
     bg.fillStyle(0xe1061b, 1).fillRect(-40, 250, W + 80, 6).fillRect(-40, 416, W + 80, 6);
     const eyes = this.add.image(W/2, 336, "eyes-" + f.c.id);
-    eyes.setScale(Math.max(W * 1.15 / eyes.width, 160 / eyes.height));
-    const maskShape = this.make.graphics({ x: 0, y: 0 }, false);
-    maskShape.fillStyle(0xffffff).fillRect(0, 256, W, 160);
-    eyes.setMask(maskShape.createGeometryMask());
+    eyes.setDisplaySize(W + 80, 160); // niente mask: non seguirebbe lo slide del container
     const label = this.add.text(W/2, 452,
       `${f.c.name.toUpperCase()} — ${(isSuper ? f.c.super : f.c.special).toUpperCase()}`,
       { fontFamily: FONT, fontSize: "32px", fontStyle: "italic", color: "#ffffff",
@@ -417,10 +412,13 @@ export class FightScene extends Phaser.Scene {
     band.x = dir * W * .55; band.alpha = 0;
     this.tweens.add({ targets: band, x: 0, alpha: 1, duration: 140, ease: "Quad.easeOut" });
     this.tweens.add({ targets: band, x: -dir * W * .55, alpha: 0, delay: isSuper ? 650 : 430,
-      duration: 180, ease: "Quad.easeIn", onComplete: () => { band.destroy(); if (this.cutin === band) this.cutin = null; } });
+      duration: 180, ease: "Quad.easeIn",
+      onComplete: () => { band.destroy(); if (this.cutin === band) this.cutin = null; } });
     this.cutin = band;
   }
-  clearCutin() { if (this.cutin) { this.cutin.destroy(); this.cutin = null; } }
+  clearCutin() {
+    if (this.cutin) { this.tweens.killTweensOf(this.cutin); this.cutin.destroy(); this.cutin = null; }
+  }
 
   spawnProjectileView(p, f) {
     let spr;
@@ -440,13 +438,13 @@ export class FightScene extends Phaser.Scene {
     p.sprite = cont; p.spriteImg = spr; p.spriteGlow = glow;
     cont.setVisible(p.delay <= 0);
   }
-  syncProjectiles() {
+  syncProjectiles(dt = 1/60) {
     for (const p of this.match.projectiles) {
       if (!p.sprite) continue;
       p.sprite.setVisible(p.delay <= 0);
       p.spriteImg.setPosition(p.x, p.y);
       p.spriteGlow.setPosition(p.x, p.y);
-      if (p.spin) p.spriteImg.rotation += p.spin / 60;
+      if (p.spin) p.spriteImg.rotation += p.spin * dt;
     }
   }
 
@@ -461,8 +459,8 @@ export class FightScene extends Phaser.Scene {
     this.comboTexts = [0, 1].map(i => this.add.text(i === 0 ? 50 : W - 50, 180, "", {
       fontFamily: FONT, fontSize: "40px", fontStyle: "italic", color: "#ff4657",
       stroke: "#5a0a12", strokeThickness: 5 }).setOrigin(i === 0 ? 0 : 1, .5).setDepth(56));
-    this.announceImg = this.add.image(W/2, H * .34, "ann-round1").setDepth(58).setVisible(false);
-    this.announceText = this.add.text(W/2, H * .34, "", { fontFamily: FONT, fontSize: "72px",
+    this.announceImg = this.add.image(W/2, H * .30, "ann-round1").setDepth(58).setVisible(false);
+    this.announceText = this.add.text(W/2, H * .30, "", { fontFamily: FONT, fontSize: "72px",
       fontStyle: "italic", color: "#fff", stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5).setDepth(58);
     this.trainingText = this.add.text(14, H - 86, "", { fontFamily: "Arial", fontSize: "17px", color: "#fff",
       backgroundColor: "rgba(0,0,0,.72)", padding: { x: 10, y: 8 } }).setDepth(56).setVisible(this.mode === "training");
@@ -476,23 +474,25 @@ export class FightScene extends Phaser.Scene {
       "FIGHT!":"fight", "K.O.!":"ko", "TEMPO!":"tempo" }[txt];
     if (key) {
       this.announceImg.setTexture("ann-" + key).setVisible(true);
-      this.announceImg.setScale(Math.min(620 / this.announceImg.width, 300 / this.announceImg.height));
+      this.announceImg.setScale(Math.min(470 / this.announceImg.width, 185 / this.announceImg.height));
       this.announceImg.setAlpha(1);
       this.tweens.killTweensOf(this.announceImg);
       this.announceImg.setScale(this.announceImg.scale * 1.8);
       this.tweens.add({ targets: this.announceImg,
-        scale: Math.min(620 / this.announceImg.width, 300 / this.announceImg.height),
+        scale: Math.min(470 / this.announceImg.width, 185 / this.announceImg.height),
         duration: 320, ease: "Back.easeOut" });
       this.announceText.setText("");
+      this.tweens.add({ targets: this.announceImg, alpha: 0, delay: txt === "FIGHT!" ? 550 : 1100,
+        duration: 300, onComplete: () => this.announceImg.setVisible(false) });
     } else {
       this.announceImg.setVisible(false);
       this.announceText.setText(txt);
     }
   }
-  drawHud() {
+  drawHud(dt = 1/60) {
     const g = this.hud; g.clear();
     this.match.fighters.forEach((f, i) => {
-      f.dhp += (f.hp - f.dhp) * .08;
+      f.dhp += (f.hp - f.dhp) * Math.min(1, dt * 5);
       if (Math.abs(f.hp - f.dhp) < .2) f.dhp = f.hp;
       const w = 500, x = i === 0 ? 24 : W - 24 - w;
       g.fillStyle(0x000000, .65).fillRect(x, 48, w, 20);
@@ -539,7 +539,7 @@ export class FightScene extends Phaser.Scene {
   /* ---------- Touch ---------- */
   buildTouch() {
     this.touchButtons = [];
-    if (!("ontouchstart" in window) && !navigator.maxTouchPoints) return;
+    if (!window.matchMedia || !window.matchMedia("(pointer: coarse)").matches) return; // niente touch su desktop con touchscreen
     const mk = (x, y, label, code) => {
       const c = this.add.circle(x, y, 42, 0x101018, .55).setStrokeStyle(2, 0xff4657, .8)
         .setDepth(65).setInteractive();
@@ -547,7 +547,7 @@ export class FightScene extends Phaser.Scene {
         .setOrigin(.5).setDepth(66);
       c.on("pointerdown", () => { audioInit(); touchState[code] = true; touchState[code + "P"] = true; c.setFillStyle(0xb30d1e, .85); });
       const off = () => { touchState[code] = false; c.setFillStyle(0x101018, .55); };
-      c.on("pointerup", off); c.on("pointerout", off);
+      c.on("pointerup", off); c.on("pointerout", off); c.on("pointercancel", off); c.on("pointerupoutside", off);
       this.touchButtons.push(c, t);
     };
     mk(70, H - 70, "◀", "KeyA"); mk(170, H - 70, "▶", "KeyD");
@@ -559,6 +559,12 @@ export class FightScene extends Phaser.Scene {
     mk(W - 370, H - 70, "PROV.", "KeyT");
   }
 
+  setPaused(on) {
+    this.paused = on;
+    this.pauseText.setVisible(on);
+    if (on) { pauseBgm(); this.tweens.pauseAll(); }
+    else { resumeBgm(); this.tweens.resumeAll(); }
+  }
   getInputs(dt) {
     const m = this.match;
     let inp0, inp1;
@@ -576,7 +582,8 @@ export class FightScene extends Phaser.Scene {
     [inp0, inp1].forEach((inp, i) => {
       if (m.fighters[i].confuseT > 0) {
         const sw = (a, b) => { const v = inp[a]; inp[a] = inp[b]; inp[b] = v; };
-        sw("left", "right"); sw("jump", "crouch"); sw("jumpP", "crouchP"); sw("punchP", "kickP");
+        sw("left", "right"); sw("leftP", "rightP"); sw("jump", "crouch"); sw("jumpP", "crouchP");
+        sw("punchP", "kickP"); sw("specialP", "superP");
       }
     });
     return [inp0, inp1];
@@ -588,12 +595,11 @@ export class FightScene extends Phaser.Scene {
     if (wasPressed("KeyF") && this.match.phase === "matchEnd") this.scale.toggleFullscreen();
     if (wasPressed("KeyQ")) { clearPressed(); resumeBgm(); this.scene.start("Title"); return; }
     if (this.mode === "training" && wasPressed("KeyB")) this.showHitbox = !this.showHitbox;
-    if (wasPressed("KeyP") && this.match.phase !== "matchEnd") {
-      this.paused = !this.paused;
-      this.pauseText.setVisible(this.paused);
-      if (this.paused) pauseBgm(); else resumeBgm();
+    if (wasPressed("KeyP") && this.match.phase !== "matchEnd") this.setPaused(!this.paused);
+    if (this.paused) {
+      for (const k in touchState) if (k.endsWith("P")) touchState[k] = false;
+      clearPressed(); return;
     }
-    if (this.paused) { clearPressed(); return; }
 
     const dt = clamp(deltaMs / 1000, 0, .05);
     const result = this.match.step(dt, this.getInputs(dt));
@@ -603,10 +609,12 @@ export class FightScene extends Phaser.Scene {
 
     this.updateStageFx(dt);
     this.match.fighters.forEach((f, i) => this.drawFighter(f, this.fighterViews[i]));
-    this.syncProjectiles();
-    this.drawHud();
-    if (this.match.shake > 0) this.cameras.main.shake(60, this.match.shake / 4000);
-    if (this.match.flash > .45) this.cameras.main.flash(120, 255, 255, 255);
+    this.syncProjectiles(dt);
+    this.drawHud(dt);
+    if (this.match.shake > (this.prevShake || 0)) this.cameras.main.shake(90, this.match.shake / 4000);
+    this.prevShake = this.match.shake;
+    if (this.match.flash > .45 && (this.prevFlash || 0) <= .45) this.cameras.main.flash(120, 255, 255, 255);
+    this.prevFlash = this.match.flash;
 
     if (result === "matchEnd") {
       this.registry.set("winner", this.match.winner);
