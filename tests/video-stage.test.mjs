@@ -15,8 +15,19 @@ const pkg = JSON.parse(read("package.json"));
 check("file video presente in assets/stages", existsSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)));
 check("video ~2,3 MB", statSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)).size > 2_000_000);
 check("data dichiara video Akihabara", data.includes('video:"assets/stages/akihabara-3d-loop.mp4"'));
-check("video caricato in Fight preload, non in Boot (menu non bloccato)",
-  fight.includes('this.load.video("akihabara-3d-loop"') && !boot.includes("akihabara-3d-loop.mp4"));
+check("NESSUN preload video bloccante in Fight (bug VS v1.0.9)",
+  !/^\s*preload\s*\(/m.test(fight) && !boot.includes("akihabara-3d-loop.mp4"));
+check("video asincrono da create sopra poster, load.start esplicito",
+  fight.includes("startStageVideoAsync(bw, bh, img.y)") &&
+  fight.includes('this.load.video("akihabara-3d-loop"') &&
+  fight.includes("this.load.start()") &&
+  fight.includes("filecomplete-video-akihabara-3d-loop"));
+check("timeout 8s e loaderror: fallback poster, partita giocabile",
+  fight.includes("this.time.delayedCall(8000") &&
+  fight.includes('this.load.on("loaderror", onErr)') &&
+  fight.includes("settled = true; cleanup();"));
+check("video nascosto finche non playing, niente frame nero sul poster",
+  fight.includes(".setVisible(false)") && fight.includes('vid.on("playing"'));
 check("streaming senza audio, cache-busting versione",
   fight.includes(`akihabara-3d-loop.mp4?v=${pkg.version}", "canplay", false, true`));
 check("loop muto autoplay", fight.includes("vid.setMute(true)") && fight.includes("vid.play(true)"));

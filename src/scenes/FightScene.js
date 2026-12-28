@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.9";
-import { Match } from "../game/match.js?v=1.0.9";
-import { aiInput } from "../game/ai.js?v=1.0.9";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.9";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.9";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.9";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.10";
+import { Match } from "../game/match.js?v=1.0.10";
+import { aiInput } from "../game/ai.js?v=1.0.10";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.10";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.10";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.10";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -17,16 +17,11 @@ const MAID_PICKS = [3, 10, 17, 24, 5, 12, 19, 26, 8, 15, 22, 1, 9, 16, 23, 6];
 export class FightScene extends Phaser.Scene {
   constructor() { super("Fight"); }
 
-  preload() {
-    // Video-sfondo 3D Akihabara approvato: caricato solo entrando in
-    // Fight (il menu non aspetta 2,3 MB), in streaming (asBlob=false),
-    // senza audio. Se fallisce, resta il poster/fallback stage-akihabara.
-    const idx = resolveStageIdx(this.registry.get("stageIdx"));
-    if (STAGES[idx].id === "akihabara" && !this.cache.video.exists("akihabara-3d-loop")) {
-      this.load.video("akihabara-3d-loop",
-        "assets/stages/akihabara-3d-loop.mp4?v=1.0.9", "canplay", false, true);
-    }
-  }
+  // NIENTE preload() in Fight: Phaser aspetta la fine del preload prima
+  // di chiamare create(), e un video che non emette mai "canplay" in un
+  // browser lasciava il gioco bloccato sulla schermata VS (bug v1.0.9).
+  // Il video-sfondo si carica in modo asincrono da create(), sopra il
+  // poster già visibile: la partita parte subito comunque.
 
   create() {
     this.mode = this.registry.get("mode");
@@ -104,17 +99,8 @@ export class FightScene extends Phaser.Scene {
     img.setPosition((W - bw) / 2, H - bh - 58);
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
     this.stageVideo = null;
-    if (st.id === "akihabara" && this.cache.video.exists("akihabara-3d-loop")) {
-      // Stessa area dell'immagine precedente (bw=W*1.04, fondo H-bh-58):
-      // strada del video coerente coi piedi dei lottatori (GROUND=628).
-      const vid = this.add.video(W / 2, img.y + bh / 2, "akihabara-3d-loop")
-        .setOrigin(.5, .5).setDepth(1);
-      vid.setDisplaySize(bw, bh);
-      vid.setMute(true);
-      vid.on("error", () => this.destroyStageVideo()); // fallback: resta il poster
-      this.stageVideo = vid;
-      vid.play(true); // loop, muto (autoplay consentito)
-    }
+    this.stageVideoToken = (this.stageVideoToken || 0) + 1;
+    if (st.id === "akihabara") this.startStageVideoAsync(bw, bh, img.y);
     // Raccordi morbidi cielo/pavimento + vignetta HUD, come il principale:
     // niente banda piatta sotto lo stage né taglio netto in alto.
     const blend = this.add.graphics().setDepth(2);
@@ -690,6 +676,47 @@ export class FightScene extends Phaser.Scene {
     mk(W - 370, H - 70, "PROV.", "KeyT");
   }
 
+  startStageVideoAsync(bw, bh, imgY) {
+    const token = this.stageVideoToken;
+    const attach = () => {
+      if (token !== this.stageVideoToken || this.stageVideo) return;
+      if (!this.cache.video.exists("akihabara-3d-loop")) return;
+      // Stessa area del poster (bw=W*1.04, fondo H-bh-58): strada del
+      // video coerente coi piedi dei lottatori (GROUND=628).
+      const vid = this.add.video(W / 2, imgY + bh / 2, "akihabara-3d-loop")
+        .setOrigin(.5, .5).setDepth(1).setVisible(false);
+      vid.setDisplaySize(bw, bh);
+      vid.setMute(true);
+      vid.on("error", () => this.destroyStageVideo()); // fallback: resta il poster
+      vid.on("playing", () => { if (this.stageVideo === vid) vid.setVisible(true); });
+      this.stageVideo = vid;
+      if (!this.paused && !document.hidden) vid.play(true); // loop, muto
+    };
+    if (this.cache.video.exists("akihabara-3d-loop")) { attach(); return; }
+    // Caricamento asincrono NON bloccante: create() è già avvenuta, il
+    // poster è visibile e la partita è giocabile. Timeout 8s: se il
+    // video non è pronto, si resta sul poster per questo match.
+    let settled = false;
+    const cleanup = () => {
+      this.load.off("filecomplete-video-akihabara-3d-loop", onDone);
+      this.load.off("loaderror", onErr);
+      if (this.stageVideoTimeout) { this.stageVideoTimeout.remove(false); this.stageVideoTimeout = null; }
+    };
+    const onDone = () => { if (settled) return; settled = true; cleanup(); attach(); };
+    const onErr = file => {
+      if (!file || file.key !== "akihabara-3d-loop" || settled) return;
+      settled = true; cleanup(); // fallback poster, partita invariata
+    };
+    this.stageVideoCleanup = cleanup;
+    this.load.on("filecomplete-video-akihabara-3d-loop", onDone);
+    this.load.on("loaderror", onErr);
+    this.stageVideoTimeout = this.time.delayedCall(8000, () => {
+      if (settled) return; settled = true; cleanup();
+    });
+    this.load.video("akihabara-3d-loop",
+      "assets/stages/akihabara-3d-loop.mp4?v=1.0.10", "canplay", false, true);
+    this.load.start();
+  }
   pauseStageVideo() { if (this.stageVideo && this.stageVideo.isPlaying()) this.stageVideo.pause(); }
   resumeStageVideo() {
     if (!this.stageVideo || document.hidden) return;
@@ -697,6 +724,8 @@ export class FightScene extends Phaser.Scene {
     else if (!this.stageVideo.isPlaying()) this.stageVideo.play(true);
   }
   destroyStageVideo() {
+    this.stageVideoToken = (this.stageVideoToken || 0) + 1; // invalida attach tardivi
+    if (this.stageVideoCleanup) { this.stageVideoCleanup(); this.stageVideoCleanup = null; }
     if (!this.stageVideo) return;
     const vid = this.stageVideo; this.stageVideo = null;
     try { vid.stop(); } catch (e) {}
