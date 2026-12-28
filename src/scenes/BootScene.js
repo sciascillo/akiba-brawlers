@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.8";
-import { installKeyboard } from "../input.js?v=1.0.8";
+import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.9";
+import { installKeyboard } from "../input.js?v=1.0.9";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -36,9 +36,8 @@ export class BootScene extends Phaser.Scene {
     L.image("intro", "assets/intro-aislop-v2.png");
     L.image("maids", "assets/maids-v2.png");
     for (const st of STAGES) L.image("stage-" + st.id, st.file);
-    L.image("akiba0", "assets/stages/akihabara-0.jpg");
-    L.image("akiba1", "assets/stages/akihabara-1.jpg");
-    L.image("akiba2", "assets/stages/akihabara-2.jpg");
+    // Niente frame TV/treno Akihabara: lo stage è il video-sfondo 3D,
+    // caricato solo in FightScene (menu non bloccato), poster = stage-akihabara.
     L.image("torre", "assets/stages/den-den-town-torre.png");
     L.image("npc", "assets/stages/kabukicho-npc.png");
     L.image("kiryu", "assets/stages/kabukicho-kiryu.png");
@@ -82,15 +81,6 @@ export class BootScene extends Phaser.Scene {
       const tex = this.textures.get(key);
       if (tex.key === "__MISSING") continue;
       for (let i = 0; i < n; i++) if (!tex.has(key + "-" + i)) tex.add(key + "-" + i, 0, i * 84, 0, 84, 100);
-    }
-    // Frame ritagliati stage: niente setCrop a runtime (miniature/bande fuori posto).
-    // Solo i frame col treno: la base ponte-vuoto non ha crop treno.
-    for (const key of ["akiba0", "akiba1", "akiba2"]) {
-      const tex = this.textures.get(key);
-      if (tex.key === "__MISSING") continue;
-      if (!tex.has("tv0")) tex.add("tv0", 0, 608, 108, 155, 104);
-      if (!tex.has("tv1")) tex.add("tv1", 0, 608, 228, 155, 104);
-      if (!tex.has("train")) tex.add("train", 0, 930, 55, 563, 165);
     }
     // Frame card per StageSelect: crop centrale in proporzione 276x140 su
     // ogni stage, così le card non usano maschere geometriche a runtime.

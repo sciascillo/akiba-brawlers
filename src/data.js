@@ -57,7 +57,7 @@ export function arcadeOrderFor(idx, rng = Math.random) {
 }
 
 export const STAGES = [
-  { id:"akihabara", unlocked:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, insegne e cavalcavia.", file:"assets/stages/akihabara.jpg", rain:0, tint:0xffffff },
+  { id:"akihabara", unlocked:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, insegne e cavalcavia.", file:"assets/stages/akihabara.jpg", video:"assets/stages/akihabara-3d-loop.mp4", rain:0, tint:0xffffff },
   { id:"sensoji", unlocked:false, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi.", file:"assets/stages/sensoji-asakusa.jpg", rain:0, tint:0xffe3c2 },
   { id:"dotonbori", unlocked:false, name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
   { id:"kabukicho", unlocked:false, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },

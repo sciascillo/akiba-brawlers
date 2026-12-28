@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.8";
-import { Match } from "../game/match.js?v=1.0.8";
-import { aiInput } from "../game/ai.js?v=1.0.8";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.8";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.8";
-import { smoothstep, pingpongIndex, breath, trainMotion, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.8";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.9";
+import { Match } from "../game/match.js?v=1.0.9";
+import { aiInput } from "../game/ai.js?v=1.0.9";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.9";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.9";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.9";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -16,6 +16,17 @@ const MAID_PICKS = [3, 10, 17, 24, 5, 12, 19, 26, 8, 15, 22, 1, 9, 16, 23, 6];
 
 export class FightScene extends Phaser.Scene {
   constructor() { super("Fight"); }
+
+  preload() {
+    // Video-sfondo 3D Akihabara approvato: caricato solo entrando in
+    // Fight (il menu non aspetta 2,3 MB), in streaming (asBlob=false),
+    // senza audio. Se fallisce, resta il poster/fallback stage-akihabara.
+    const idx = resolveStageIdx(this.registry.get("stageIdx"));
+    if (STAGES[idx].id === "akihabara" && !this.cache.video.exists("akihabara-3d-loop")) {
+      this.load.video("akihabara-3d-loop",
+        "assets/stages/akihabara-3d-loop.mp4?v=1.0.9", "canplay", false, true);
+    }
+  }
 
   create() {
     this.mode = this.registry.get("mode");
@@ -61,8 +72,17 @@ export class FightScene extends Phaser.Scene {
     this.input.on("pointerdown", () => audioInit());
     this.onBlur = () => { if (!this.paused && this.match.phase === "fight") this.setPaused(true); };
     window.addEventListener("blur", this.onBlur);
+    this.onVisibility = () => {
+      if (document.hidden) {
+        this.pauseStageVideo();
+        if (!this.paused && this.match.phase === "fight") this.setPaused(true);
+      } else if (!this.paused) this.resumeStageVideo();
+    };
+    document.addEventListener("visibilitychange", this.onVisibility);
     this.events.once("shutdown", () => {
       window.removeEventListener("blur", this.onBlur);
+      document.removeEventListener("visibilitychange", this.onVisibility);
+      this.destroyStageVideo();
       for (const k in touchState) touchState[k] = false;
     });
   }
@@ -71,10 +91,10 @@ export class FightScene extends Phaser.Scene {
   buildStage() {
     this.cameras.main.setBackgroundColor(0x0d0d14);
     const st = this.stage;
-    // Akihabara: base = akihabara.jpg (ponte vuoto). I layer treno si
-    // accendono solo durante il passaggio: a ponte vuoto non resta nessun
-    // rettangolo crop di un'altra immagine in alto a destra.
-    // Niente tint sullo stage: il principale lo mostra coi colori veri.
+    // Akihabara: video-sfondo 3D in loop approvato da Francesco sopra il
+    // poster/fallback akihabara.jpg. Niente più treno/maid/TV/bagliori
+    // disegnati a codice per questo livello: sono tutti nel video.
+    // Niente tint sullo stage: colori veri.
     const sky = this.add.graphics().setDepth(0);
     sky.fillGradientStyle(0x14101f, 0x14101f, 0x0b0b12, 0x0b0b12, 1).fillRect(0, 0, W, H);
     const img = this.add.image(0, 0, "stage-" + st.id)
@@ -83,6 +103,18 @@ export class FightScene extends Phaser.Scene {
     img.setDisplaySize(bw, bh);
     img.setPosition((W - bw) / 2, H - bh - 58);
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
+    this.stageVideo = null;
+    if (st.id === "akihabara" && this.cache.video.exists("akihabara-3d-loop")) {
+      // Stessa area dell'immagine precedente (bw=W*1.04, fondo H-bh-58):
+      // strada del video coerente coi piedi dei lottatori (GROUND=628).
+      const vid = this.add.video(W / 2, img.y + bh / 2, "akihabara-3d-loop")
+        .setOrigin(.5, .5).setDepth(1);
+      vid.setDisplaySize(bw, bh);
+      vid.setMute(true);
+      vid.on("error", () => this.destroyStageVideo()); // fallback: resta il poster
+      this.stageVideo = vid;
+      vid.play(true); // loop, muto (autoplay consentito)
+    }
     // Raccordi morbidi cielo/pavimento + vignetta HUD, come il principale:
     // niente banda piatta sotto lo stage né taglio netto in alto.
     const blend = this.add.graphics().setDepth(2);
@@ -121,56 +153,6 @@ export class FightScene extends Phaser.Scene {
       this.npcLayer.add(root);
       return { root, spr, x, groundY, hgt, dir, phase: i * 1.37, depth, baseW: spr.displayWidth };
     };
-    if (st.id === "akihabara") {
-      // --- Akihabara rifatta da zero (un livello alla volta) ---
-      // TV: due layer per schermo + bagliore, stato indipendente per
-      // schermo: cambiano sempre, dissolvenza lenta e casuale.
-      this.extra.tv = [0, 1].map(i => {
-        const layers = [0, 1].map(() => {
-          const s = this.add.image(0, 0, "akiba0", "tv" + i).setOrigin(0, 0).setVisible(false);
-          this.stageFx.add(s); return s;
-        });
-        const glow = this.add.image(0, 0, "dot").setBlendMode(Phaser.BlendModes.ADD).setAlpha(.12);
-        this.stageFx.add(glow);
-        return { layers, glow, from: i, to: (i + 1) % 3, fade: 0,
-          next: .6 + i * 1.7, hold: 1.4 + i };
-      });
-      // Treno vero: disegnato e mosso continuo sul ponte, ritagliato dalla
-      // maschera del ponte così entra/esce dietro gli edifici, niente patch.
-      this.extra.trainG = this.add.graphics();
-      this.stageFx.add(this.extra.trainG);
-      const { x: bx, y: by, w: bw, h: bh } = this.stageBox;
-      const maskG = this.make.graphics({ x: 0, y: 0 }, false);
-      maskG.fillStyle(0xffffff, 1).fillRect(
-        bx + 895 * bw / 1493, by + 30 * bh / 640, 520 * bw / 1493, 185 * bh / 640);
-      this.extra.trainG.setMask(maskG.createGeometryMask());
-      // Bagliori posizionati sulle insegne vere + riflessi sulla strada.
-      this.extra.akibaGlows = [];
-      const GLOWS = [ // [x,y sorgente, colore, raggio, riflesso?]
-        [255,105,0xffc27a,55,0],[520,340,0xff2233,120,1],[690,340,0x54d8ff,110,1],
-        [905,215,0xff5ba8,80,0],[945,352,0xffb020,70,1],[1080,78,0x3dffb0,95,0],
-        [1412,255,0xff2233,85,1],[1425,405,0x54d8ff,90,1],[1305,308,0xffc27a,55,1],
-        [685,160,0x9fd8ff,130,0],[685,280,0xffb7d1,120,0],[120,345,0xffd21f,80,1]];
-      for (const [gx, gy, col, r, refl] of GLOWS) {
-        const g = this.add.image(0, 0, "dot").setTint(col)
-          .setBlendMode(Phaser.BlendModes.ADD).setAlpha(.12);
-        this.stageFx.add(g);
-        let rf = null;
-        if (refl) {
-          rf = this.add.image(0, 0, "dot").setTint(col)
-            .setBlendMode(Phaser.BlendModes.ADD).setAlpha(.07);
-          this.stageFx.add(rf);
-        }
-        this.extra.akibaGlows.push({ g, rf, gx, gy, r, seed: gx * .37 + gy });
-      }
-      // Maid sui marciapiedi in profondità: vicine più grandi e basse,
-      // lontane più piccole e alte, come la prospettiva della strada.
-      const spots = [[74,594,152],[166,580,134],[258,566,116],
-                     [W-74,594,152],[W-166,580,134],[W-258,566,116]];
-      spots.forEach((sp, i) => {
-        this.maids.push(makeMaid(i, sp[0], sp[1], sp[2], i < 3 ? 1 : -1, 1 - (i % 3) * .22));
-      });
-    }
     if (st.id === "denden") {
       const torre = this.add.image(0, 0, "torre").setOrigin(0, 0);
       this.stageFx.add(torre); this.extra.torre = torre;
@@ -229,91 +211,6 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  // Treno Akihabara disegnato e animato davvero: 4 vagoni con finestre
-  // illuminate e passeggeri, porte, carrelli con ruote che girano,
-  // pantografo con scintille, faro/bagliore, vibrazione e scie di velocità.
-  // Coordinate sorgente stage; la maschera del ponte lo nasconde dietro
-  // gli edifici in entrata/uscita.
-  drawTrain(t, bx, by, sx, sy) {
-    const g = this.extra.trainG; if (!g) return;
-    g.clear();
-    const m = trainMotion(t);
-    if (!m.visible) return;
-    const X = v => bx + v * sx, Y = v => by + v * sy;
-    const top = 92, hgt = 84, deck = top + hgt;
-    const vib = Math.sin(t * 31) * 1.1;
-    const wagons = 4, ww = 152, gap = 9, total = wagons * ww + (wagons - 1) * gap;
-    // Ombra sul ponte e scie di velocità dietro la coda.
-    g.fillStyle(0x000000, .35).fillEllipse(X(m.x + total / 2), Y(deck + 7), total * sx, 13 * sy);
-    g.lineStyle(2, 0xcfe8ff, .28);
-    for (let i = 0; i < 7; i++) {
-      const yy = top + 12 + i * 11, tail = m.dir < 0 ? m.x + total : m.x;
-      const len = 46 + ((i * 37) % 55);
-      g.lineBetween(X(tail), Y(yy), X(tail - m.dir * len), Y(yy));
-    }
-    for (let w = 0; w < wagons; w++) {
-      const wx = m.x + w * (ww + gap), wy = top + vib * (w % 2 ? .6 : 1);
-      const head = m.dir < 0 ? w === 0 : w === wagons - 1;
-      // Carrozzeria argento con fascia verde Yamanote.
-      g.fillGradientStyle(0xe8edf2, 0xe8edf2, 0x9aa5b1, 0x9aa5b1, 1)
-        .fillRoundedRect(X(wx), Y(wy), ww * sx, hgt * sy, 9);
-      g.fillStyle(0x6fbf3f, 1).fillRect(X(wx + 3), Y(wy + 47), (ww - 6) * sx, 13 * sy);
-      g.fillStyle(0x39424e, 1).fillRect(X(wx + 3), Y(wy + hgt - 9), (ww - 6) * sx, 9 * sy);
-      g.fillStyle(0xc7cfd8, 1).fillRoundedRect(X(wx + 12), Y(wy - 7), (ww - 24) * sx, 9 * sy, 4);
-      // Finestre illuminate con passeggeri.
-      for (let i = 0; i < 5; i++) {
-        const fx = wx + 12 + i * 28;
-        const lit = .82 + .18 * Math.sin(t * 3 + w * 7 + i * 2.3);
-        g.fillStyle(0xffe9b0, lit).fillRoundedRect(X(fx), Y(wy + 14), 21 * sx, 26 * sy, 3);
-        g.lineStyle(1, 0x39424e, .8).strokeRoundedRect(X(fx), Y(wy + 14), 21 * sx, 26 * sy, 3);
-        if ((w * 5 + i) % 3 !== 0) {
-          g.fillStyle(0x4a3a32, .9).fillCircle(X(fx + 10), Y(wy + 29), 5.5 * sx);
-          g.fillRect(X(fx + 4), Y(wy + 34), 13 * sx, 6 * sy);
-        }
-      }
-      // Porte.
-      for (const dx of [38, 104]) {
-        g.fillStyle(0xb9c2cc, 1).fillRect(X(wx + dx), Y(wy + 12), 20 * sx, 58 * sy);
-        g.lineStyle(1, 0x39424e, .9).strokeRect(X(wx + dx), Y(wy + 12), 20 * sx, 58 * sy);
-        g.fillStyle(0xffe9b0, .9).fillRect(X(wx + dx + 3), Y(wy + 16), 14 * sx, 20 * sy);
-        g.lineBetween(X(wx + dx + 10), Y(wy + 12), X(wx + dx + 10), Y(wy + 70));
-      }
-      // Carrelli e ruote che girano col moto.
-      for (const dx of [24, ww - 24]) {
-        g.fillStyle(0x232830, 1).fillRect(X(wx + dx - 17), Y(deck - 3), 34 * sx, 10 * sy);
-        for (const ox of [-10, 10]) {
-          const cx = X(wx + dx + ox), cy = Y(deck + 6), r = 7 * sx;
-          g.fillStyle(0x14181e, 1).fillCircle(cx, cy, r);
-          const a = t * 9 * -m.dir + ox;
-          g.lineStyle(2, 0x8a95a3, .9).lineBetween(cx - Math.cos(a) * r, cy - Math.sin(a) * r,
-            cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-        }
-      }
-      if (w === 1) { // pantografo + scintille occasionali
-        const px = wx + ww / 2;
-        g.lineStyle(3, 0x39424e, 1);
-        g.lineBetween(X(px - 20), Y(wy - 6), X(px), Y(wy - 26));
-        g.lineBetween(X(px + 20), Y(wy - 6), X(px), Y(wy - 26));
-        g.lineBetween(X(px - 16), Y(wy - 28), X(px + 16), Y(wy - 28));
-        if (Math.sin(t * 23) > .86) {
-          g.fillStyle(0xbfe8ff, .95).fillCircle(X(px), Y(wy - 29), 4);
-          g.lineStyle(1, 0xffffff, .8);
-          g.lineBetween(X(px - 9), Y(wy - 34), X(px + 8), Y(wy - 24));
-        }
-      }
-      if (head) { // muso: parabrezza, faro e bagliore nella direzione di marcia
-        const hx = m.dir < 0 ? wx : wx + ww;
-        g.fillStyle(0x2c3540, 1).fillRoundedRect(
-          X(m.dir < 0 ? wx + 2 : wx + ww - 24), Y(wy + 12), 22 * sx, 30 * sy, 4);
-        g.fillStyle(0xfff3c0, 1).fillCircle(X(hx + m.dir * 2), Y(wy + 56), 6 * sx);
-        g.fillStyle(0xff5544, 1).fillCircle(X(hx + m.dir * 2), Y(wy + 68), 4 * sx);
-      }
-    }
-    // Bagliore faro davanti al muso.
-    const nose = m.dir < 0 ? m.x : m.x + total;
-    g.fillStyle(0xfff0b8, .16).fillEllipse(X(nose + m.dir * 42), Y(top + 56), 96 * sx, 42 * sy);
-  }
-
   updateStageFx(dt) {
     const t = this.match.time, st = this.stage;
     const excite = this.match.maidExcite > 0 ? Math.abs(Math.sin(t * 11)) * 16 : 0;
@@ -346,50 +243,6 @@ export class FightScene extends Phaser.Scene {
       l.g.setScale(l.base * (.9 + .25 * pulse));
     }
     const { x: bx, y: by, w: bw, h: bh } = this.stageBox;
-    if (st.id === "akihabara" && this.extra.tv) {
-      const sx = bw / 1493, sy = bh / 640;
-      // TV sempre in cambiamento: ogni schermo ha il suo ciclo casuale,
-      // dissolvenza lenta 1,5s, pausa breve 1,1-2,6s, mai fermi a lungo.
-      const TVCOL = [0x9fd8ff, 0xffb7d1, 0xffe6a3];
-      this.extra.tv.forEach((tv, i) => {
-        if (t >= tv.next && tv.fade >= 1) {
-          tv.from = tv.to;
-          let n; do { n = Math.floor(Math.random() * 3); } while (n === tv.to);
-          tv.to = n; tv.fade = 0;
-          tv.hold = 1.1 + Math.random() * 1.5;
-        }
-        if (tv.fade < 1) {
-          tv.fade = Math.min(1, tv.fade + dt / 1.5);
-          if (tv.fade >= 1) tv.next = t + tv.hold;
-        }
-        const a = smoothstep(tv.fade);
-        const r = [[608,108,155,104],[608,228,155,104]][i];
-        [[tv.from, 1], [tv.to, a]].forEach(([fi, al], k) => {
-          const img = tv.layers[k];
-          img.setTexture("akiba" + fi, "tv" + i).setVisible(al > 0);
-          img.setPosition(bx + r[0] * sx, by + r[1] * sy)
-            .setDisplaySize(r[2] * sx, r[3] * sy).setAlpha(al);
-        });
-        // Bagliore schermo che segue il colore dell'immagine in arrivo.
-        const flick = .9 + .1 * Math.sin(t * 17 + i * 5);
-        tv.glow.setPosition(bx + (r[0] + r[2] / 2) * sx, by + (r[1] + r[3] / 2) * sy)
-          .setDisplaySize(r[2] * sx * 1.9, r[3] * sy * 1.9)
-          .setTint(TVCOL[tv.to]).setAlpha((.10 + .05 * a) * flick);
-      });
-      this.drawTrain(t, bx, by, sx, sy);
-      // Bagliori insegne: pulsazione fluida per sorgente + riflesso strada.
-      for (const gl of this.extra.akibaGlows) {
-        const pulse = .72 + .28 * Math.sin(t * 1.9 + gl.seed)
-          * Math.sin(t * .63 + gl.seed * 2.1);
-        const flick = .9 + .1 * Math.sin(t * 11 + gl.seed * 7);
-        gl.g.setPosition(bx + gl.gx * sx, by + gl.gy * sy)
-          .setDisplaySize(gl.r * 2 * sx * (0.92 + .16 * pulse), gl.r * 2 * sy * (0.92 + .16 * pulse))
-          .setAlpha(.13 * pulse * flick);
-        if (gl.rf) gl.rf.setPosition(bx + gl.gx * sx, 636 + (gl.gy % 90) * .35)
-          .setDisplaySize(gl.r * 1.7 * sx, 26)
-          .setAlpha(.075 * pulse * flick);
-      }
-    }
     if (st.id === "denden" && this.extra.torre) {
       const [lx, ly, lw, lh] = [565, 50, 218, 533], sx = bw / 1344, sy = bh / 756;
       const torre = this.extra.torre;
@@ -837,11 +690,23 @@ export class FightScene extends Phaser.Scene {
     mk(W - 370, H - 70, "PROV.", "KeyT");
   }
 
+  pauseStageVideo() { if (this.stageVideo && this.stageVideo.isPlaying()) this.stageVideo.pause(); }
+  resumeStageVideo() {
+    if (!this.stageVideo || document.hidden) return;
+    if (this.stageVideo.isPaused()) this.stageVideo.resume();
+    else if (!this.stageVideo.isPlaying()) this.stageVideo.play(true);
+  }
+  destroyStageVideo() {
+    if (!this.stageVideo) return;
+    const vid = this.stageVideo; this.stageVideo = null;
+    try { vid.stop(); } catch (e) {}
+    vid.destroy();
+  }
   setPaused(on) {
     this.paused = on;
     this.pauseText.setVisible(on); this.pauseDim.setVisible(on);
-    if (on) { pauseBgm(); this.tweens.pauseAll(); }
-    else { resumeBgm(); this.tweens.resumeAll(); }
+    if (on) { pauseBgm(); this.tweens.pauseAll(); this.pauseStageVideo(); }
+    else { resumeBgm(); this.tweens.resumeAll(); this.resumeStageVideo(); }
   }
   getInputs(dt) {
     const m = this.match;
@@ -871,7 +736,7 @@ export class FightScene extends Phaser.Scene {
     pollPads();
     if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
     if (wasPressed("KeyF") && this.match.phase === "matchEnd") this.scale.toggleFullscreen();
-    if (wasPressed("KeyQ")) { clearPressed(); stopVoices(); resumeBgm(); this.scene.start("Title"); return; }
+    if (wasPressed("KeyQ")) { clearPressed(); stopVoices(); resumeBgm(); this.destroyStageVideo(); this.scene.start("Title"); return; }
     if (this.mode === "training" && wasPressed("KeyB")) this.showHitbox = !this.showHitbox;
     if (wasPressed("KeyP") && this.match.phase !== "matchEnd") this.setPaused(!this.paused);
     if (this.paused) {

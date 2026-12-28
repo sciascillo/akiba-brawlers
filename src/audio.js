@@ -1,6 +1,6 @@
 // Audio: musiche e voci di Francesco (HTMLAudio) + effetti sintetizzati Web Audio.
 //
-// Regole anti-accavallamento (segnalazione Francesco, v1.0.8):
+// Regole anti-accavallamento (segnalazione Francesco, v1.0.9):
 // - UNA sola musica alla volta: due "deck" HTMLAudio usati solo per il
 //   crossfade tra una traccia e l'altra; a fade finito il deck vecchio
 //   viene fermato e svuotato. Stessa traccia = nessun riavvio.

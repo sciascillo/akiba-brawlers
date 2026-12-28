@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.8
+# 🥊 Akiba Brawlers Alpha — v1.0.9
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -29,7 +29,7 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   ARRIVO", conferma impossibile con feedback). Arcade e tutte le modalità
   usano solo stage sbloccati; per aprire il prossimo livello basta il flag
   `unlocked` in `src/data.js`.
-- **v1.0.8 — personaggi uno alla volta + audio pulito**: sbloccati solo
+- **v1.0.9 — personaggi uno alla volta + audio pulito**: sbloccati solo
   sciascillo, Bass e Zechs; Momo Gunplagirl ed Enigmimmo bloccati con
   lucchetto finché non arriva il loro turno. Comparto sonoro anti-
   accavallamento: una sola musica con crossfade, voci annunciatore in coda
