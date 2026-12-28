@@ -229,4 +229,28 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   check(`CPU Normale vs parata 70% (hp ${Math.round(m.fighters[0].hp)})`,
     m.fighters[0].hp > 0 && m.phase === "fight");
 }
+
+// CPU Normale contro difensore a tocchi (parata/indietro 50%, niente attacchi):
+// niente KO in 25 s, non più del ~60% vita tolta in 20 s
+{
+  const m = fresh("cpu", [0, 1]);
+  const maxHp = m.fighters[0].c.maxHp;
+  let t = 0, hp20 = null;
+  run(m, 25, (mm) => { t += DT;
+    if (hp20 === null && t >= 20) hp20 = mm.fighters[0].hp;
+    return [{ ...emptyInput(), left: (t % .8) < .4 },
+      aiInput(mm.fighters[1], mm.fighters[0], DT, "normale", mm.projectiles)]; });
+  check(`CPU Normale vs difensore a tocchi 50% (hp20 ${Math.round(hp20)}/${maxHp}, hp25 ${Math.round(m.fighters[0].hp)})`,
+    hp20 >= maxHp * .4 && m.fighters[0].hp > 0 && m.phase === "fight");
+}
+// Ordine difficoltà: Facile più lenta/debole, Difficile resta cattiva
+{
+  const { DIFFICULTY } = await import("../src/data.js");
+  check("difficoltà in ordine Facile<Normale<Difficile",
+    DIFFICULTY.facile.aggression < DIFFICULTY.normale.aggression &&
+    DIFFICULTY.normale.aggression < DIFFICULTY.difficile.aggression &&
+    DIFFICULTY.facile.chain < DIFFICULTY.normale.chain &&
+    DIFFICULTY.normale.chain < DIFFICULTY.difficile.chain &&
+    DIFFICULTY.difficile.dmgDealt >= 1);
+}
 console.log(`\n${n} TEST SIMULAZIONE SUPERATI`);

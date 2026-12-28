@@ -12,11 +12,11 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
     if (dist > 620) f.aiPlan = r < .72 ? "approach" : (r < .88 ? "special" : "jumpin");
     else if (dist > 330) f.aiPlan = r < .6 ? "approach" : (r < .78 ? "special" : (r < .9 ? "jumpin" : "retreat"));
     else if (dist > 215) f.aiPlan = r < .72 ? "approach" : (r < .86 ? "retreat" : "jumpin");
-    else f.aiPlan = r < .42 ? "attack" : (r < .6 ? "block" : (r < .76 ? "retreat" : (r < .9 ? "lowattack" : "throw")));
+    else { const atk = .42 * diff.aggression; f.aiPlan = r < atk ? "attack" : (r < atk + .18 ? "block" : (r < atk + .34 ? "retreat" : (r < atk + .34 + .14 * diff.aggression ? "lowattack" : (r < atk + .44 + .14 * diff.aggression ? "throw" : "block")))); }
     if (opp.attack && dist < 280 && Math.random() < diff.react) f.aiPlan = "block";
     if (projectiles.some(p => p.owner !== f.side && Math.abs(p.x - f.x) < 320) && Math.random() < .55)
       f.aiPlan = Math.random() < .6 ? "block" : "jumpin";
-    if (f.energy >= 50 && dist > 300 && Math.random() < .18) f.aiPlan = "super";
+    if (f.energy >= 50 && dist > 300 && Math.random() < .18 * diff.aggression) f.aiPlan = "super";
   }
   const held = { left:false, right:false, jump:false, crouch:false };
   const press = new Set();
@@ -29,7 +29,7 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
     superP:press.has("super"), throwP:press.has("throw"), dashP:press.has("dash") });
 
   // Chain in combo: una sola decisione per colpo confermato.
-  if (!f.buffer && f.attack && f.attackHit && f.chainHits > 0 && f.chainHits < 3 && !f.aiChainDecided) {
+  if (!f.buffer && f.attack && f.attackHit && f.chainHits > 0 && f.chainHits < diff.maxChain && !f.aiChainDecided) {
     f.aiChainDecided = true;
     if (Math.random() < diff.chain) {
       const cur = f.attack; let opts = [];
@@ -53,20 +53,20 @@ export function aiInput(f, opp, dt, difficulty, projectiles) {
       }
     }
   }
-  if (!f.buffer && !f.attack && f.chainT > 0 && f.chainHits > 0 && f.chainHits < 3 && f.hurtT <= 0 && !f.aiChainTDecided) {
+  if (!f.buffer && !f.attack && f.chainT > 0 && f.chainHits > 0 && f.chainHits < diff.maxChain && f.hurtT <= 0 && !f.aiChainTDecided) {
     f.aiChainTDecided = true;
     if (Math.random() < diff.chain) { press.add(f.lastAttack === "punch2" ? "kick" : "punch"); return out(); }
   }
   if (f.aiPlan === "approach") {
     held[toward] = true;
-    if (dist > 235 && dist < 370 && !f.attack && f.hurtT <= 0 && perSec(.35)) press.add("kick");
-    if (dist > 430 && perSec(.25)) press.add("dash");
+    if (dist > 235 && dist < 370 && !f.attack && f.hurtT <= 0 && perSec(.35 * diff.aggression)) press.add("kick");
+    if (dist > 430 && perSec(.25 * diff.aggression)) press.add("dash");
   } else if (f.aiPlan === "retreat") held[away] = true;
   else if (f.aiPlan === "block") { held[away] = true; if (Math.random() < .3) held.crouch = true; }
   else if (f.aiPlan === "jumpin") {
     held[toward] = true;
     if (f.y >= GROUND - 1 && perSec(2.2)) press.add("jump");
-    if (f.y < GROUND - 60 && dist < 300 && perSec(3)) press.add("kick");
+    if (f.y < GROUND - 60 && dist < 300 && perSec(3 * diff.aggression)) press.add("kick");
   } else if (["attack","lowattack","throw"].includes(f.aiPlan)) {
     if (dist > 215) held[toward] = true;
     else if (!f.attack && f.hurtT <= 0) {

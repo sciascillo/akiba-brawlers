@@ -85,8 +85,8 @@ export class BootScene extends Phaser.Scene {
       for (let i = 0; i < n; i++) if (!tex.has(key + "-" + i)) tex.add(key + "-" + i, 0, i * 84, 0, 84, 100);
     }
     // Frame ritagliati stage: niente setCrop a runtime (miniature/bande fuori posto).
-    // "stage-akihabara" = ponte vuoto (stato -1 del ciclo treno).
-    for (const key of ["akiba0", "akiba1", "akiba2", "stage-akihabara"]) {
+    // Solo i frame col treno: la base ponte-vuoto non ha crop treno.
+    for (const key of ["akiba0", "akiba1", "akiba2"]) {
       const tex = this.textures.get(key);
       if (tex.key === "__MISSING") continue;
       if (!tex.has("tv0")) tex.add("tv0", 0, 608, 108, 155, 104);

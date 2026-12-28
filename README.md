@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.3
+# 🥊 Akiba Brawlers Alpha — v1.0.4
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -19,6 +19,11 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   respiro idle per personaggio, idle/walk/crouch in ping-pong, NPC/maid con
   voltate morbide, Gundam in crossfade continuo, petali/LED/lanterne/neon
   continui, effetti con easing. Helper puri in `src/game/anim.js`, testati.
+- **v1.0.4 — fix verifica dal vivo**: niente rettangolo treno residuo a
+  ponte vuoto (base vuota, layer solo durante il passaggio), punti round
+  HUD a contorno chiaro (niente cerchi neri sotto le barre), descrizioni
+  menu con margine vero, CPU Normale ribilanciata (meno chain/aggressività,
+  max 2 anelli, danno ridotto) con test difensore a tocchi.
 - Codice modulare: `src/data.js` (personaggi, stage, frame data),
   `src/combat.js` (regole pure testate), `src/game/match.js` (logica partita),
   `src/game/ai.js` (IA), `src/scenes/` (Boot, menu, Fight), `src/input.js`,

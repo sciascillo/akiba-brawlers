@@ -65,9 +65,9 @@ export const ANIM_ALIAS = {
 };
 
 export const DIFFICULTY = {
-  facile:   { label:"Facile",   react:.30, chain:.25, aggression:.58, dmgTaken:1.1, dmgDealt:.8 },
-  normale:  { label:"Normale",  react:.42, chain:.36, aggression:.72, dmgTaken:1.0, dmgDealt:.9 },
-  difficile:{ label:"Difficile",react:.62, chain:.75, aggression:1.1, dmgTaken:.92, dmgDealt:1.0 },
+  facile:   { label:"Facile",   react:.30, chain:.18, aggression:.45, dmgTaken:1.1, dmgDealt:.75, maxChain:1 },
+  normale:  { label:"Normale",  react:.42, chain:.22, aggression:.55, dmgTaken:1.0, dmgDealt:.82, maxChain:2 },
+  difficile:{ label:"Difficile",react:.62, chain:.75, aggression:1.1, dmgTaken:.92, dmgDealt:1.0, maxChain:3 },
 };
 
 /** Danno totale potenziale speciale/super per personaggio (bilanciamento). */

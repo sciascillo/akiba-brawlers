@@ -28,7 +28,7 @@ export function logoOrText(scene, x, y, width) {
   const t = scene.add.text(x, y, "AKIBA BRAWLERS\nALPHA", {
     fontFamily: FONT, fontSize: "64px", fontStyle: "italic", align: "center",
     color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
-  scene.add.text(x, y + 92, "v1.0.3 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
+  scene.add.text(x, y + 92, "v1.0.4 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
   return t;
 }
 
@@ -40,9 +40,9 @@ export class MenuList {
       const cy = y + i * rowH;
       const bg = scene.add.rectangle(x, cy, w, rowH - 6, 0x14141c, .88)
         .setStrokeStyle(2, 0x5a1a24).setInteractive({ useHandCursor: true });
-      const label = scene.add.text(x, cy - (it.desc ? 15 : 0), it.label, {
+      const label = scene.add.text(x, cy - (it.desc ? 17 : 0), it.label, {
         fontFamily: FONT, fontSize: "26px", color: "#f2f4f8" }).setOrigin(.5);
-      const desc = it.desc ? scene.add.text(x, cy + 17, it.desc, {
+      const desc = it.desc ? scene.add.text(x, cy + 18, it.desc, {
         fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#9fb0c3" }).setOrigin(.5) : null;
       bg.on("pointerover", () => { this.cursor = i; this.refresh(); });
       bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.confirm(); });
@@ -118,7 +118,7 @@ export class TitleScene extends Phaser.Scene {
         if (m.mode === "arcade") voice("arcade");
         this.scene.start("Select", { step: 0 });
       },
-    })), W/2, 300, 720, 68);
+    })), W/2, 292, 720, 76);
     const diff = this.registry.get("difficulty");
     this.diffText = this.add.text(W/2, 668,
       `Difficoltà: ◀ ${DIFFICULTY[diff].label} ▶   •   M audio ${audioState.muted ? "OFF" : "ON"}   •   F schermo intero`,
@@ -224,7 +224,7 @@ export class StageSelectScene extends Phaser.Scene {
         .setStrokeStyle(2, 0x5a1a24).setInteractive({ useHandCursor: true });
       const img = this.add.image(x, y - 28, "stage-" + st.id);
       img.setScale(Math.max(276 / img.width, 140 / img.height));
-      const maskShape = scene.make.graphics({ x: 0, y: 0 }, false);
+      const maskShape = this.make.graphics({ x: 0, y: 0 }, false);
       maskShape.fillStyle(0xffffff).fillRect(x - 138, y - 98, 276, 140);
       img.setMask(maskShape.createGeometryMask());
       this.add.text(x, y + 62, st.name, { fontFamily: FONT, fontSize: "21px", color: "#fff" }).setOrigin(.5);

@@ -63,10 +63,10 @@ export class FightScene extends Phaser.Scene {
   buildStage() {
     this.cameras.main.setBackgroundColor(0x0d0d14);
     const st = this.stage;
-    // Akihabara: base = frame akiba0 (stessi dintorni dei crop TV/treno,
-    // come nel principale); il crop treno copre sempre la sua area, quindi
-    // niente rettangolo residuo di un'immagine diversa sullo sfondo.
-    const img = this.add.image(0, 0, st.id === "akihabara" ? "akiba0" : "stage-" + st.id)
+    // Akihabara: base = akihabara.jpg (ponte vuoto). I layer treno si
+    // accendono solo durante il passaggio: a ponte vuoto non resta nessun
+    // rettangolo crop di un'altra immagine in alto a destra.
+    const img = this.add.image(0, 0, "stage-" + st.id)
       .setOrigin(0, 0).setDepth(0).setTint(st.tint);
     const bw = W * 1.04, bh = bw * img.height / img.width;
     img.setDisplaySize(bw, bh);
@@ -216,10 +216,15 @@ export class FightScene extends Phaser.Scene {
       // il crop di akihabara.jpg (ponte vuoto): a fine passaggio non
       // resta nessun frame bloccato sullo sfondo.
       const tr = trainCrossfade(t);
-      const keyOf = fi => fi < 0 ? "stage-akihabara" : "akiba" + fi;
-      [[tr.from, 1], [tr.to, tr.alpha]].forEach(([fi, al], k) => {
+      // Stato -1 (ponte vuoto) = nessun layer: la base è già vuota.
+      // Entrata: fade-in del frame; uscita: fade-out verso la base.
+      const layers = tr.from < 0 ? [[tr.to, tr.alpha], [-1, 0]]
+        : tr.to < 0 ? [[tr.from, 1 - tr.alpha], [-1, 0]]
+        : [[tr.from, 1], [tr.to, tr.alpha]];
+      layers.forEach(([fi, al], k) => {
         const s = this.extra.train[k];
-        s.setTexture(keyOf(fi), "train").setVisible(al > 0);
+        if (fi < 0 || al <= 0) { s.setVisible(false); return; }
+        s.setTexture("akiba" + fi, "train").setVisible(true);
         s.setPosition(bx + 930 * sx, by + 55 * sy).setDisplaySize(563 * sx, 165 * sy).setAlpha(al);
       });
     }
@@ -594,10 +599,12 @@ export class FightScene extends Phaser.Scene {
       g.fillStyle(0x000000, .8).fillRect(x + w * .25, 74, 2, 12).fillRect(x + w * .5, 74, 2, 12);
       this.comboTexts[i].setText(this.match.combo[i] >= 2 ? this.match.combo[i] + " COLPI!" : "");
     });
-    // punti round
+    // punti round: vuoti = solo contorno chiaro, pieni = oro.
+    // (Prima erano cerchi pieni quasi neri sotto le barre: sembravano macchie.)
     for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) {
       const x = i === 0 ? 36 + k * 30 : W - 36 - k * 30;
-      g.fillStyle(k < this.match.wins[i] ? 0xffd21f : 0x333340, 1).fillCircle(x, 104, 9);
+      if (k < this.match.wins[i]) g.fillStyle(0xffd21f, 1).fillCircle(x, 104, 8);
+      g.lineStyle(2, 0xd7dde8, .85).strokeCircle(x, 104, 8);
     }
     this.timerText.setText(this.mode === "training" ? "∞" : String(Math.max(0, Math.ceil(this.match.timer))));
     if (this.mode === "training") {
