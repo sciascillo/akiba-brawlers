@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.12";
-import { Match } from "../game/match.js?v=1.0.12";
-import { aiInput } from "../game/ai.js?v=1.0.12";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.12";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.12";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.12";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.13";
+import { Match } from "../game/match.js?v=1.0.13";
+import { aiInput } from "../game/ai.js?v=1.0.13";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.13";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.13";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.13";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -107,9 +107,13 @@ export class FightScene extends Phaser.Scene {
     sky.fillGradientStyle(0x14101f, 0x14101f, 0x0b0b12, 0x0b0b12, 1).fillRect(0, 0, W, H);
     const img = this.add.image(0, 0, "stage-" + st.id)
       .setOrigin(0, 0).setDepth(0);
-    const bw = W * 1.04, bh = bw * img.height / img.width;
+    // Cover a tutto canvas: niente barra nera sotto (segnalazione
+    // Francesco v1.0.13, grafica troppo in alto). Stage/video riempiono
+    // 1280x720, ritaglio laterale centrato, piedi a GROUND sulla strada.
+    const cover = Math.max(W / img.width, H / img.height);
+    const bw = img.width * cover, bh = img.height * cover;
     img.setDisplaySize(bw, bh);
-    img.setPosition((W - bw) / 2, H - bh - 58);
+    img.setPosition((W - bw) / 2, (H - bh) / 2);
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
@@ -123,8 +127,6 @@ export class FightScene extends Phaser.Scene {
     const blend = this.add.graphics().setDepth(2);
     blend.fillGradientStyle(0x100c1c, 0x100c1c, 0x100c1c, 0x100c1c, .9, .9, 0, 0)
       .fillRect(0, img.y, W, 90);
-    blend.fillGradientStyle(0x0a0810, 0x0a0810, 0x0a0810, 0x0a0810, 0, 0, .92, .92)
-      .fillRect(0, H - 58, W, 58);
     const shade = this.add.graphics().setDepth(7); // sopra stage/NPC, sotto lottatori/HUD/floater
     shade.fillGradientStyle(0x040414, 0x040414, 0x040414, 0x040414, .62, .62, 0, 0)
       .fillRect(0, 0, W, 190);
@@ -715,7 +717,7 @@ export class FightScene extends Phaser.Scene {
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.0.12";
+      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.0.13";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgY };
       const sync = () => this.syncStageVideoPosition();

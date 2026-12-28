@@ -37,8 +37,10 @@ check("src mp4 cache-busting versione",
 check("loop muto autoplay playsInline",
   fight.includes("vid.muted = true") && fight.includes("vid.loop = true") &&
   fight.includes("vid.playsInline = true") && fight.includes("vid.autoplay = true"));
-check("stessa area stage bw=W*1.04 fondo H-bh-58, sync FIT/fullscreen",
-  fight.includes("const bw = W * 1.04") && fight.includes("H - bh - 58") &&
+check("stage cover tutto canvas, niente barra nera sotto, sync FIT/fullscreen",
+  fight.includes("Math.max(W / img.width, H / img.height)") &&
+  fight.includes("img.setPosition((W - bw) / 2, (H - bh) / 2)") &&
+  !fight.includes("H - bh - 58") &&
   fight.includes("syncStageVideoPosition") &&
   fight.includes('document.addEventListener("fullscreenchange", sync)') &&
   fight.includes('window.addEventListener("resize", sync)'));

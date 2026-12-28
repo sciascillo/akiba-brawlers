@@ -1,4 +1,4 @@
-// Regressione v1.0.8: solo sciascillo/Bass/Zechs sbloccati e audio senza
+// Regressione v1.0.9: solo sciascillo/Bass/Zechs sbloccati e audio senza
 // accavallamenti nei menu (una musica, voci in coda, SFX deduplicati).
 import assert from "node:assert";
 import { readFileSync } from "node:fs";

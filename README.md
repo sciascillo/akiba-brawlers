@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.12
+# 🥊 Akiba Brawlers Alpha — v1.0.13
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -24,7 +24,7 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   HUD a contorno chiaro (niente cerchi neri sotto le barre), descrizioni
   menu con margine vero, CPU Normale ribilanciata (meno chain/aggressività,
   max 2 anelli, danno ridotto) con test difensore a tocchi.
-- **v1.0.12 — fix blocco VS persistente**: transizione Versus armata
+- **v1.0.13 — fix blocco VS persistente**: transizione Versus armata
   prima di audio/asset, con timer Phaser + watchdog reale + skip
   click/Invio; video Akihabara agganciato solo a fine Fight.create(),
   differito e protetto da eccezioni (firma loader Phaser 3.60, guardia
