@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES } from "../data.js?v=1.0.6";
-import { installKeyboard } from "../input.js?v=1.0.6";
+import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.7";
+import { installKeyboard } from "../input.js?v=1.0.7";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -154,7 +154,7 @@ export class BootScene extends Phaser.Scene {
     this.registry.set("mode", "cpu");
     this.registry.set("difficulty", "normale");
     this.registry.set("chosen", [0, 2]);
-    this.registry.set("stageIdx", 0);
+    this.registry.set("stageIdx", resolveStageIdx(0));
     this.registry.set("arcade", null);
     this.scene.start("Intro");
   }

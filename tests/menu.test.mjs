@@ -1,4 +1,4 @@
-// Regressione blocco StageSelect (v1.0.6): niente riferimenti inesistenti,
+// Regressione blocco StageSelect (v1.0.7): niente riferimenti inesistenti,
 // niente maschere geometriche sulle card, cache-busting moduli, reset scene.
 import assert from "node:assert";
 import { readFileSync } from "node:fs";

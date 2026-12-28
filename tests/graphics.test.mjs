@@ -1,4 +1,4 @@
-// Regressione bug grafici v1.0.6: occhi non stirati, barra boot visibile,
+// Regressione bug grafici v1.0.7: occhi non stirati, barra boot visibile,
 // glow a scala principale, ombra ancorata al suolo, annunci che svaniscono.
 import assert from "node:assert";
 import { readFileSync } from "node:fs";

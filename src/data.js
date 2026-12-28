@@ -29,14 +29,33 @@ export const CHARS = [
 ];
 
 export const STAGES = [
-  { id:"akihabara", name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, insegne e cavalcavia.", file:"assets/stages/akihabara.jpg", rain:0, tint:0xffffff },
-  { id:"sensoji", name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi.", file:"assets/stages/sensoji-asakusa.jpg", rain:0, tint:0xffe3c2 },
-  { id:"dotonbori", name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
-  { id:"kabukicho", name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
-  { id:"denden", name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
-  { id:"mitaka", name:"Mitaka", sub:"三鷹 • TOKYO", desc:"La via delle lanterne al tramonto.", file:"assets/stages/mitaka.jpg", rain:0, tint:0xffe8c8 },
-  { id:"odaiba", name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-new-2.jpg", rain:0, tint:0xffffff },
+  { id:"akihabara", unlocked:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, insegne e cavalcavia.", file:"assets/stages/akihabara.jpg", rain:0, tint:0xffffff },
+  { id:"sensoji", unlocked:false, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi.", file:"assets/stages/sensoji-asakusa.jpg", rain:0, tint:0xffe3c2 },
+  { id:"dotonbori", unlocked:false, name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
+  { id:"kabukicho", unlocked:false, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
+  { id:"denden", unlocked:false, name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
+  { id:"mitaka", unlocked:false, name:"Mitaka", sub:"三鷹 • TOKYO", desc:"La via delle lanterne al tramonto.", file:"assets/stages/mitaka.jpg", rain:0, tint:0xffe8c8 },
+  { id:"odaiba", unlocked:false, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-new-2.jpg", rain:0, tint:0xffffff },
 ];
+
+// Livelli sbloccati uno alla volta: per ora solo Akihabara. Per aprire il
+// prossimo livello basta portare il suo flag `unlocked` a true qui sopra:
+// selezione, Arcade e rotazioni casuali lo includono automaticamente.
+export const isStageUnlocked = i => !!STAGES[i]?.unlocked;
+export const unlockedStageIndexes = () =>
+  STAGES.map((st, i) => i).filter(i => STAGES[i].unlocked);
+/** Indice stage sicuro: bloccato/invalido -> primo stage sbloccato. */
+export function resolveStageIdx(idx) {
+  if (isStageUnlocked(idx)) return idx;
+  const open = unlockedStageIndexes();
+  return open.length ? open[0] : 0;
+}
+/** Stage casuale solo tra quelli sbloccati (Arcade, sfondi menu). */
+export function randomUnlockedStageIdx(rng = Math.random) {
+  const open = unlockedStageIndexes();
+  if (!open.length) return 0;
+  return open[Math.min(open.length - 1, Math.floor(rng() * open.length))];
+}
 
 export const ATK = {
   punch:        { dur:.34, from:.10, to:.21, range:182, dmg:6,  hitY:228 },

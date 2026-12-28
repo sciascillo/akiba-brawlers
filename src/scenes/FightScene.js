@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS } from "../data.js?v=1.0.6";
-import { Match } from "../game/match.js?v=1.0.6";
-import { aiInput } from "../game/ai.js?v=1.0.6";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.6";
-import { audioInit, playTrack, sfx, pauseBgm, resumeBgm, toggleMute } from "../audio.js?v=1.0.6";
-import { smoothstep, pingpongIndex, breath, trainMotion, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.6";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx } from "../data.js?v=1.0.7";
+import { Match } from "../game/match.js?v=1.0.7";
+import { aiInput } from "../game/ai.js?v=1.0.7";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.7";
+import { audioInit, playTrack, sfx, pauseBgm, resumeBgm, toggleMute } from "../audio.js?v=1.0.7";
+import { smoothstep, pingpongIndex, breath, trainMotion, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.7";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -21,7 +21,10 @@ export class FightScene extends Phaser.Scene {
     this.mode = this.registry.get("mode");
     this.difficulty = this.registry.get("difficulty");
     this.chosen = this.registry.get("chosen");
-    this.stageIdx = this.registry.get("stageIdx");
+    // Mai uno stage bloccato in partita, qualunque modalità (VS, 2P,
+    // allenamento, CPU vs CPU, Arcade): fallback al primo sbloccato.
+    this.stageIdx = resolveStageIdx(this.registry.get("stageIdx"));
+    this.registry.set("stageIdx", this.stageIdx);
     this.stage = STAGES[this.stageIdx];
     this.paused = false;
     this.showHitbox = false;
