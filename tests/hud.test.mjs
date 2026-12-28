@@ -75,6 +75,16 @@ check("super P1/P2 fuori touch con bagliore MAX",
 check("annunci con ombra sincronizzata e hold brevi",
   fight.includes("announceShadow") && fight.includes('txt === "READY" ? 260'));
 check("combo pop a ogni colpo", fight.includes("prevCombo") && fight.includes("setScale(1.22)"));
-check("MatchEnd risultato grande con ombra", menu.includes("resultShadow") && menu.includes("348")); check("versione 1.0.15 coerente", read("package.json").includes('"1.0.15"') &&
-  read("index.html").includes("v1.0.15") && fight.includes("?v=1.0.15"));
+check("MatchEnd risultato grande con ombra", menu.includes("resultShadow") && menu.includes("348"));
+// v1.0.16: piastra nome trapezoidale copre del tutto PLAYER 1/2 stampato
+// (etichetta + ombra offset), nome reale centrato sulla piastra.
+check("piastra nome copre PLAYER 1/2 stampato e ombra",
+  fight.includes("[[90, 13], [244, 13], [262, 52], [108, 52]]") &&
+  fight.includes("[[W - 244, 13], [W - 90, 13], [W - 108, 52], [W - 262, 52]]") &&
+  fight.includes("fillPoints(plate, true)"));
+check("nome reale centrato su piastra con shrink nomi lunghi",
+  fight.includes("i === 0 ? 176 : W - 176, 32") &&
+  fight.includes("if (t.width > 154 && t.setFontSize)"));
+check("versione 1.0.16 coerente", read("package.json").includes('"1.0.16"') &&
+  read("index.html").includes("v1.0.16") && fight.includes("?v=1.0.16"));
 console.log(`\n${n} TEST HUD SUPERATI`);

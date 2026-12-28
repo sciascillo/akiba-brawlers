@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.15";
-import { Match } from "../game/match.js?v=1.0.15";
-import { aiInput } from "../game/ai.js?v=1.0.15";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.15";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.15";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.15";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.16";
+import { Match } from "../game/match.js?v=1.0.16";
+import { aiInput } from "../game/ai.js?v=1.0.16";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.16";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.16";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.16";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -641,11 +641,16 @@ export class FightScene extends Phaser.Scene {
       }
       return img;
     });
-    // Nome reale sopra l'etichetta PLAYER 1/2 della cornice.
-    this.nameTexts = [0, 1].map(i => this.hudText(i === 0 ? 128 : W - 128, 27,
-      CHARS[this.chosen[i]].name, {
-        fontFamily: FONT, fontSize: "22px", color: "#ffffff", stroke: "#000", strokeThickness: 5,
-      }).setOrigin(i === 0 ? 0 : 1, .5).setDepth(59));
+    // Nome reale centrato sulla piastra che copre PLAYER 1/2 stampato.
+    this.nameTexts = [0, 1].map(i => {
+      const t = this.hudText(i === 0 ? 176 : W - 176, 32,
+        CHARS[this.chosen[i]].name, {
+          fontFamily: FONT, fontSize: "22px", color: "#ffffff", stroke: "#000", strokeThickness: 5,
+        }).setOrigin(.5, .5).setDepth(59);
+      if (t.width > 154 && t.setFontSize)
+        t.setFontSize(Math.max(16, Math.floor(22 * 154 / t.width)));
+      return t;
+    });
     // Timer centrale grande con cornice 99 dello sheet, numero dinamico.
     this.timerShadow = this.hudShadow(W/2, 60, "hud-timer-frame", 164, 102);
     this.timerFrame = this.hudImg(W/2, 60, "hud-timer-frame", 164, 102, 56);
@@ -783,10 +788,22 @@ export class FightScene extends Phaser.Scene {
         const pulse = low && Math.sin(this.match.time * 10) > 0;
         this.healthFrames[i].setTint(pulse ? 0xffb3ba : 0xffffff);
         this.nameTexts[i].setColor(low ? "#ff4657" : "#ffffff");
-        // Piastra nome sopra PLAYER 1/2 stampato, con filetto accent.
-        const px = i === 0 ? 120 : W - 252;
-        g.fillStyle(0x08101e, .96).fillRoundedRect(px, 14, 132, 26, 5);
-        g.fillStyle(CHARS[this.chosen[i]].accent, 1).fillRect(px, 37, 132, 3);
+        // Piastra trapezoidale a copertura totale di PLAYER 1/2 stampato
+        // e della sua ombra (+3,+5): niente testo residuo ai bordi.
+        const plate = (i === 0
+          ? [[90, 13], [244, 13], [262, 52], [108, 52]]
+          : [[W - 244, 13], [W - 90, 13], [W - 108, 52], [W - 262, 52]])
+          .map(([x, y]) => ({ x, y }));
+        const plateTop = i === 0 ? 0x12365f : 0x5f1220;
+        g.fillGradientStyle(plateTop, plateTop, 0x050914, 0x050914, .98, .98, .98, .98)
+          .fillPoints(plate, true);
+        g.lineStyle(2, CHARS[this.chosen[i]].accent, .95);
+        plate.forEach((p, k) => {
+          const q = plate[(k + 1) % plate.length];
+          g.lineBetween(p.x, p.y, q.x, q.y);
+        });
+        g.lineStyle(1, 0xffffff, .45)
+          .lineBetween(plate[0].x + 8, 17, plate[1].x - 8, 17);
       } else {
         // Fallback senza asset: barre disegnate come v1.0.15.
         const w = 500, x = i === 0 ? 24 : W - 24 - w;
@@ -963,7 +980,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.0.15";
+      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.0.16";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgY };
       const sync = () => this.syncStageVideoPosition();
