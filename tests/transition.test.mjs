@@ -16,10 +16,24 @@ globalThis.window = {
     resume() {}
   },
 };
-let probeHasRvfc = true;
+let failPlayVideo = false, failCreateVideo = false;
+class FakeVideo {
+  constructor() { this.style = {}; this.handlers = {}; this.paused = true; this.attrs = {}; }
+  setAttribute(k, v) { this.attrs[k] = v; }
+  removeAttribute(k) { delete this.attrs[k]; if (k === "src") this.src = ""; }
+  addEventListener(n, f) { this.handlers[n] = f; }
+  removeEventListener(n) { delete this.handlers[n]; }
+  load() {}
+  play() {
+    if (failPlayVideo) return Promise.reject(new Error("autoplay bloccato"));
+    this.paused = false; this.handlers.playing?.(); return Promise.resolve();
+  }
+  pause() { this.paused = true; }
+  remove() { this.removed = true; }
+}
 globalThis.document = {
   hidden: false, addEventListener() {}, removeEventListener() {},
-  createElement: () => probeHasRvfc ? { requestVideoFrameCallback() {} } : {},
+  createElement: () => { if (failCreateVideo) throw new Error("createElement video esploso"); return new FakeVideo(); },
 };
 Object.defineProperty(globalThis, "navigator", { value: { getGamepads: () => [] } });
 globalThis.Audio = class {
@@ -68,7 +82,7 @@ class Obj {
   fillPoints() { return this; } lineBetween() { return this; }
 }
 
-let failAnnVs = false, failLoadVideo = false, failAddVideo = false;
+let failAnnVs = false;
 class Scene {
   constructor(key) {
     this.key = key;
@@ -87,10 +101,6 @@ class Scene {
       container: (x, y, list = []) => { const o = new Obj("container", x, y); o.list = list; return o; },
       graphics: () => new Obj("graphics"),
       circle: (x, y) => new Obj("circle", x, y),
-      video: (x, y, k) => {
-        if (failAddVideo) throw new Error("add.video esploso");
-        return new Obj("video", x, y, k);
-      },
     };
     this.tweens = { add: () => ({}), killTweensOf() {}, pauseAll() {}, resumeAll() {} };
     this.timers = [];
@@ -101,21 +111,17 @@ class Scene {
     this.events = { once: (name, f) => { this.shutdown = f; } };
     this.textures = { exists: () => true,
       get: k => ({ key: k, has: () => true, getSourceImage: () => ({ width: 800, height: 600 }) }) };
-    this.cache = { json: { get: () => ({}) }, video: { exists: () => this.videoCached } };
+    this.cache = { json: { get: () => ({}) } };
     this.loadHandlers = {};
-    this.load = {
-      on: (name, f) => { this.loadHandlers[name] = f; },
-      off() {},
-      video: (...args) => {
-        this.videoArgs = args;
-        if (failLoadVideo) throw new Error("load.video esploso");
-      },
-      // Phaser 3.60 processa il VideoFile in modo sincrono: filecomplete
-      // dentro load.start(), cioè dentro create() se chiamato lì.
-      start: () => { this.videoCached = true;
-        this.loadHandlers["filecomplete-video-akihabara-3d-loop"]?.(); },
-    };
-    this.scale = { toggleFullscreen() {} };
+    this.load = { on() {}, off() {} };
+    this.scale = { toggleFullscreen() {}, on() {}, off() {} };
+    this.domChildren = [];
+    const parent = { children: this.domChildren,
+      appendChild: el => { this.domChildren.push(el); },
+      querySelectorAll: () => this.domChildren.filter(el => el.className === "stage-video"),
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) };
+    this.game = { canvas: { parentElement: parent,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) } };
     this.scene = { start: k => { this.started = k; } };
   }
 }
@@ -157,47 +163,57 @@ const tick = () => new Promise(r => setTimeout(r, 10));
   const fight = new fightMod.FightScene();
   fight.create();
   check("Fight create crea match prima del video", !!fight.match && fight.match.phase === "intro");
-  check("video non avviato dentro create", !fight.videoArgs && !fight.stageVideo);
+  check("video non avviato dentro create", !fight.stageVideo);
   await tick();
-  check("video caricato differito con firma 3.60 (key,url,noAudio)",
-    fight.videoArgs?.length === 3 && fight.videoArgs[2] === true);
-  check("video agganciato e visibile a playing", !!fight.stageVideo && fight.stageVideo.visible);
+  check("video DOM differito muto loop playsInline",
+    !!fight.stageVideo && fight.stageVideo.muted && fight.stageVideo.loop &&
+    fight.stageVideo.playsInline && fight.stageVideo.src.includes("akihabara-3d-loop.mp4?v="));
+  check("video DOM playing: opaco, poster/cielo nascosti",
+    fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible && !fight.stageSky.visible);
+  check("video DOM posizionato su area stage", !!fight.stageVideo.style.width && !!fight.stageVideo.style.left);
   fight.update(0, 16);
   check("Fight update dopo video OK", !!fight.match);
 }
 
-// 4) Fault injection: load.video esplode -> poster, partita giocabile.
+// 4) Fault injection: createElement video esplode -> poster, partita viva.
 {
-  failLoadVideo = true;
+  failCreateVideo = true;
   const fight = new fightMod.FightScene();
   fight.create();
   await tick();
-  failLoadVideo = false;
-  check("load.video esploso: match vivo, niente video", !!fight.match && !fight.stageVideo);
+  failCreateVideo = false;
+  check("createElement video esploso: match vivo, niente video", !!fight.match && !fight.stageVideo);
   fight.update(0, 16);
-  check("load.video esploso: update Fight OK", !!fight.match);
+  check("createElement video esploso: update Fight OK", !!fight.match);
 }
 
-// 5) Fault injection: add.video esplode in attach -> poster, partita viva.
+// 5) Autoplay rifiutato: niente crash, poster resta, retry possibile.
 {
-  failAddVideo = true;
+  failPlayVideo = true;
   const fight = new fightMod.FightScene();
   fight.create();
   await tick();
-  failAddVideo = false;
-  check("add.video esploso: match vivo, niente video", !!fight.match && !fight.stageVideo);
+  failPlayVideo = false;
+  check("autoplay rifiutato: match vivo, poster visibile",
+    !!fight.match && !!fight.stageVideo && fight.stageImg.visible);
+  fight.playStageVideo();
+  check("retry dopo interazione: video playing, poster nascosto",
+    fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible);
   fight.update(0, 16);
-  check("add.video esploso: update Fight OK", !!fight.match);
+  check("autoplay rifiutato: update Fight OK", !!fight.match);
+  fight.destroyStageVideo();
+  check("destroy DOM: elemento rimosso, poster ripristinato",
+    !fight.stageVideo && fight.stageImg.visible && fight.stageSky.visible);
 }
 
-// 6) Browser senza requestVideoFrameCallback: niente Phaser Video.
+// 6) Nessuna dipendenza da requestVideoFrameCallback (bug poster v1.0.11):
+//    FakeVideo non lo definisce e il video parte comunque.
 {
-  probeHasRvfc = false;
   const fight = new fightMod.FightScene();
   fight.create();
   await tick();
-  probeHasRvfc = true;
-  check("senza rVFC: poster, nessun load video", !!fight.match && !fight.videoArgs && !fight.stageVideo);
+  check("senza rVFC: video DOM parte comunque",
+    !!fight.stageVideo && fight.stageVideo.style.opacity === "1");
   fight.update(0, 16);
   check("senza rVFC: update Fight OK", !!fight.match);
 }

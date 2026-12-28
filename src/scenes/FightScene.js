@@ -1,11 +1,11 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.11";
-import { Match } from "../game/match.js?v=1.0.11";
-import { aiInput } from "../game/ai.js?v=1.0.11";
-import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.11";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.11";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.11";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, resolveStageIdx, resolveCharIdx } from "../data.js?v=1.0.12";
+import { Match } from "../game/match.js?v=1.0.12";
+import { aiInput } from "../game/ai.js?v=1.0.12";
+import { P1, P2, humanInput, emptyInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.0.12";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.0.12";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.0.12";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -95,13 +95,15 @@ export class FightScene extends Phaser.Scene {
 
   /* ---------- Stage ---------- */
   buildStage() {
-    this.cameras.main.setBackgroundColor(0x0d0d14);
     const st = this.stage;
+    // Canvas trasparente: il video DOM Akihabara sta dietro il canvas,
+    // lottatori/HUD Phaser restano sopra. Altri stage: fondo opaco.
+    this.cameras.main.setBackgroundColor(st.id === "akihabara" ? "rgba(0,0,0,0)" : 0x0d0d14);
     // Akihabara: video-sfondo 3D in loop approvato da Francesco sopra il
     // poster/fallback akihabara.jpg. Niente più treno/maid/TV/bagliori
     // disegnati a codice per questo livello: sono tutti nel video.
     // Niente tint sullo stage: colori veri.
-    const sky = this.add.graphics().setDepth(0);
+    const sky = this.add.graphics().setDepth(0); this.stageSky = sky;
     sky.fillGradientStyle(0x14101f, 0x14101f, 0x0b0b12, 0x0b0b12, 1).fillRect(0, 0, W, H);
     const img = this.add.image(0, 0, "stage-" + st.id)
       .setOrigin(0, 0).setDepth(0);
@@ -692,90 +694,127 @@ export class FightScene extends Phaser.Scene {
   }
 
   startStageVideoAsync(bw, bh, imgY) {
-    // Phaser 3.60 Video.play()/stop() chiamano requestVideoFrameCallback /
-    // cancelVideoFrameCallback senza guardie: dove mancano, meglio poster
-    // giocabile che un'eccezione che congela il game loop.
-    const probe = typeof document !== "undefined" && document.createElement
-      ? document.createElement("video") : null;
-    if (!probe || typeof probe.requestVideoFrameCallback !== "function") {
-      console.warn("[ABA] requestVideoFrameCallback assente: sfondo poster, niente video");
-      return;
-    }
+    // Niente Phaser Video: in Phaser 3.60 play()/stop() usano
+    // requestVideoFrameCallback senza guardie e la guardia introdotta
+    // per evitare freeze impediva proprio il load nei browser senza
+    // rVFC (poster statico dal vivo). Usiamo un HTMLVideoElement DOM
+    // dietro il canvas trasparente: autoplay muto standard, nessuna
+    // dipendenza da rVFC, partita mai bloccata.
     const token = this.stageVideoToken;
-    const attach = () => {
-      try {
-        if (token !== this.stageVideoToken || this.stageVideo) return;
-        if (!this.cache.video.exists("akihabara-3d-loop")) return;
-        // Stessa area del poster (bw=W*1.04, fondo H-bh-58): strada del
-        // video coerente coi piedi dei lottatori (GROUND=628).
-        const vid = this.add.video(W / 2, imgY + bh / 2, "akihabara-3d-loop")
-          .setOrigin(.5, .5).setDepth(1).setVisible(false);
-        vid.setDisplaySize(bw, bh);
-        vid.setMute(true);
-        vid.on("error", () => this.destroyStageVideo()); // fallback: resta il poster
-        vid.on("unsupported", () => this.destroyStageVideo());
-        vid.on("playing", () => { if (this.stageVideo === vid) vid.setVisible(true); });
-        this.stageVideo = vid;
-        if (!this.paused && !document.hidden) vid.play(true); // loop, muto
-        console.info("[ABA] video stage agganciato");
-      } catch (e) {
-        console.warn("[ABA] attach video fallito, resta poster:", e);
-        this.destroyStageVideo();
-      }
-    };
-    if (this.cache.video.exists("akihabara-3d-loop")) { attach(); return; }
-    // Caricamento asincrono NON bloccante: create() è già avvenuta, il
-    // poster è visibile e la partita è giocabile. Timeout 8s: se il
-    // video non è pronto, si resta sul poster per questo match.
-    let settled = false;
-    const cleanup = () => {
-      this.load.off("filecomplete-video-akihabara-3d-loop", onDone);
-      this.load.off("loaderror", onErr);
-      if (this.stageVideoTimeout) { this.stageVideoTimeout.remove(false); this.stageVideoTimeout = null; }
-    };
-    const onDone = () => { if (settled) return; settled = true; cleanup(); attach(); };
-    const onErr = file => {
-      if (!file || file.key !== "akihabara-3d-loop" || settled) return;
-      settled = true; cleanup(); // fallback poster, partita invariata
-    };
-    this.stageVideoCleanup = cleanup;
-    this.load.on("filecomplete-video-akihabara-3d-loop", onDone);
-    this.load.on("loaderror", onErr);
-    this.stageVideoTimeout = this.time.delayedCall(8000, () => {
-      if (settled) return; settled = true; cleanup();
-      console.warn("[ABA] video stage timeout 8s: resta poster");
-    });
+    let vid;
     try {
-      // Firma Phaser 3.60: load.video(key, url, noAudio). La vecchia
-      // firma pre-3.60 ("canplay", asBlob, noAudio) non va usata.
-      this.load.video("akihabara-3d-loop",
-        "assets/stages/akihabara-3d-loop.mp4?v=1.0.11", true);
-      this.load.start();
+      const canvas = this.game && this.game.canvas;
+      const parent = canvas && canvas.parentElement;
+      if (!parent || typeof document === "undefined" || !document.createElement) return;
+      // Niente doppioni in rematch/rientro scena.
+      parent.querySelectorAll?.(".stage-video").forEach(el => el.remove());
+      vid = document.createElement("video");
+      vid.className = "stage-video";
+      vid.muted = true; vid.defaultMuted = true; vid.loop = true;
+      vid.autoplay = true; vid.playsInline = true; vid.preload = "auto";
+      vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
+      vid.setAttribute("aria-hidden", "true");
+      vid.style.opacity = "0"; // poster finché non gioca davvero
+      vid.src = "assets/stages/akihabara-3d-loop.mp4?v=1.0.12";
+      this.stageVideo = vid;
+      this.stageVideoBox = { bw, bh, imgY };
+      const sync = () => this.syncStageVideoPosition();
+      const onPlaying = () => {
+        if (token !== this.stageVideoToken || this.stageVideo !== vid) return;
+        sync();
+        vid.style.opacity = "1";
+        // Via poster e cielo opachi: si vede il video dietro il canvas.
+        // Blend/shade/HUD/lottatori Phaser restano sopra.
+        this.stageImg?.setVisible(false);
+        this.stageSky?.setVisible(false);
+        console.info("[ABA] video stage DOM in riproduzione");
+      };
+      const onError = () => {
+        console.warn("[ABA] video stage DOM errore, resta poster");
+        if (this.stageVideo === vid) this.destroyStageVideo();
+      };
+      const retry = () => { if (this.stageVideo === vid && !this.paused && !document.hidden) this.playStageVideo(); };
+      vid.addEventListener("playing", onPlaying);
+      vid.addEventListener("canplay", retry);
+      vid.addEventListener("error", onError);
+      window.addEventListener("resize", sync);
+      document.addEventListener("fullscreenchange", sync);
+      window.addEventListener("pointerdown", retry);
+      window.addEventListener("keydown", retry);
+      this.scale?.on?.("resize", sync);
+      this.stageVideoCleanup = () => {
+        vid.removeEventListener("playing", onPlaying);
+        vid.removeEventListener("canplay", retry);
+        vid.removeEventListener("error", onError);
+        window.removeEventListener("resize", sync);
+        document.removeEventListener("fullscreenchange", sync);
+        window.removeEventListener("pointerdown", retry);
+        window.removeEventListener("keydown", retry);
+        this.scale?.off?.("resize", sync);
+        if (this.stageVideoTimeout) { clearTimeout(this.stageVideoTimeout); this.stageVideoTimeout = null; }
+      };
+      parent.appendChild(vid);
+      sync();
+      // Timeout generoso: se non parte, poster e partita giocabile.
+      // Non distruggere a 8s se sta ancora caricando su rete lenta:
+      // a 20s senza playing si rinuncia per questo match.
+      this.stageVideoTimeout = setTimeout(() => {
+        if (token === this.stageVideoToken && this.stageVideo === vid && vid.paused) {
+          console.warn("[ABA] video stage DOM timeout, resta poster");
+          this.destroyStageVideo();
+        }
+      }, 20000);
+      vid.load?.();
+      if (!this.paused && !document.hidden) this.playStageVideo();
+      console.info("[ABA] video stage DOM agganciato");
     } catch (e) {
-      settled = true; cleanup();
-      console.warn("[ABA] load video fallito, resta poster:", e);
+      console.warn("[ABA] video stage DOM non avviato, resta poster:", e);
+      this.destroyStageVideo();
     }
   }
+  syncStageVideoPosition() {
+    const vid = this.stageVideo, box = this.stageVideoBox;
+    const canvas = this.game && this.game.canvas;
+    const parent = canvas && canvas.parentElement;
+    if (!vid || !box || !canvas || !parent || !canvas.getBoundingClientRect) return;
+    try {
+      const cr = canvas.getBoundingClientRect();
+      const pr = parent.getBoundingClientRect();
+      const sx = cr.width / W, sy = cr.height / H;
+      vid.style.left = `${cr.left - pr.left + ((W - box.bw) / 2) * sx}px`;
+      vid.style.top = `${cr.top - pr.top + box.imgY * sy}px`;
+      vid.style.width = `${box.bw * sx}px`;
+      vid.style.height = `${box.bh * sy}px`;
+    } catch (e) { console.warn("[ABA] sync video stage:", e); }
+  }
+  playStageVideo() {
+    try {
+      const p = this.stageVideo?.play?.();
+      if (p && p.catch) p.catch(e => console.warn("[ABA] autoplay video in attesa di interazione:", e?.name || e));
+    } catch (e) { console.warn("[ABA] play video stage:", e); }
+  }
   pauseStageVideo() {
-    try { if (this.stageVideo && this.stageVideo.isPlaying()) this.stageVideo.pause(); }
+    try { this.stageVideo?.pause?.(); }
     catch (e) { console.warn("[ABA] pausa video:", e); }
   }
   resumeStageVideo() {
-    try {
-      if (!this.stageVideo || document.hidden) return;
-      if (this.stageVideo.isPaused()) this.stageVideo.resume();
-      else if (!this.stageVideo.isPlaying()) this.stageVideo.play(true);
-    } catch (e) { console.warn("[ABA] resume video:", e); this.destroyStageVideo(); }
+    if (!this.stageVideo || document.hidden || this.paused) return;
+    this.syncStageVideoPosition();
+    this.playStageVideo();
   }
   destroyStageVideo() {
     this.stageVideoToken = (this.stageVideoToken || 0) + 1; // invalida attach tardivi
     this.pendingStageVideo = null;
     try { if (this.stageVideoCleanup) { this.stageVideoCleanup(); this.stageVideoCleanup = null; } }
     catch (e) { console.warn("[ABA] cleanup video:", e); this.stageVideoCleanup = null; }
+    if (this.stageVideoTimeout) { clearTimeout(this.stageVideoTimeout); this.stageVideoTimeout = null; }
+    // Ripristina poster/cielo per menu/rematch/fallback.
+    try { this.stageImg?.setVisible(true); this.stageSky?.setVisible(true); } catch (e) {}
     if (!this.stageVideo) return;
-    const vid = this.stageVideo; this.stageVideo = null;
-    try { vid.stop(); } catch (e) { console.warn("[ABA] stop video:", e); }
-    try { vid.destroy(); } catch (e) { console.warn("[ABA] destroy video:", e); }
+    const vid = this.stageVideo; this.stageVideo = null; this.stageVideoBox = null;
+    try { vid.pause?.(); } catch (e) {}
+    try { vid.removeAttribute?.("src"); vid.load?.(); } catch (e) {}
+    try { vid.remove?.(); } catch (e) { console.warn("[ABA] remove video:", e); }
   }
   setPaused(on) {
     this.paused = on;

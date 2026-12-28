@@ -19,7 +19,7 @@
   .sub{color:#ffb020;letter-spacing:5px;font-size:clamp(10px,1.8vw,14px);font-weight:800;margin-top:2px}
   #wrap{position:relative;width:min(1180px,98vw,calc((100dvh - 205px)*16/9));min-width:min(98vw,320px);aspect-ratio:16/9;border:3px solid #4a121c;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #000,0 18px 60px rgba(225,6,27,.3);background:#0d0d14}
   #wrap:fullscreen{width:100%;height:100%;border:0;border-radius:0;background:#0d0d14}
-  #game{width:100%;height:100%}#game canvas{display:block;margin:0 auto}
+  #game{position:relative;width:100%;height:100%;overflow:hidden}#game canvas{position:relative;z-index:2;display:block;margin:0 auto;background:transparent}.stage-video{position:absolute;z-index:1;display:block;object-fit:fill;pointer-events:none;background:#0d0d14}
   #bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
   #bar button{background:#14141c;color:#f2f4f8;border:2px solid #5a1a24;border-radius:999px;padding:8px 16px;font-weight:800;letter-spacing:1px;cursor:pointer;font-size:13px}
   #bar button:hover{border-color:#ff2233}
@@ -33,7 +33,7 @@
 <header>
   <img id="logoHead" src="assets/logo-alpha.png" alt="Akiba Brawlers Alpha"
        onerror="this.outerHTML='&lt;div class=&quot;logoFallback&quot;&gt;AKIBA BRAWLERS ALPHA&lt;/div&gt;'">
-  <div class="sub">PHASER 3 • v1.0.11</div>
+  <div class="sub">PHASER 3 • v1.0.12</div>
 </header>
 
 <div id="wrap"><div id="game"></div></div>
@@ -52,11 +52,11 @@
   <b>Controller PlayStation:</b> ○ conferma/salto • ✕ annulla • □ pugno • △ calcio • R1 speciale • R2 super • L1 provocazione • L2 dash • L3 presa • Start pausa
 </div>
 
-<footer>Akiba Brawlers Alpha v1.0.11 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
+<footer>Akiba Brawlers Alpha v1.0.12 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
 Sprite, stage, musiche e voce forniti da Francesco. Progetto fan-made non commerciale.</footer>
 
-<script src="lib/phaser.min.js?v=1.0.11"></script>
-<script type="module" src="src/main.js?v=1.0.11"></script>
+<script src="lib/phaser.min.js?v=1.0.12"></script>
+<script type="module" src="src/main.js?v=1.0.12"></script>
 <script>
   const press = code => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code }));

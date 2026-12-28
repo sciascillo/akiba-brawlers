@@ -1,15 +1,15 @@
 // Akiba Brawlers Alpha — Phaser 3 (MIT, gratuito, browser).
-import { W, H } from "./data.js?v=1.0.11";
-import { BootScene } from "./scenes/BootScene.js?v=1.0.11";
-import { IntroScene, TitleScene, SelectScene, StageSelectScene, VersusScene, MatchEndScene } from "./scenes/MenuScenes.js?v=1.0.11";
-import { FightScene } from "./scenes/FightScene.js?v=1.0.11";
+import { W, H } from "./data.js?v=1.0.12";
+import { BootScene } from "./scenes/BootScene.js?v=1.0.12";
+import { IntroScene, TitleScene, SelectScene, StageSelectScene, VersusScene, MatchEndScene } from "./scenes/MenuScenes.js?v=1.0.12";
+import { FightScene } from "./scenes/FightScene.js?v=1.0.12";
 
 new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
   width: W,
   height: H,
-  backgroundColor: "#0d0d14",
+  transparent: true,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
