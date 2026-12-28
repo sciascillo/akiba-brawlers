@@ -40,9 +40,8 @@
 </head>
 <body>
 <header>
-  <img id="logoHead" src="assets/logo-alpha.png" alt="Akiba Brawlers Alpha"
-       onerror="this.outerHTML='&lt;div class=&quot;logoFallback&quot;&gt;AKIBA BRAWLERS ALPHA&lt;/div&gt;'">
-  <div class="sub">PHASER 3 • v1.2.0</div>
+  <div class="logoFallback">AKIBA BRAWLERS ALPHA</div>
+  <div class="sub">PHASER 3 • v1.2.1</div>
 </header>
 
 <div id="wrap"><div id="game"></div>
@@ -69,24 +68,36 @@
   <b>Controller PlayStation:</b> ○ conferma/salto • ✕ annulla • □ pugno • △ calcio • R1 speciale • R2 super • L1 provocazione • L2 dash • L3 presa • Start pausa
 </div>
 
-<footer>Akiba Brawlers Alpha v1.2.0 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
+<footer>Akiba Brawlers Alpha v1.2.1 — motore Phaser 3 (gratuito, licenza MIT), gira nel browser.<br>
 Sprite, stage, musiche e voce forniti da Francesco. Progetto fan-made non commerciale.</footer>
 
 <script>
-  // Watchdog primo accesso: se motore/asset non arrivano, niente canvas
-  // vuoto in silenzio: messaggio + ricarica dopo 20 secondi.
-  document.getElementById("aba-loading-retry").onclick = () => location.reload();
-  setTimeout(() => {
+  // Overlay sempre visibile finché il menu non è pronto: percentuale,
+  // secondi trascorsi e ricarica dopo 8s. Mai canvas blu vuoto in silenzio,
+  // anche se Phaser/modulo/asset si appendono prima del loader.
+  (() => {
+    const t0 = Date.now();
     const el = document.getElementById("aba-loading");
-    if (el && el.dataset.done !== "1" && el.style.display !== "none") {
-      document.getElementById("aba-loading-status").textContent =
-        "Caricamento lento: continuo con gli asset disponibili, oppure ricarica la pagina.";
-      document.getElementById("aba-loading-retry").style.display = "inline-block";
-    }
-  }, 20000);
+    const status = document.getElementById("aba-loading-status");
+    const retry = document.getElementById("aba-loading-retry");
+    retry.onclick = () => location.reload();
+    const timer = setInterval(() => {
+      if (!el || el.dataset.done === "1" || el.style.display === "none") {
+        clearInterval(timer); return;
+      }
+      const secs = Math.floor((Date.now() - t0) / 1000);
+      if (secs >= 2 && status && !status.textContent.includes("s)"))
+        status.textContent = "Caricamento menu… (" + secs + "s)";
+      if (secs >= 8) {
+        status.textContent = "Caricamento lento: il menu parte con fallback, oppure ricarica la pagina.";
+        retry.style.display = "inline-block";
+      }
+    }, 1000);
+    console.info("[ABA load] overlay pagina attivo");
+  })();
 </script>
-<script src="lib/phaser.min.js?v=1.2.0"></script>
-<script type="module" src="src/main.js?v=1.2.0"></script>
+<script src="lib/phaser.min.js?v=1.2.1"></script>
+<script type="module" src="src/main.js?v=1.2.1"></script>
 <script>
   const press = code => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code }));

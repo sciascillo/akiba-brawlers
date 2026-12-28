@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.0
+# 🥊 Akiba Brawlers Alpha — v1.2.1
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,11 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.2.1 — menu centrale e caricamento mai bloccato**: una colonna
+  verticale centrale di 9 bottoni forniti/migliorati come nel mockup
+  approvato, hero sciascillo/Bass ai lati. Boot essenziale ~0,57 MB,
+  overlay percentuale sempre visibile, scadenza dura 7s con fallback
+  immediato nel menu e timeout 8s per file: niente canvas blu vuoto.
 - **v1.2.0 — mockup approvati integrati**: menu ring/tornado fuoco-elettrico
   e selezione rosso/blu fedeli ai mockup, con pulsanti e scritte dalle
   sheet fornite da Francesco ritagliati e migliorati

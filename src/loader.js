@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.2.0): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.2.1): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,9 +13,11 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, personaggi/stage bloccati mai
 // in partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx } from "./data.js?v=1.2.0";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx } from "./data.js?v=1.2.1";
 
-export const LOAD_WATCHDOG_MS = 20000;
+export const LOAD_WATCHDOG_MS = 8000;
+export const BOOT_DEADLINE_MS = 7000;
+export const SCENE_LOAD_DEADLINE_MS = 15000;
 
 export const hasTex = (scene, key) =>
   !!scene.textures?.exists?.(key) && scene.textures.get(key).key !== "__MISSING";
@@ -90,7 +92,7 @@ export function queueJson(scene, key, url) {
   return 1;
 }
 
-// Asset menu v1.2.0: pulsanti/scritte di Francesco ritagliati e
+// Asset menu v1.2.1: pulsanti/scritte di Francesco ritagliati e
 // migliorati, sfondi e hero art in WebP leggeri (tools/build_menu_v120.py).
 const queueMenu = (scene, names) =>
   names.reduce((n, name) => n + queueImage(scene, "menu-" + name, `assets/menu/${name}.webp`), 0);
@@ -101,23 +103,20 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale: 9 placche modalità + start/placche/glow/frecce/badge/
-// fiamma/fulmini. Niente titoli selezione, niente btn secondari.
-export const BOOT_MENU = ["menu-bg", "btn-arcade-mode", "btn-versus-mode",
-  "btn-training", "btn-online-battle", "btn-challenges", "btn-gallery",
-  "btn-options", "btn-exit-game", "btn-start", "btn-select", "btn-back",
-  "btn-confirm", "btn-cancel", "btn-next", "btn-previous", "plate-main",
-  "plate-main-red", "plate-small", "plate-wide", "btn-glow", "arrow-right",
-  "arrow-left", "arrow-up", "arrow-down", "badge-locked", "badge-new",
-  "badge-live", "badge-event", "badge-ranked", "flame", "bolt-cyan",
-  "bolt-gold", "fx-flame-fist", "label-player1", "label-player2"];
+// Menu principale essenziale (v1.2.1): sfondo, 9 bottoni centrali
+// forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
+// logo e poster stage NON bloccano più il primo menu: fallback a codice
+// o caricamento nella schermata che li usa davvero.
+export const BOOT_MENU = ["menu-bg", "btn-main-arcade", "btn-main-versus-cpu",
+  "btn-main-training", "btn-main-2-giocatori", "btn-main-cpu-vs-cpu",
+  "btn-main-online", "btn-main-challenges", "btn-main-options",
+  "btn-main-exit", "btn-start"];
 
 export function queueBootAssets(scene) {
   let n = 0;
-  n += queueImage(scene, "logo-alpha", "assets/logo-alpha.png");
-  n += queueImage(scene, "intro", "assets/intro-aislop-v2.png");
-  // Poster Akihabara: sfondo menu + fallback video stage.
-  n += queueImage(scene, "stage-akihabara", STAGES[0].file);
+  // Intro WebP leggera (49 KB invece di 385 KB PNG). Niente logo-alpha:
+  // assente in locale e non deve mai tenere in ostaggio il menu.
+  n += queueImage(scene, "intro", "assets/intro-aislop-v2.webp");
   n += queueMenu(scene, BOOT_MENU);
   // Hero a figura intera ai lati del menu principale (sciascillo/Bass).
   for (const ci of [0, 1]) n += queueHero(scene, ci);
@@ -229,19 +228,29 @@ export function queueMatchEndAssets(scene, chosen, winnerSide = 0) {
  * watchdog anti-blocco e fallback legacy se una sheet fallisce.
  * Da chiamare in preload() passando la funzione che accoda i file.
  */
-export function beginSceneLoad(scene, label, queueFn, onProgress) {
+export function beginSceneLoad(scene, label, queueFn, onProgress, opts = {}) {
   showLoading(label, 0);
+  const started = Date.now();
   let queued = 0;
-  try { queued = queueFn() || 0; } catch (e) { console.warn("[ABA] coda asset:", e); }
+  try { queued = queueFn() || 0; } catch (e) { console.warn("[ABA load] coda asset:", e); }
+  console.info(`[ABA load] ${label} file=${queued}`);
   if (!queued) { hideLoading(); return 0; }
 
-  let done = false;
-  const watchdog = setTimeout(() => { if (!done) loadingSlow(); }, LOAD_WATCHDOG_MS);
-  const progress = v => { updateLoading(v, label); onProgress?.(v); };
+  let done = false, lastProgress = 0;
+  const deadlineMs = opts.deadlineMs ?? SCENE_LOAD_DEADLINE_MS;
+  const cleanup = () => {
+    clearTimeout(watchdog); clearTimeout(deadline); clearInterval(ticker);
+    scene.load.off?.("progress", progress);
+    scene.load.off?.("loaderror", loaderror);
+    scene.load.off?.("complete", complete);
+  };
+  const progress = v => {
+    lastProgress = Math.max(lastProgress, v || 0);
+    updateLoading(lastProgress, label); onProgress?.(lastProgress);
+  };
   const loaderror = file => {
     if (!file?.key) return;
-    if (file.key === "logo-alpha") return; // fallback titolo testuale
-    console.warn("[ABA] asset non caricato:", file.key, file.src);
+    console.warn(`[ABA load] errore ${file.key} ${file.src || ""} dopo ${Date.now() - started}ms`);
     // Sheet/atlas mancante -> fallback legacy mirato, accodato subito:
     // il loader lo processa prima del complete, la partita non si blocca.
     if (file.key.startsWith("sheet-")) {
@@ -249,14 +258,30 @@ export function beginSceneLoad(scene, label, queueFn, onProgress) {
     }
   };
   const complete = () => {
-    done = true;
-    clearTimeout(watchdog);
-    scene.load.off?.("progress", progress);
-    scene.load.off?.("loaderror", loaderror);
-    scene.load.off?.("complete", complete);
+    if (done) return;
+    done = true; cleanup();
+    console.info(`[ABA load] ${label} completato in ${Date.now() - started}ms`);
     updateLoading(1, label);
     hideLoading();
   };
+  const watchdog = setTimeout(() => { if (!done) loadingSlow(); }, LOAD_WATCHDOG_MS);
+  // Scadenza dura: il menu (e ogni schermata con onDeadline) parte con
+  // fallback immediato invece di restare su canvas blu vuoto.
+  const deadline = setTimeout(() => {
+    if (done) return;
+    done = true; cleanup();
+    console.warn(`[ABA load] scadenza ${deadlineMs}ms ${label} progress=${Math.round(lastProgress * 100)}%: fallback immediato`);
+    if (opts.onDeadline) {
+      try { opts.onDeadline(); } catch (e) { console.warn("[ABA load] fallback:", e); }
+    } else loadingSlow();
+  }, deadlineMs);
+  // Overlay sempre vivo anche se progress non arriva: percentuale nota
+  // + secondi trascorsi, mai schermata muta.
+  const ticker = setInterval(() => {
+    if (done) return;
+    const secs = Math.floor((Date.now() - started) / 1000);
+    if (secs >= 2) updateLoading(lastProgress, `${label} ${secs}s`);
+  }, 1000);
   scene.load.on("progress", progress);
   scene.load.on("loaderror", loaderror);
   scene.load.on("complete", complete);

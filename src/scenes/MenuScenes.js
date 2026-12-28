@@ -1,4 +1,4 @@
-// Scene menu v1.2.0 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.2.1 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
@@ -6,12 +6,12 @@
 // Personaggi: solo sciascillo/Bass/Zechs sbloccati, Momo/Enigmimmo
 // bloccati; stage: solo Akihabara sbloccata.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.0";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.0";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.0";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.1";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.1";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.1";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.0";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.1";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) =>
@@ -70,6 +70,12 @@ function smallButton(scene, x, y, key, label, action, w = 190, h = 44) {
 
 export function stageBg(scene, idx, alpha = 1) {
   const st = STAGES[resolveStageIdx(idx ?? scene.registry.get("stageIdx"))];
+  if (!hasTex(scene, "stage-" + st.id)) {
+    // Fallback immediato se lo sfondo non è arrivato entro la scadenza.
+    scene.add.rectangle(W/4, H/2, W/2, H, 0x2a0d16, 1);
+    scene.add.rectangle(3 * W/4, H/2, W/2, H, 0x0d1d3a, 1);
+    return null;
+  }
   const img = scene.add.image(W/2, H/2, "stage-" + st.id).setAlpha(alpha);
   const scale = Math.max((W + 90) / img.width, H / img.height);
   img.setScale(scale);
@@ -125,14 +131,19 @@ export function logoOrText(scene, x, y, width) {
       duration: 2100, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     return img;
   }
-  // Placeholder finché il logo Alpha vero non viene reinserito in pubblicazione.
-  const t = scene.add.text(x, y - 18, "AKIBA BRAWLERS", {
-    fontFamily: FONT, fontSize: "58px", fontStyle: "italic", align: "center",
-    color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
-  scene.add.text(x, y + 34, "ALPHA", { fontFamily: FONT, fontSize: "42px",
-    fontStyle: "italic", color: "#ffb020", stroke: "#3a0d16", strokeThickness: 7 }).setOrigin(.5);
-  scene.add.text(x, y + 72, "v1.2.0 — PHASER", { fontFamily: FONT, fontSize: "17px", color: "#ffb020" }).setOrigin(.5);
-  return t;
+  // Titolo ricreato come nel mockup approvato (niente attesa logo).
+  const lines = [["AKIBA", -58, "#ff6a1f", 62], ["BRAWLERS", 0, "#ffd9d9", 58],
+    ["ALPHA", 54, "#4fc3ff", 52]];
+  let first = null;
+  for (const [txt, dy, color, size] of lines) {
+    const t = scene.add.text(x, y + dy, txt, {
+      fontFamily: FONT, fontSize: size + "px", fontStyle: "italic", align: "center",
+      color, stroke: "#160510", strokeThickness: 10 }).setOrigin(.5);
+    if (!first) first = t;
+    scene.tweens.add({ targets: t, y: y + dy - 3, duration: 2100,
+      ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
+  }
+  return first;
 }
 
 /** Lista menu a placche: tastiera/gamepad/mouse/touch, voci bloccate
@@ -145,7 +156,9 @@ export class MenuList {
       const cols = opts.columns || 1;
       const cx = cols > 1 ? x + (i % cols - (cols - 1) / 2) * (opts.colW || w) : x;
       const cy = y + Math.floor(i / cols) * rowH, ph = rowH - 2;
-      const glow = menuImage(scene, cx, cy, "menu-btn-glow", w + 58, rowH + 24);
+      const glow = menuImage(scene, cx, cy, "menu-btn-glow", w + 58, rowH + 24) ||
+        scene.add.rectangle(cx, cy, w + 34, rowH + 10, 0xffb020, .22)
+          .setStrokeStyle(2, 0xffd21f, .85);
       if (glow) {
         glow.setAlpha(0);
         scene.tweens.add({ targets: glow, alpha: .38, duration: 560,
@@ -165,9 +178,17 @@ export class MenuList {
       }
       if (it.locked && plate.setTint) plate.setTint(0xa8b0c2).setAlpha(.84);
       const badge = it.locked
-        ? fitImage(scene, cx + w / 2 - 6, cy - rowH / 2 + 4, "menu-badge-locked", 104, 30) : null;
-      const arrowL = fitImage(scene, cx - w / 2 - 30, cy, "menu-arrow-right", 46, 38);
-      const arrowR = fitImage(scene, cx + w / 2 + 30, cy, "menu-arrow-left", 46, 38);
+        ? fitImage(scene, cx + w / 2 - 6, cy - rowH / 2 + 4, "menu-badge-locked", 104, 30) ||
+          scene.add.text(cx + w / 2 - 6, cy - rowH / 2 + 4, "LOCKED", {
+            fontFamily: FONT, fontSize: "13px", color: "#ffd21f",
+            backgroundColor: "#14141c", padding: { x: 7, y: 3 },
+            stroke: "#000", strokeThickness: 3 }).setOrigin(.5) : null;
+      const arrowL = fitImage(scene, cx - w / 2 - 30, cy, "menu-arrow-right", 46, 38) ||
+        scene.add.text(cx - w / 2 - 30, cy, "▶", { fontFamily: FONT,
+          fontSize: "28px", color: "#ffd21f", stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
+      const arrowR = fitImage(scene, cx + w / 2 + 30, cy, "menu-arrow-left", 46, 38) ||
+        scene.add.text(cx + w / 2 + 30, cy, "◀", { fontFamily: FONT,
+          fontSize: "28px", color: "#ffd21f", stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
       for (const a of [arrowL, arrowR]) if (a) {
         a.setVisible(false);
         scene.tweens.add({ targets: a, x: a.x + (a === arrowL ? 7 : -7), duration: 430,
@@ -242,10 +263,13 @@ export class IntroScene extends Phaser.Scene {
   constructor() { super("Intro"); }
   create() {
     hideLoading();
-    this.leaving = false; // scene Phaser riusate: reset a ogni ingresso
+    this.leaving = false;
     this.cameras.main.setBackgroundColor(0x0d0630);
-    const img = this.add.image(W/2, H/2, "intro");
-    img.setScale(Math.min(W / img.width, H / img.height));
+    const img = hasTex(this, "intro") ? this.add.image(W/2, H/2, "intro")
+      : this.add.text(W/2, H/2, "AKIBA BRAWLERS ALPHA", { fontFamily: FONT,
+          fontSize: "54px", fontStyle: "italic", color: "#ffffff",
+          stroke: "#8f0a18", strokeThickness: 9 }).setOrigin(.5);
+    if (img.width) img.setScale(Math.min(W / img.width, H / img.height));
     img.setAlpha(0);
     const go = () => { if (this.leaving) return; this.leaving = true; this.scene.start("Title"); };
     this.goTitle = go;
@@ -264,24 +288,26 @@ export class IntroScene extends Phaser.Scene {
   }
 }
 
-// Voci menu principale stile concept: modalità esistenti + bloccate
-// ONLINE BATTLE / CHALLENGES (IN ARRIVO) + OPTIONS + EXIT.
+// Menu principale mockup approvato: una colonna centrale verticale,
+// bottoni forniti/migliorati, ONLINE/CHALLENGES bloccate IN ARRIVO.
 export const TITLE_MODES = [
-  { mode:"arcade", label:"ARCADE MODE", asset:"menu-btn-arcade-mode",
+  { mode:"arcade", label:"ARCADE MODE", asset:"menu-btn-main-arcade",
     desc:"Scala gli avversari sbloccati, finale mirror" },
-  { mode:"versus", label:"VERSUS MODE", asset:"menu-btn-versus-mode",
-    desc:"VS CPU, 2 giocatori o CPU vs CPU" },
-  { mode:"training", label:"TRAINING", asset:"menu-btn-training",
+  { mode:"cpu", label:"VERSUS CPU", asset:"menu-btn-main-versus-cpu",
+    desc:"Una sfida singola contro il computer" },
+  { mode:"training", label:"TRAINING", asset:"menu-btn-main-training",
     desc:"Allenamento: vita ed energia infinite, hitbox e frame data" },
-  { mode:"online", label:"ONLINE BATTLE", asset:"menu-btn-online-battle", locked:true,
+  { mode:"2p", label:"2 GIOCATORI", asset:"menu-btn-main-2-giocatori",
+    desc:"Due lottatori sulla stessa tastiera" },
+  { mode:"cpucpu", label:"CPU VS CPU", asset:"menu-btn-main-cpu-vs-cpu",
+    desc:"Guarda le CPU picchiarsi da sole" },
+  { mode:"online", label:"ONLINE BATTLE", asset:"menu-btn-main-online", locked:true,
     desc:"ONLINE BATTLE — bloccato, IN ARRIVO più avanti" },
-  { mode:"challenges", label:"CHALLENGES", asset:"menu-btn-challenges", locked:true,
+  { mode:"challenges", label:"CHALLENGES", asset:"menu-btn-main-challenges", locked:true,
     desc:"CHALLENGES — bloccato, IN ARRIVO più avanti" },
-  { mode:"gallery", label:"GALLERY", asset:"menu-btn-gallery", locked:true,
-    desc:"GALLERY — bloccata, IN ARRIVO più avanti" },
-  { mode:"options", label:"OPTIONS", asset:"menu-btn-options",
+  { mode:"options", label:"OPTIONS", asset:"menu-btn-main-options",
     desc:"Difficoltà, audio e schermo intero" },
-  { mode:"exit", label:"EXIT GAME", asset:"menu-btn-exit-game",
+  { mode:"exit", label:"EXIT GAME", asset:"menu-btn-main-exit",
     desc:"Torna alla schermata introduttiva" },
 ];
 
@@ -294,37 +320,31 @@ export const VERSUS_MODES = [
 export class TitleScene extends Phaser.Scene {
   constructor() { super("Title"); }
   create() {
-    posterBg(this, randomUnlockedStageIdx(), { bg: "menu-menu-bg", shade: .12 });
+    posterBg(this, randomUnlockedStageIdx(), { bg: "menu-menu-bg", shade: .08 });
     playTrack("assets/musica.mp3");
     this.optionsOpen = false;
-    this.versusOpen = false;
-    // Hero a figura intera ai lati come nel mockup: sciascillo fuoco, Bass elettrico.
-    for (const [cx, ci] of [[150, 0], [1130, 1]]) {
+    for (const [cx, ci] of [[185, 0], [1095, 1]]) {
       const c = CHARS[ci];
-      const hero = fitImage(this, cx, 408, "hero-" + c.id, 300, 540);
+      const hero = fitImage(this, cx, 430, "hero-" + c.id, 340, 560);
       if (hero) {
         if (ci === 1) hero.setFlipX(true);
-        this.tweens.add({ targets: hero, y: 400, duration: 1900 + ci * 260,
+        this.tweens.add({ targets: hero, y: 422, duration: 1900 + ci * 260,
           ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
       }
     }
-    const fist = fitImage(this, 392, 150, "menu-fx-flame-fist", 86, 86);
-    if (fist) this.tweens.add({ targets: fist, alpha: .55, duration: 620,
-      ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-    fitImage(this, 1128, 30, "menu-badge-live", 92, 34);
-    this.add.text(1018, 30, "PLAYER 1: PRESS START", { fontFamily: FONT,
-      fontSize: "16px", color: "#ffffff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
-    logoOrText(this, W/2, 82, 520);
-    const descPlate = plateText(this, W/2, 632, 620, 40, "",
+    this.add.rectangle(1095, 30, 300, 38, 0x05050c, .88).setStrokeStyle(2, 0x3a4a63);
+    this.add.text(1095, 30, "PLAYER 1: PRESS START", { fontFamily: FONT,
+      fontSize: "16px", color: "#ffffff" }).setOrigin(.5);
+    logoOrText(this, W/2, 104, 560);
+    const descPlate = plateText(this, W/2, 652, 760, 36, "",
       { font: "Arial, sans-serif", fontSize: 18, color: "#dce8f5" });
     this.descText = descPlate.text;
-    this.lockMsg = this.add.text(W/2, 600, "",
+    this.lockMsg = this.add.text(W/2, 620, "",
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
     this.menu = new MenuList(this, TITLE_MODES.map(m => ({
       label: m.label, desc: m.desc, asset: m.asset, locked: !!m.locked,
       action: () => {
-        if (m.mode === "versus") { this.menu.confirmed = false; this.openVersus(); return; }
         if (m.mode === "options") { this.menu.confirmed = false; this.openOptions(); return; }
         if (m.mode === "exit") { stopVoices(); this.scene.start("Intro"); return; }
         this.registry.set("mode", m.mode);
@@ -332,7 +352,7 @@ export class TitleScene extends Phaser.Scene {
         if (m.mode === "arcade") voice("arcade");
         this.scene.start("Select", { step: 0 });
       },
-    })), W/2, 238, 330, 104, { columns: 2, colW: 348,
+    })), W/2, 252, 440, 43, { columns: 1,
       onCursor: it => this.descText.setText(it.desc || ""),
       onDenied: it => {
         this.lockMsg.setText(`🔒 ${it.label}: bloccato, IN ARRIVO più avanti.`);
@@ -342,23 +362,21 @@ export class TitleScene extends Phaser.Scene {
       },
       onMute: () => this.refreshFooter(),
     });
-    this.diffText = this.add.text(W/2, 672, "",
-      { fontFamily: "Arial, sans-serif", fontSize: "18px", color: "#ffb020" }).setOrigin(.5)
-      .setInteractive({ useHandCursor: true });
-    this.diffText.on("pointerdown", () => { // touch: tap = prossima difficoltà
-      audioInit(); this.cycleDifficulty(1);
-    });
-    this.add.text(W/2, 700, "○/Invio conferma  •  frecce scegli  •  Q/E difficoltà  •  M audio  •  F schermo intero",
-      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#9fb0c3" }).setOrigin(.5);
+    this.add.rectangle(W/2, 698, W, 44, 0x05050c, .92);
+    this.diffText = this.add.text(24, 698, "",
+      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#ffb020" })
+      .setOrigin(0, .5).setInteractive({ useHandCursor: true });
+    this.diffText.on("pointerdown", () => { audioInit(); this.cycleDifficulty(1); });
+    this.add.text(1256, 698, "○/Invio conferma  •  frecce scegli  •  M audio  •  F schermo intero",
+      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#9fb0c3" }).setOrigin(1, .5);
     this.refreshFooter();
     this.buildOptions();
-    this.buildVersus();
     this.input.on("pointerdown", () => audioInit());
   }
   refreshFooter() {
     const diff = this.registry.get("difficulty");
     this.diffText.setText(
-      `Difficoltà: Q ◀ ${DIFFICULTY[diff].label} ▶ E   •   M audio ${audioState.muted ? "OFF" : "ON"}   •   F schermo intero`);
+      `Difficoltà: Q ◀ ${DIFFICULTY[diff].label} ▶ E   •   M audio ${audioState.muted ? "OFF" : "ON"}`);
   }
   cycleDifficulty(dir) {
     const keys = Object.keys(DIFFICULTY);
@@ -366,7 +384,6 @@ export class TitleScene extends Phaser.Scene {
     this.registry.set("difficulty", keys[i]); sfx.select(); this.refreshFooter();
   }
   buildOptions() {
-    // Pannello OPTIONS: difficoltà / audio / schermo intero / BACK.
     this.optCursor = 0;
     this.optRowsData = [
       { label: () => `DIFFICOLTA': ◀ ${DIFFICULTY[this.registry.get("difficulty")].label} ▶`,
@@ -382,7 +399,7 @@ export class TitleScene extends Phaser.Scene {
     shade.on("pointerdown", () => this.closeOptions());
     const panel = this.add.rectangle(W/2, 368, 580, 424, 0x0d0d18, .97)
       .setStrokeStyle(3, 0xffb020).setDepth(51).setInteractive();
-    const title = fitImage(this, W/2, 206, "menu-btn-options", 340, 62);
+    const title = fitImage(this, W/2, 206, "menu-btn-main-options", 340, 62);
     const titleParts = title ? [title.setDepth(52)]
       : plateText(this, W/2, 206, 320, 46, "OPTIONS", { fontSize: 26 }).parts
           .map(p => p.setDepth(52));
@@ -435,85 +452,8 @@ export class TitleScene extends Phaser.Scene {
     this.optRowsData[this.optCursor].action();
     if (this.optionsOpen) this.refreshOptions();
   }
-  buildVersus() {
-    // Sottomenu VERSUS MODE: modalità reali su placche, titolo fornito.
-    this.vsCursor = 0;
-    const shade = this.add.rectangle(W/2, H/2, W, H, 0x05050c, .74)
-      .setDepth(50).setInteractive();
-    shade.on("pointerdown", () => this.closeVersus());
-    const panel = this.add.rectangle(W/2, 368, 620, 470, 0x0d0d18, .97)
-      .setStrokeStyle(3, 0x5abeff).setDepth(51).setInteractive();
-    const title = fitImage(this, W/2, 188, "menu-btn-versus-mode", 380, 92);
-    this.vsParts = [shade, panel, title?.setDepth(52)];
-    const rows = [...VERSUS_MODES, { mode: "back", label: "BACK", desc: "Torna al menu" }];
-    this.vsRows = rows.map((row, i) => {
-      const y = 292 + i * 66;
-      const glow = menuImage(this, W/2, y, "menu-btn-glow", 520, 80);
-      if (glow) glow.setDepth(52).setAlpha(.9);
-      const { plate, text, parts } = plateText(this, W/2, y, 470, 54, row.label,
-        { plate: i === 3 ? "menu-plate-small" : "menu-plate-main", fontSize: 25 });
-      parts.forEach(pt => pt.setDepth(53));
-      plate.setInteractive({ useHandCursor: true });
-      plate.on("pointerover", () => { this.vsCursor = i; this.refreshVersus(); });
-      plate.on("pointerdown", () => { audioInit(); this.vsCursor = i; this.confirmVersus(); });
-      this.vsParts.push(glow, ...parts);
-      return { glow, plate, text, parts: parts.filter(Boolean), row };
-    });
-    const hint = this.add.text(W/2, 572, "○/Invio conferma  •  ✕/Esc indietro",
-      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#9fb0c3" })
-      .setOrigin(.5).setDepth(53);
-    this.vsParts.push(hint);
-    this.vsParts.filter(Boolean).forEach(pt => pt.setVisible(false));
-  }
-  refreshVersus() {
-    this.vsRows.forEach((r, i) => {
-      const on = i === this.vsCursor;
-      if (r.glow) r.glow.setVisible(on);
-      r.text.setColor(on ? "#ffffff" : "#c9d2e0");
-      const k = on ? 1.04 : 1;
-      r.parts.forEach(pt => {
-        if (pt.baseScaleX === undefined) { pt.baseScaleX = pt.scaleX; pt.baseScaleY = pt.scaleY; }
-        pt.setScale(pt.baseScaleX * k, pt.baseScaleY * k);
-      });
-    });
-    this.descText.setText(this.vsRows[this.vsCursor].row.desc || "");
-  }
-  openVersus() {
-    this.versusOpen = true; this.vsCursor = 0;
-    this.vsParts.filter(Boolean).forEach(pt => pt.setVisible(true));
-    this.refreshVersus(); sfx.select();
-  }
-  closeVersus() {
-    if (!this.versusOpen) return;
-    this.versusOpen = false;
-    this.vsParts.filter(Boolean).forEach(pt => pt.setVisible(false));
-    sfx.back();
-  }
-  confirmVersus() {
-    const row = this.vsRows[this.vsCursor].row;
-    if (row.mode === "back") { this.closeVersus(); return; }
-    sfx.confirm(); stopVoices();
-    this.registry.set("mode", row.mode);
-    this.registry.set("arcade", null);
-    this.scene.start("Select", { step: 0 });
-  }
   update() {
-    pollPads(); // prima di leggere le frecce: il pad non deve perdere l'edge
-    if (this.versusOpen) {
-      if (wasPressed("ArrowUp") || wasPressed("KeyW")) {
-        this.vsCursor = (this.vsCursor + this.vsRows.length - 1) % this.vsRows.length;
-        sfx.select(); this.refreshVersus();
-      }
-      if (wasPressed("ArrowDown") || wasPressed("KeyS")) {
-        this.vsCursor = (this.vsCursor + 1) % this.vsRows.length;
-        sfx.select(); this.refreshVersus();
-      }
-      if (wasPressed("KeyM")) { audioInit(); toggleMute(); this.refreshFooter(); }
-      if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.confirmVersus(); }
-      if (wasPressed("Escape")) this.closeVersus();
-      clearPressed();
-      return;
-    }
+    pollPads();
     if (this.optionsOpen) {
       if (wasPressed("ArrowUp") || wasPressed("KeyW")) {
         this.optCursor = (this.optCursor + this.optRows.length - 1) % this.optRows.length;

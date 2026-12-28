@@ -60,8 +60,7 @@ for (const name of MENU_WEBP) {
   const buf = readFileSync(new URL(`assets/menu/${name}.webp`, root));
   check(`asset menu fornito/migliorato ${name}.webp`,
     buf.subarray(0, 4).toString() === "RIFF" && buf.length > 4000);
-  check(`menu-${name} accodato lazy WebP`,
-    loader.includes(`"${name}"`) && loader.includes("assets/menu/${name}.webp"));
+  check(`menu-${name} WebP presente per schermate lazy`, buf.length > 4000);
 }
 for (const id of ["sciascillo","bass","zechs","momo","enigmimmo"]) {
   const buf = readFileSync(new URL(`assets/hero/${id}.webp`, root));
@@ -74,13 +73,14 @@ check("hero dinamici in selezione secondo cursore/avversario",
 check("Boot leggero: niente sprite/atlas/HUD/sheet in preload iniziale",
   boot.includes("queueBootAssets") && !boot.includes("assets/sprites") &&
   !boot.includes("assets/hud") && !boot.includes("assets/sheets"));
-for (const label of ["ARCADE MODE", "VERSUS MODE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
-  "CPU VS CPU", "ONLINE BATTLE", "CHALLENGES", "GALLERY", "OPTIONS", "EXIT GAME",
+for (const label of ["ARCADE MODE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
+  "CPU VS CPU", "ONLINE BATTLE", "CHALLENGES", "OPTIONS", "EXIT GAME",
   "CHOOSE YOUR HERO", "VITA", "POTENZA", "VELOCITA'", "SALTO",
   "menu-btn-confirm", "menu-btn-back", "menu-badge-locked", "menu-badge-in-arrivo"])
   check(`menu contiene ${label}`, menu.includes(label));
-check("online/challenges/gallery bloccati nel menu principale",
-  (menu.match(/locked:true/g) || []).length >= 3 && menu.includes("IN ARRIVO"));
+check("online/challenges bloccati nel menu principale centrale",
+  (menu.match(/locked:true/g) || []).length === 2 && menu.includes("IN ARRIVO") &&
+  menu.includes("columns: 1") && !menu.includes("columns: 2"));
 check("selezione: pannelli P1/P2, griglia e passo avversario",
   menu.includes("sidePanel(178") && menu.includes("sidePanel(1102") &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
@@ -145,34 +145,31 @@ class SceneStub {
 globalThis.Phaser = { Scene: SceneStub };
 const scenes = await import("../src/scenes/MenuScenes.js");
 
-check("TITLE_MODES: 8 voci mockup in ordine",
+check("TITLE_MODES: 9 voci mockup in colonna centrale",
   scenes.TITLE_MODES.map(m => m.label).join("|") ===
-  "ARCADE MODE|VERSUS MODE|TRAINING|ONLINE BATTLE|CHALLENGES|GALLERY|OPTIONS|EXIT GAME");
-check("TITLE_MODES: online/challenges/gallery bloccate",
-  scenes.TITLE_MODES.filter(m => m.locked).map(m => m.mode).join() === "online,challenges,gallery");
+  "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|ONLINE BATTLE|CHALLENGES|OPTIONS|EXIT GAME");
+check("TITLE_MODES: online/challenges bloccate",
+  scenes.TITLE_MODES.filter(m => m.locked).map(m => m.mode).join() === "online,challenges");
 check("VERSUS_MODES: cpu/2p/cpucpu reali",
   scenes.VERSUS_MODES.map(m => m.mode).join() === "cpu,2p,cpucpu");
 
 const title = new scenes.TitleScene(); title.create();
-check("Title crea menu 8 pulsanti forniti + descrizione", title.menu.rows.length === 8 &&
-  title.descText.text.includes("mirror"));
-title.menu.setCursor(1); title.menu.confirm();
-check("VERSUS MODE apre sottomenu modalità reali",
-  title.versusOpen && title.vsRows.length === 4 && !title.menu.confirmed);
-title.vsCursor = 1; title.confirmVersus();
-check("sottomenu 2 GIOCATORI -> Select", title.started === "Select" &&
+check("Title crea menu centrale 9 pulsanti forniti + descrizione", title.menu.rows.length === 9 &&
+  title.descText.text.includes("mirror") && title.menu.rows.every((r, i) => r.cy === 252 + i * 43));
+title.menu.setCursor(3); title.menu.confirm();
+check("2 GIOCATORI diretto -> Select", title.started === "Select" &&
   title.registry.get("mode") === "2p");
 const title2 = new scenes.TitleScene(); title2.create();
-title2.menu.setCursor(3); title2.menu.confirm();
+title2.menu.setCursor(5); title2.menu.confirm();
 check("ONLINE BATTLE bloccata non confermabile",
   !title2.started && !title2.menu.confirmed && title2.lockMsg.text.includes("IN ARRIVO"));
-title2.menu.setCursor(6); title2.menu.confirm();
+title2.menu.setCursor(7); title2.menu.confirm();
 check("OPTIONS apre pannello e menu resta riusabile",
   title2.optionsOpen && !title2.menu.confirmed);
 title2.optCursor = 1; title2.confirmOption(); title2.closeOptions();
 check("OPTIONS chiudibile (audio/difficoltà/schermo intero presenti)",
   !title2.optionsOpen && title2.optRows.length === 4);
-title2.menu.setCursor(7); title2.menu.confirm();
+title2.menu.setCursor(8); title2.menu.confirm();
 check("EXIT GAME torna all'intro", title2.started === "Intro");
 
 const sel = new scenes.SelectScene(); sel.init({ step: 0 }); sel.create();

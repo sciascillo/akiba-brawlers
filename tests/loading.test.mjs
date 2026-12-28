@@ -1,10 +1,10 @@
-// Caricamento a gruppi v1.2.0: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.1: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
 import { queueBootAssets, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueFightAssets, queueMatchEndAssets,
-  beginSceneLoad, LOAD_WATCHDOG_MS } from "../src/loader.js";
+  beginSceneLoad, LOAD_WATCHDOG_MS, BOOT_DEADLINE_MS } from "../src/loader.js";
 
 const root = new URL("../", import.meta.url);
 const read = p => readFileSync(new URL(p, root), "utf8");
@@ -39,20 +39,21 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda solo asset menu iniziale", count === s.queued.length && count <= 42);
-  check(`Boot leggero WebP (misurati ${(total / 1048576).toFixed(2)} MB, prima ~30 MB)`,
-    total > 1_200_000 && total < 2_200_000);
+  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 14);
+  check(`Boot essenziale <1 MB (misurati ${(total / 1048576).toFixed(2)} MB, prima ~2,4 MB)`,
+    total > 400_000 && total < 800_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
     !keys(s).some(k => /^(sheet-|sprites|atlas|hud-|ann-|spec-|eyes-)/.test(k)));
-  check("Boot niente stage bloccati/extra/maids",
-    keys(s).filter(k => k.startsWith("stage-")).join() === "stage-akihabara" &&
+  check("Boot niente stage/logo/decorazioni che bloccano il menu",
+    !keys(s).some(k => k.startsWith("stage-")) && !keys(s).includes("logo-alpha") &&
     !keys(s).includes("maids") && !keys(s).includes("odaiba-sheet"));
   check("Boot hero solo sciascillo/Bass (lati menu), niente ritratti",
     keys(s).filter(k => k.startsWith("hero-")).sort().join() ===
     "hero-bass,hero-sciascillo" && !keys(s).some(k => k.startsWith("portrait-")));
-  check("Boot pulsanti forniti + sfondo menu WebP",
-    keys(s).includes("menu-menu-bg") && keys(s).includes("menu-btn-versus-mode") &&
-    keys(s).includes("menu-btn-gallery") && keys(s).includes("menu-btn-exit-game"));
+  check("Boot 9 bottoni centrali forniti/migliorati + sfondo menu WebP",
+    keys(s).includes("menu-menu-bg") && keys(s).includes("menu-btn-main-arcade") &&
+    keys(s).includes("menu-btn-main-versus-cpu") && keys(s).includes("menu-btn-main-exit") &&
+    keys(s).filter(k => k.startsWith("menu-btn-main-")).length === 9);
 }
 
 /* Select: ritratti tutti (visibili), sheet di nessuno. */
@@ -147,6 +148,13 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const empty = stubScene(keys(s));
   check("coda vuota: nessun caricamento, overlay nascosto",
     beginSceneLoad(empty, "Test…", () => queueFightAssets(empty, [0, 1], 0)) === 0);
+  // Scadenza dura: fallback immediato, mai attesa infinita/blu vuoto.
+  const slow = stubScene(); let fallback = false;
+  beginSceneLoad(slow, "Lento…", () => queueBootAssets(slow), null,
+    { deadlineMs: 5, onDeadline: () => { fallback = true; } });
+  await new Promise(r => setTimeout(r, 25));
+  check("scadenza caricamento chiama fallback immediato", fallback &&
+    !slow.handlers.complete && BOOT_DEADLINE_MS === 7000);
 }
 
 /* Overlay DOM immediato + watchdog + timeout loader. */
@@ -158,17 +166,18 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     index.indexOf('id="aba-loading"') < index.indexOf("lib/phaser.min.js") &&
     index.includes('id="aba-loading-bar"') && index.includes('id="aba-loading-pct"') &&
     index.includes('id="aba-loading-retry"'));
-  check("watchdog 20s con ricarica, niente canvas vuoto in silenzio",
-    index.includes("20000") && index.includes("location.reload()") &&
-    LOAD_WATCHDOG_MS === 20000 && loader.includes("loadingSlow"));
+  check("overlay sempre vivo: secondi, ricarica 8s, scadenza Boot 7s",
+    index.includes("secs >= 8") && index.includes("location.reload()") &&
+    LOAD_WATCHDOG_MS === 8000 && loader.includes("onDeadline") &&
+    read("src/scenes/BootScene.js").includes('this.scene.start("Title")'));
   check("timeout per file e parallelismo moderato",
-    main.includes("timeout: 15000") && main.includes("maxParallelDownloads: 8"));
+    main.includes("timeout: 8000") && main.includes("maxParallelDownloads: 6"));
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.2.0 ovunque",
-    JSON.parse(read("package.json")).version === "1.2.0" &&
-    index.includes("v1.2.0") && !index.includes("v1.1.1"));
+  check("versione 1.2.1 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.1" &&
+    index.includes("v1.2.1") && !index.includes("v1.2.0"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);
