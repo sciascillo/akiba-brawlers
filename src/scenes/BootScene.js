@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.14";
-import { installKeyboard } from "../input.js?v=1.0.14";
+import { W, H, CHARS, STAGES, resolveStageIdx } from "../data.js?v=1.0.15";
+import { installKeyboard } from "../input.js?v=1.0.15";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -114,10 +114,16 @@ export class BootScene extends Phaser.Scene {
         }
       }
       const por = this.textures.get("portrait-" + c.id);
-      if (por.key !== "__MISSING" && !por.has("card")) {
+      if (por.key !== "__MISSING") {
         const s = por.getSourceImage(), ratio = 210 / 300;
         const cw = Math.min(s.width, s.height * ratio);
-        por.add("card", 0, (s.width - cw) / 2, 0, cw, s.height);
+        if (!por.has("card")) por.add("card", 0, (s.width - cw) / 2, 0, cw, s.height);
+        // Crop HUD: testa/busto per il rombo della cornice vita, senza
+        // schiacciare il ritratto intero in 66x60.
+        if (!por.has("hud")) {
+          const hh = Math.min(s.height, s.width / (76 / 64));
+          por.add("hud", 0, 0, Math.min(24, s.height - hh), s.width, hh);
+        }
       }
     }
     const od = this.textures.get("odaiba-sheet");

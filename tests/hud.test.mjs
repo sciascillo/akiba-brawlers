@@ -1,4 +1,4 @@
-// Regressioni grafiche HUD di Francesco v1.0.14: asset ritagliati,
+// Regressioni grafiche HUD di Francesco v1.0.15: asset ritagliati,
 // caricamento con fallback, annunci, super MAX, combo/counter.
 import assert from "node:assert";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -25,6 +25,16 @@ for (const a of assets) {
 }
 check("Boot carica asset HUD", boot.includes('L.image("hud-" + n, `assets/hud/${n}.png`)'));
 check("script estrazione riproducibile", extract.includes("BOXES") && extract.includes("flood"));
+// v1.0.15: asset migliorati a 2x (dimensioni IHDR PNG big-endian).
+const pngSize = a => { const b = readFileSync(new URL(`assets/hud/${a}.png`, root));
+  return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+check("asset HUD upscale 2x nitidi", pngSize("health-p1")[0] >= 1000 &&
+  pngSize("fight")[0] >= 500 && pngSize("timer-frame")[0] >= 260 &&
+  pngSize("super-max")[0] >= 540);
+check("estrazione con enhance/contorno annunci",
+  extract.includes("def enhance") && extract.includes("OUTLINE") &&
+  extract.includes("ImageEnhance.Sharpness") && extract.includes("MaxFilter"));
+check("mockup HUD locale presente", existsSync(new URL("tools/mockup_hud.py", root)));
 check("niente nomi Ryu/Ken/Chun-Li/Akuma negli asset HUD",
   !/ryu|ken|chun|akuma/i.test(assets.join(" ")) && !extract.includes('"ryu"'));
 check("cornici vita con riempimento dinamico e ghost", fight.includes("hud-health-p") && fight.includes("ghostFrac"));
@@ -46,4 +56,25 @@ check("niente CRITICAL inventato", !fight.includes("hud-critical") && !match.inc
 check("combo badge 3/10 HIT + contatore dinamico",
   fight.includes("hud-combo3") && fight.includes("hud-combo10") && fight.includes('" COLPI!"'));
 check("MatchEnd YOU WIN/YOU LOSE", menu.includes("hud-you-win") && menu.includes("hud-you-lose"));
+// v1.0.15 layout/leggibilità
+check("velo HUD graduale senza barra nera", fight.includes("fillGradientStyle(0x05050f") &&
+  fight.includes("fillRect(0, 0, W, 168)"));
+check("cornici vita più grandi con ombra", fight.includes("532, 99") && fight.includes("hudShadow"));
+check("ritratto a rombo con maschera e bordo accent",
+  fight.includes("createGeometryMask") && fight.includes('tex.has("hud")') &&
+  boot.includes('por.add("hud"'));
+check("vita segmentata con bordo luminoso e pulsazione bassa",
+  fight.includes("bw * k / 10") && fight.includes("hpFrac <= .25"));
+check("timer più grande, pulsazione ultimi 10s",
+  fight.includes("164, 102") && fight.includes("lowTime"));
+check("medaglie/stelle visibili da spente con pop",
+  fight.includes("setTint(0x8a93a3)") && fight.includes("prevWins"));
+check("super P1/P2 fuori touch con bagliore MAX",
+  fight.includes('" SUPER MAX!"') && fight.includes("superGlows") &&
+  fight.includes("520 : W - 520"));
+check("annunci con ombra sincronizzata e hold brevi",
+  fight.includes("announceShadow") && fight.includes('txt === "READY" ? 260'));
+check("combo pop a ogni colpo", fight.includes("prevCombo") && fight.includes("setScale(1.22)"));
+check("MatchEnd risultato grande con ombra", menu.includes("resultShadow") && menu.includes("348")); check("versione 1.0.15 coerente", read("package.json").includes('"1.0.15"') &&
+  read("index.html").includes("v1.0.15") && fight.includes("?v=1.0.15"));
 console.log(`\n${n} TEST HUD SUPERATI`);

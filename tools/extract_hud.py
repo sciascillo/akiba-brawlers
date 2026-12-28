@@ -9,7 +9,7 @@ aloni chiari semi-trasparenti vengono decontaminati.
 """
 import sys
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 import numpy as np
 from scipy import ndimage
 
@@ -71,8 +71,49 @@ def decontaminate(im: Image.Image) -> Image.Image:
     a = np.array(im).astype(np.float32)
     alpha = a[:, :, 3] / 255.0
     fringe = (alpha > 0.03) & (alpha < 0.92) & (a[:, :, :3].min(axis=2) > 205)
-    a[fringe, 3] *= 0.35
+    a[fringe, 3] *= 0.22
+    # Alpha quasi invisibile = rumore di bordo: via, senza mangiare
+    # le punte morbide delle fiamme (restano sopra soglia).
+    a[a[:, :, 3] < 18, 3] = 0
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+# Annunci/icone: contorno scuro + ombra morbida cotti nell'asset, così
+# restano leggibili sopra stage chiari e video in movimento. Barre e
+# cornici allineate al pixel NON ricevono padding: il riempimento
+# dinamico in FightScene deve restare preciso.
+OUTLINE = {"ready", "fight", "ko", "double-ko", "perfect", "you-win",
+           "you-lose", "player1", "player2", "round1", "round2", "round3",
+           "final-round", "combo3", "combo10", "counter", "medal", "star"}
+
+def enhance(name: str, im: Image.Image) -> Image.Image:
+    """Upscale 2x pulito + colore/contrasto/nitidezza, stessa identità.
+
+    Nessuna deformazione: proporzioni intatte, solo più risoluzione
+    per il rendering a 1280x720 (e fullscreen), bordi alpha rifiniti.
+    """
+    im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
+    rgb, alpha = im.convert("RGB"), im.getchannel("A")
+    rgb = ImageEnhance.Color(rgb).enhance(1.10)
+    rgb = ImageEnhance.Contrast(rgb).enhance(1.07)
+    rgb = ImageEnhance.Brightness(rgb).enhance(1.015)
+    rgb = ImageEnhance.Sharpness(rgb).enhance(1.35)
+    # Alpha leggermente più decisa sui bordi semi-trasparenti.
+    a = np.array(alpha).astype(np.float32)
+    alpha = Image.fromarray(np.clip(a * 1.12, 0, 255).astype(np.uint8))
+    im = rgb.convert("RGBA")
+    im.putalpha(alpha)
+    im = decontaminate(im)
+    if name in OUTLINE:
+        pad = 12
+        grown = im.getchannel("A").filter(ImageFilter.MaxFilter(7))
+        shadow = Image.new("RGBA", im.size, (10, 4, 14, 0))
+        shadow.putalpha(grown.point(lambda v: int(v * 0.72)))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(2.2))
+        canvas = Image.new("RGBA", (im.width + pad * 2, im.height + pad * 2), (0, 0, 0, 0))
+        canvas.alpha_composite(shadow, (pad + 3, pad + 5))
+        canvas.alpha_composite(im, (pad, pad))
+        im = canvas
+    return im
 
 def main():
     im = clean_white_bg(Image.open(sheet).convert("RGBA"))
@@ -91,6 +132,7 @@ def main():
             bbox = (max(0, bbox[0] - pad), max(0, bbox[1] - pad),
                     min(crop.width, bbox[2] + pad), min(crop.height, bbox[3] + pad))
             crop = crop.crop(bbox)
+        crop = enhance(name, crop)
         crop.save(OUT / f"{name}.png", optimize=True)
         print(f"{name}.png {crop.width}x{crop.height}")
 

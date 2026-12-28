@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.14
+# 🥊 Akiba Brawlers Alpha — v1.0.15
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,13 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.0.15 — HUD di Francesco migliorati**: asset ri-estratti a 2x
+  con colore/contrasto/nitidezza e contorno scuro su annunci/icone,
+  cornici vita più grandi con ritratto a rombo e riempimento segmentato
+  (ghost, bordo luminoso, pulsazione a vita bassa), timer più grande,
+  medaglie/stelle con pop, STUN/GUARD leggibili, super P1/P2 nella
+  fascia libera dai touch con bagliore MAX, annunci con ombra ed
+  entrata/uscita fluide. Mockup locale: `tools/mockup_hud.py`.
 - **v1.0.14 — grafiche HUD di Francesco**: sheet ritagliato in
   `assets/hud/` (script `tools/extract_hud.py`): cornici vita con
   ritratti/nomi reali e riempimento dinamico, timer con cornice,

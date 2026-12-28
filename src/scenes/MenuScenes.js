@@ -1,8 +1,8 @@
 // Scene menu stile console: Intro, Title, Select, StageSelect, Versus, MatchEnd.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.0.14";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.0.14";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.0.14";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.0.15";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.0.15";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.0.15";
 
 const FONT = "Arial Black, Arial, sans-serif";
 export function stageBg(scene, idx, alpha = 1) {
@@ -30,7 +30,7 @@ export function logoOrText(scene, x, y, width) {
   const t = scene.add.text(x, y, "AKIBA BRAWLERS\nALPHA", {
     fontFamily: FONT, fontSize: "64px", fontStyle: "italic", align: "center",
     color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
-  scene.add.text(x, y + 92, "v1.0.14 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
+  scene.add.text(x, y + 92, "v1.0.15 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
   return t;
 }
 
@@ -437,11 +437,16 @@ export class MatchEndScene extends Phaser.Scene {
       ? "hud-player" + (winnerSide + 1)
       : winnerSide === 0 ? "hud-you-win" : "hud-you-lose";
     if (this.textures.exists(resultKey) && this.textures.get(resultKey).key !== "__MISSING") {
+      const resultShadow = this.add.image(W/2 + 5, 228, resultKey)
+        .setTint(0x000000).setAlpha(.52);
+      resultShadow.setDisplaySize(348, 348 * resultShadow.height / resultShadow.width);
       const resultImg = this.add.image(W/2, 222, resultKey);
-      resultImg.setDisplaySize(300, 300 * resultImg.height / resultImg.width);
-      resultImg.setScale(resultImg.scaleX * 1.2, resultImg.scaleY * 1.2);
-      this.tweens.add({ targets: resultImg, scaleX: resultImg.scaleX / 1.2,
-        scaleY: resultImg.scaleY / 1.2, duration: 320, ease: "Back.easeOut" });
+      resultImg.setDisplaySize(348, 348 * resultImg.height / resultImg.width);
+      for (const img of [resultShadow, resultImg])
+        img.setScale(img.scaleX * 1.28, img.scaleY * 1.28);
+      this.tweens.add({ targets: [resultShadow, resultImg],
+        scaleX: resultImg.scaleX / 1.28, scaleY: resultImg.scaleY / 1.28,
+        duration: 340, ease: "Back.easeOut" });
     }
     const winT = this.add.text(W/2, 300, arcadeWon ? `${w.name} CAMPIONE DI AKIHABARA!` : `${w.name} VINCE!`, { fontFamily: FONT, fontSize: "58px", fontStyle: "italic",
       color: "#fff", stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
