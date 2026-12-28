@@ -38,7 +38,7 @@ e sistemi di combattimento più complessi.
   tremolanti e sfondo titolo rotante tra gli stage.
 - Logo dedicato **Akiba Brawlers Alpha**.
 
-## v0.3.1 — Fix giocabilità (diagnostica 28/12/2026)
+## v0.3.2 — Fix giocabilità (diagnostica 28/12/2026)
 
 - Cut-in degli occhi solo su speciale e super, non a ogni attacco.
 - Sprite dell'ultima versione dell'originale (WebP + atlas aggiornati):

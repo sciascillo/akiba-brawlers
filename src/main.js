@@ -1,6 +1,6 @@
 import { Application, Assets, Container, Sprite, Graphics, Text, Texture, Rectangle, ColorMatrixFilter } from "pixi.js";
-import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, DIFFICULTY } from "./data.js?v=0.3.1";
-import { chainNext, comboScale, isHeavy, hurtDuration, pushback, isPerfectParry } from "./combat.js?v=0.3.1";
+import { W, H, GROUND, CHARS, STAGES, ATK, ANIM_ALIAS, DIFFICULTY } from "./data.js?v=0.3.2";
+import { chainNext, comboScale, isHeavy, hurtDuration, pushback, isPerfectParry } from "./combat.js?v=0.3.2";
 
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd = (a,b)=>a+Math.random()*(b-a);
@@ -159,9 +159,15 @@ async function loadAssets(){
   ]);
   if(bar)bar.style.width="100%";
   if(pct)pct.textContent="100%";
-  // white dot texture for particles
-  const g=new Graphics().circle(8,8,8).fill(0xffffff);
-  tex.dot=app.renderer.generateTexture(g);
+  // radial-gradient dot for particles/glows (no hard-edged discs)
+  const cv=document.createElement("canvas"); cv.width=cv.height=128;
+  const cx=cv.getContext("2d");
+  const grad=cx.createRadialGradient(64,64,0,64,64,64);
+  grad.addColorStop(0,"rgba(255,255,255,1)");
+  grad.addColorStop(.4,"rgba(255,255,255,.55)");
+  grad.addColorStop(1,"rgba(255,255,255,0)");
+  cx.fillStyle=grad; cx.fillRect(0,0,128,128);
+  tex.dot=Texture.from(cv);
 }
 const frameTexCache=new Map();
 function frameTexture(charId,frame,mirror){
@@ -701,7 +707,7 @@ function updateFighter(f,opp,inp,dt){
     f.y=GROUND;f.vy=0;
   }
   f.landT=Math.max(0,f.landT-dt);
-  f.x=clamp(f.x,96,W-96);
+  f.x=clamp(f.x,112,W-112);
   f.state=f.ko?"ko":f.hurtT>0?"hurt":f.attack?f.attack:
     f.tauntT>0?"taunt":f.y<GROUND-1?"jump":f.crouch?"crouch":
     Math.abs(f.vx)>25&&grounded?(f.vx*f.facing<0?"walkback":"walk"):"idle";
@@ -711,7 +717,7 @@ function separate(){
   const d=b.x-a.x,min=112;
   if(Math.abs(d)<min&&Math.abs(a.y-b.y)<190){
     const push=(min-Math.abs(d))/2*(d>=0?1:-1);
-    a.x=clamp(a.x-push,96,W-96); b.x=clamp(b.x+push,96,W-96);
+    a.x=clamp(a.x-push,112,W-112); b.x=clamp(b.x+push,112,W-112);
   }
 }
 function updateProjectiles(dt){
@@ -1366,6 +1372,7 @@ function step(dtReal){
   drawStage();
   updateStageFx(dt);
   updateCutin(dtReal);
+  fighterLayer.visible=S.screen==="fight";
   for(const f of S.fighters)drawFighter(f);
   drawHitboxes();
   updateHud();
