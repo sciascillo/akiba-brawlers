@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.0.5
+# 🥊 Akiba Brawlers Alpha — v1.0.6
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -24,10 +24,20 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   HUD a contorno chiaro (niente cerchi neri sotto le barre), descrizioni
   menu con margine vero, CPU Normale ribilanciata (meno chain/aggressività,
   max 2 anelli, danno ridotto) con test difensore a tocchi.
-- **v1.0.5 — fix blocco scelta livello**: card stage senza maschera
+- **v1.0.6 — fix blocco scelta livello**: card stage senza maschera
   geometrica (frame ritagliato in Boot), cache-busting `?v=` su tutti i
   moduli (il browser non tiene più codice vecchio dopo una pubblicazione),
   reset flag scene riusate (rivincita/Versus non si bloccano).
+- **v1.0.6 — Akihabara rifatta da zero** (un livello alla volta): maid
+  con ronda/inchino/respiro/voltata sui marciapiedi in profondità, treno
+  vero disegnato e animato che attraversa il ponte in entrambe le
+  direzioni con pausa tra passaggi, TV che cambiano sempre in dissolvenza
+  lenta casuale, bagliori posizionati sulle insegne con riflessi strada.
+  Più fix grafici generali: occhi cut-in/MatchEnd in frame cover
+  (niente stiramento), barra di caricamento visibile, stage senza tint e
+  con raccordi cielo/pavimento, glow/lanterne/LED a scala del principale,
+  ombra solo in aria ancorata al suolo, annunci grandi che svaniscono,
+  ritratti card pieni, titolo campione con fit, logo con vincolo altezza.
 - Codice modulare: `src/data.js` (personaggi, stage, frame data),
   `src/combat.js` (regole pure testate), `src/game/match.js` (logica partita),
   `src/game/ai.js` (IA), `src/scenes/` (Boot, menu, Fight), `src/input.js`,

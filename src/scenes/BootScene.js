@@ -1,6 +1,6 @@
 // Boot + Preload con barra di caricamento vera, stile console.
-import { W, H, CHARS, STAGES } from "../data.js?v=1.0.5";
-import { installKeyboard } from "../input.js?v=1.0.5";
+import { W, H, CHARS, STAGES } from "../data.js?v=1.0.6";
+import { installKeyboard } from "../input.js?v=1.0.6";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -33,7 +33,6 @@ export class BootScene extends Phaser.Scene {
     L.image("sprites-mirror", "assets/sprites-mirror.webp");
     L.json("atlas", "assets/atlas.json");
     L.json("atlas-mirror", "assets/atlas-mirror.json");
-    L.image("bg", "assets/bg-akihabara.jpg");
     L.image("intro", "assets/intro-aislop-v2.png");
     L.image("maids", "assets/maids-v2.png");
     for (const st of STAGES) L.image("stage-" + st.id, st.file);
@@ -53,7 +52,7 @@ export class BootScene extends Phaser.Scene {
     }
     for (const id of ["zaku","emil","renault-ft","lettera","cart-0","cart-1","cart-2","cart-3","cart-4","cart-5"])
       L.image("spec-" + id, `assets/specials/${id}.png`);
-    title.setDepth(2); barBg.setDepth(1);
+    title.setDepth(3); barBg.setDepth(1); bar.setDepth(2); pct.setDepth(3);
   }
   create() {
     // Frame sprite dagli atlas del principale (ancora ai piedi via ax).
@@ -103,6 +102,26 @@ export class BootScene extends Phaser.Scene {
       let cw = src.width, ch = src.width / target;
       if (ch > src.height) { ch = src.height; cw = src.height * target; }
       tex.add("card", 0, (src.width - cw) / 2, (src.height - ch) / 2, cw, ch);
+    }
+    // Frame "cover" occhi/ritratti: crop centrale in proporzione di
+    // destinazione, così cut-in/MatchEnd/card non stirano le immagini
+    // (occhi ~3,1:1 schiacciati in bande 8,5:1 erano il bug più visibile).
+    for (const c of CHARS) {
+      const eyes = this.textures.get("eyes-" + c.id);
+      if (eyes.key !== "__MISSING") {
+        const s = eyes.getSourceImage();
+        for (const [name, ratio] of [["band", (W + 80) / 196], ["end", W / 168]]) {
+          if (eyes.has(name)) continue;
+          const ch = Math.min(s.height, s.width / ratio);
+          eyes.add(name, 0, 0, (s.height - ch) / 2, s.width, ch);
+        }
+      }
+      const por = this.textures.get("portrait-" + c.id);
+      if (por.key !== "__MISSING" && !por.has("card")) {
+        const s = por.getSourceImage(), ratio = 210 / 300;
+        const cw = Math.min(s.width, s.height * ratio);
+        por.add("card", 0, (s.width - cw) / 2, 0, cw, s.height);
+      }
     }
     const od = this.textures.get("odaiba-sheet");
     if (od.key !== "__MISSING") {

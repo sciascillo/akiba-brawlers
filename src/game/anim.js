@@ -37,3 +37,32 @@ export function lerpColor(c1, c2, t) {
   return c1.map((v, i) => Math.round(lerp(v, c2[i], clamp01(t))));
 }
 export const rgbToHex = ([r, g, b]) => (r << 16) | (g << 8) | b;
+
+// Treno Akihabara vero: movimento continuo sul ponte, direzione alternata
+// a ogni passaggio, pausa tra un passaggio e l'altro. Coordinate in px
+// sorgente stage (1493x640): ponte visibile circa x 900..1400, treno
+// lungo 640. x = bordo sinistro del treno.
+export const TRAIN_PASS = 5.6, TRAIN_PAUSE = 6.5;
+export const TRAIN_CYCLE2 = TRAIN_PASS + TRAIN_PAUSE;
+export function trainMotion(t) {
+  const cycle = Math.floor(t / TRAIN_CYCLE2);
+  const x = t - cycle * TRAIN_CYCLE2;
+  const dir = cycle % 2 === 0 ? -1 : 1; // primo passaggio: da destra a sinistra
+  if (x >= TRAIN_PASS) return { visible: false, dir, x: 0, speed: 0, progress: 1 };
+  const p = x / TRAIN_PASS;
+  // Velocità quasi costante con attacco/freno morbidi agli estremi.
+  const eased = p + Math.sin(p * Math.PI * 2) * .018;
+  const from = dir < 0 ? 1420 : 260;   // fuori dal ponte, dietro gli edifici
+  const to = dir < 0 ? 260 : 1420;
+  return { visible: true, dir, progress: p,
+    x: from + (to - from) * eased,
+    speed: Math.abs(to - from) / TRAIN_PASS };
+}
+// Inchino maid: 0..1, entra/esce morbido una volta per ciclo.
+export function bowAmount(t, phase = 0, cycle = 7.5) {
+  const x = ((t + phase) % cycle + cycle) % cycle;
+  if (x < 1.1) return smoothstep(x / 1.1);
+  if (x < 2.0) return 1;
+  if (x < 3.1) return 1 - smoothstep((x - 2.0) / 1.1);
+  return 0;
+}

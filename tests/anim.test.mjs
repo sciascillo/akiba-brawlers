@@ -1,6 +1,6 @@
 // Test helper animazione puri.
 import assert from "node:assert";
-import { smoothstep, pingpongIndex, breath, trainCrossfade, TRAIN_CYCLE, lerpColor } from "../src/game/anim.js";
+import { smoothstep, pingpongIndex, breath, trainCrossfade, TRAIN_CYCLE, trainMotion, TRAIN_PASS, bowAmount, lerpColor } from "../src/game/anim.js";
 let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
 
@@ -23,5 +23,19 @@ for (let t = 0; t < TRAIN_CYCLE; t += 1/60) {
   prev = s;
 }
 check("treno alpha 0..1 e senza scatti per frame", okAlpha && maxJump < .03);
+check("treno vero si muove continuo", (() => {
+  let prev = null, maxJump = 0, moved = 0;
+  for (let t = 0; t < TRAIN_PASS; t += 1/60) {
+    const m = trainMotion(t);
+    if (!m.visible) return false;
+    if (prev !== null) { maxJump = Math.max(maxJump, Math.abs(m.x - prev)); moved += Math.abs(m.x - prev); }
+    prev = m.x;
+  }
+  return moved > 1000 && maxJump < 8;
+})());
+check("treno pausa e direzione alternata",
+  !trainMotion(TRAIN_PASS + 1).visible && trainMotion(0).dir === -1
+  && trainMotion(TRAIN_PASS + 6.5).dir === 1);
+check("inchino maid morbido", bowAmount(0) === 0 && bowAmount(1.5) === 1 && bowAmount(4) === 0);
 check("lerpColor", lerpColor([0,0,0],[255,100,50],.5).join() === "128,50,25");
 console.log(`\n${n} TEST ANIMAZIONE SUPERATI`);

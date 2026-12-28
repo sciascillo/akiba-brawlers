@@ -1,7 +1,7 @@
 // Scene menu stile console: Intro, Title, Select, StageSelect, Versus, MatchEnd.
-import { W, H, CHARS, STAGES, DIFFICULTY } from "../data.js?v=1.0.5";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.0.5";
-import { audioInit, playTrack, voice, sfx, toggleMute, audioState } from "../audio.js?v=1.0.5";
+import { W, H, CHARS, STAGES, DIFFICULTY } from "../data.js?v=1.0.6";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.0.6";
+import { audioInit, playTrack, voice, sfx, toggleMute, audioState } from "../audio.js?v=1.0.6";
 
 const FONT = "Arial Black, Arial, sans-serif";
 export function stageBg(scene, idx, alpha = 1) {
@@ -18,9 +18,10 @@ export function stageBg(scene, idx, alpha = 1) {
 export function logoOrText(scene, x, y, width) {
   if (scene.textures.exists("logo-alpha") && scene.textures.get("logo-alpha").key !== "__MISSING") {
     const img = scene.add.image(x, y, "logo-alpha");
-    img.setScale(width / img.width);
+    const base = Math.min(width / img.width, 196 / img.height); // mai sopra il menu
+    img.setScale(base);
     // Logo che respira: scala/bob sottili e continui.
-    scene.tweens.add({ targets: img, scale: width / img.width * 1.018, y: y - 4,
+    scene.tweens.add({ targets: img, scale: base * 1.018, y: y - 4,
       duration: 2100, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     return img;
   }
@@ -28,7 +29,7 @@ export function logoOrText(scene, x, y, width) {
   const t = scene.add.text(x, y, "AKIBA BRAWLERS\nALPHA", {
     fontFamily: FONT, fontSize: "64px", fontStyle: "italic", align: "center",
     color: "#ffffff", stroke: "#8f0a18", strokeThickness: 10 }).setOrigin(.5);
-  scene.add.text(x, y + 92, "v1.0.5 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
+  scene.add.text(x, y + 92, "v1.0.6 — PHASER", { fontFamily: FONT, fontSize: "22px", color: "#ffb020" }).setOrigin(.5);
   return t;
 }
 
@@ -123,10 +124,18 @@ export class TitleScene extends Phaser.Scene {
     const diff = this.registry.get("difficulty");
     this.diffText = this.add.text(W/2, 668,
       `Difficoltà: ◀ ${DIFFICULTY[diff].label} ▶   •   M audio ${audioState.muted ? "OFF" : "ON"}   •   F schermo intero`,
-      { fontFamily: "Arial, sans-serif", fontSize: "19px", color: "#ffb020" }).setOrigin(.5);
+      { fontFamily: "Arial, sans-serif", fontSize: "19px", color: "#ffb020" }).setOrigin(.5)
+      .setInteractive({ useHandCursor: true });
+    this.diffText.on("pointerdown", () => { // touch: tap = prossima difficoltà
+      const keys = Object.keys(DIFFICULTY);
+      const i = (keys.indexOf(this.registry.get("difficulty")) + 1) % keys.length;
+      this.registry.set("difficulty", keys[i]); sfx.select();
+      this.diffText.setText(`Difficoltà: ◀ ${DIFFICULTY[keys[i]].label} ▶   •   M audio ${audioState.muted ? "OFF" : "ON"}   •   F schermo intero`);
+    });
     this.input.on("pointerdown", () => audioInit());
   }
   update() {
+    pollPads(); // prima di leggere le frecce: il pad non deve perdere l'edge
     const keys = Object.keys(DIFFICULTY);
     let i = keys.indexOf(this.registry.get("difficulty"));
     if (wasPressed("ArrowLeft") || wasPressed("KeyA")) i = (i + keys.length - 1) % keys.length;
@@ -135,7 +144,8 @@ export class TitleScene extends Phaser.Scene {
       this.registry.set("difficulty", keys[i]); sfx.select();
       this.diffText.setText(`Difficoltà: ◀ ${DIFFICULTY[keys[i]].label} ▶   •   M audio ${audioState.muted ? "OFF" : "ON"}   •   F schermo intero`);
     }
-    if (wasPressed("KeyM")) { audioInit(); toggleMute(); this.scene.restart(); return; }
+    if (wasPressed("KeyM")) { audioInit(); toggleMute();
+      this.diffText.setText(`Difficoltà: ◀ ${DIFFICULTY[this.registry.get("difficulty")].label} ▶   •   M audio ${audioState.muted ? "OFF" : "ON"}   •   F schermo intero`); }
     if (wasPressed("KeyF")) this.scale.toggleFullscreen();
     this.menu.update();
   }
@@ -149,7 +159,8 @@ export class SelectScene extends Phaser.Scene {
     playTrack("assets/musica-selezione.mp3");
     voice("scegli-eroe");
     const mode = this.registry.get("mode");
-    const who = mode === "arcade" || this.step === 0 ? "Scegli il tuo lottatore" :
+    const who = mode === "cpucpu" ? (this.step === 0 ? "Scegli la CPU 1" : "Scegli la CPU 2") :
+      mode === "arcade" || this.step === 0 ? "Scegli il tuo lottatore" :
       mode === "2p" ? "Giocatore 2: scegli il lottatore" : "Scegli l'avversario";
     this.add.text(W/2, 56, who, { fontFamily: FONT, fontSize: "38px", color: "#fff",
       stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
@@ -159,12 +170,17 @@ export class SelectScene extends Phaser.Scene {
       const bg = this.add.rectangle(x, y, 228, 470, 0x10101c, .9)
         .setStrokeStyle(2, 0x5a1a24).setInteractive({ useHandCursor: true });
       this.add.rectangle(x, y - 232, 228, 8, c.accent);
-      const img = this.add.image(x, y - 60, "portrait-" + c.id);
-      img.setScale(Math.min(210 / img.width, 300 / img.height));
-      this.add.text(x, y + 118, c.name, { fontFamily: FONT, fontSize: "24px", color: "#fff" }).setOrigin(.5);
+      const img = this.add.image(x, y - 60, "portrait-" + c.id, "card");
+      img.setDisplaySize(210, 300); // frame cover: card piene, niente bande vuote
+      const nameT = this.add.text(x, y + 118, c.name, { fontFamily: FONT, fontSize: "24px", color: "#fff" }).setOrigin(.5);
+      if (nameT.width > 208) nameT.setScale(208 / nameT.width);
+      if (this.step === 1 && this.registry.get("chosen")[0] === i)
+        this.add.text(x - 92, y - 208, mode === "cpucpu" ? "CPU1" : "P1",
+          { fontFamily: FONT, fontSize: "18px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
       this.add.text(x, y + 150, c.title, { fontFamily: "Arial", fontSize: "16px", color: "#aebdd2" }).setOrigin(.5);
-      this.add.text(x, y + 186, `Speciale: ${c.special}\nSuper: ${c.super}`,
+      const specT = this.add.text(x, y + 186, `Speciale: ${c.special}\nSuper: ${c.super}`,
         { fontFamily: "Arial", fontSize: "15px", color: "#c9d2e0", align: "center" }).setOrigin(.5);
+      if (specT.width > 208) specT.setScale(208 / specT.width);
       this.add.text(x, y + 222, `VITA ${c.maxHp} • POT ${Math.round(c.power*100)} • VEL ${Math.round(c.speed*100)}`,
         { fontFamily: "Arial", fontSize: "14px", color: "#ffd21f" }).setOrigin(.5);
       bg.on("pointerover", () => { this.cursor = i; this.refresh(); });
@@ -221,7 +237,7 @@ export class StageSelectScene extends Phaser.Scene {
     this.confirmed = false; this.cursor = this.registry.get("stageIdx") || 0; this.cards = [];
     STAGES.forEach((st, i) => {
       const col = i % 4, row = Math.floor(i / 4);
-      const x = 175 + col * 310, y = 270 + row * 250;
+      const x = 175 + col * 310 + (row === 1 ? 155 : 0), y = 270 + row * 250; // seconda riga centrata
       const bg = this.add.rectangle(x, y, 292, 228, 0x10101c, .9)
         .setStrokeStyle(2, 0x5a1a24).setInteractive({ useHandCursor: true });
       // Frame "card" ritagliato in BootScene: niente maschere geometriche
@@ -234,6 +250,8 @@ export class StageSelectScene extends Phaser.Scene {
       bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.confirm(); });
       this.cards.push(bg);
     });
+    this.add.text(W/2, 684, "◀ ▶ ▲ ▼ scegli • ○/Invio conferma • ✕/Esc indietro",
+      { fontFamily: "Arial", fontSize: "18px", color: "#9fb0c3" }).setOrigin(.5);
     this.refresh();
   }
   refresh() {
@@ -275,12 +293,13 @@ export class VersusScene extends Phaser.Scene {
       this.add.rectangle(x, 370, 400, 500, 0x10101c, .92).setStrokeStyle(3, c.accent);
       const img = this.add.image(x, 330, "portrait-" + c.id);
       img.setScale(Math.min(360 / img.width, 400 / img.height));
+      if (side === 1) img.setFlipX(true); // P2 guarda verso il centro
       this.add.text(x, 560, c.name, { fontFamily: FONT, fontSize: "34px", color: "#fff" }).setOrigin(.5);
       this.add.text(x, 600, `“${c.quote}”`, { fontFamily: "Arial", fontSize: "17px", color: "#c9d2e0",
         wordWrap: { width: 370 }, align: "center" }).setOrigin(.5);
     });
     const vs = this.add.image(W/2, 370, "ann-vs");
-    vs.setScale(Math.min(320 / vs.width, 320 / vs.height));
+    vs.setScale(Math.min(420 / vs.width, 300 / vs.height));
     this.tweens.add({ targets: vs, scale: vs.scale * 1.12, duration: 220, yoyo: true, repeat: 3 });
     const go = () => { if (this.leaving) return; this.leaving = true; this.scene.start("Fight"); };
     this.goFight = go;
@@ -302,12 +321,13 @@ export class MatchEndScene extends Phaser.Scene {
     const mode0 = this.registry.get("mode"), arcade0 = this.registry.get("arcade");
     const winnerSide = this.registry.get("winner") ?? 0;
     const w = CHARS[chosen[winnerSide]];
-    const eyes = this.add.image(W/2, 128, "eyes-" + w.id);
-    eyes.setDisplaySize(W, 210); // niente crop: banda nera sugli occhi
-    this.add.rectangle(W/2, 236, W, 8, 0xe1061b);
+    const eyes = this.add.image(W/2, 84, "eyes-" + w.id, "end");
+    eyes.setDisplaySize(W, 168); // frame cover: occhi non schiacciati
+    this.add.rectangle(W/2, 172, W, 8, 0xe1061b);
     const arcadeWon = mode0 === "arcade" && winnerSide === 0 && arcade0 && arcade0.step >= arcade0.order.length - 1;
-    this.add.text(W/2, 300, arcadeWon ? `${w.name} CAMPIONE DI AKIHABARA!` : `${w.name} VINCE!`, { fontFamily: FONT, fontSize: "58px", fontStyle: "italic",
+    const winT = this.add.text(W/2, 300, arcadeWon ? `${w.name} CAMPIONE DI AKIHABARA!` : `${w.name} VINCE!`, { fontFamily: FONT, fontSize: "58px", fontStyle: "italic",
       color: "#fff", stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
+    if (winT.width > 1180) winT.setScale(1180 / winT.width);
     this.add.text(W/2, 356, `“${w.quote}”`, { fontFamily: "Arial", fontSize: "22px", color: "#c9d2e0" }).setOrigin(.5);
     const mode = this.registry.get("mode"), arcade = this.registry.get("arcade");
     const items = [];
