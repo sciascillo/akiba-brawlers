@@ -1,0 +1,9 @@
+{
+  "name": "akiba-brawlers-alpha",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/combat.test.mjs",
+    "serve": "python3 -m http.server 8000"
+  }
+}

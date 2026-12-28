@@ -1,0 +1,62 @@
+# 🥊 Akiba Brawlers Alpha
+
+Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore nuovo.
+L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
+resta il gioco stabile in Canvas 2D; qui si sperimenta con **PixiJS su WebGL**
+e sistemi di combattimento più complessi.
+
+## Cosa c'è di nuovo rispetto all'originale
+
+- **Renderer PixiJS/WebGL** invece di Canvas 2D: glow con blur GPU sulle
+  speciali e sulle super, afterimage, RGB split all'impatto, onde d'urto,
+  particelle additive, pioggia sugli stage, flash e shake su layer GPU.
+- **Codice modulare**: `src/data.js` (personaggi, stage, frame data),
+  `src/combat.js` (regole pure, testate), `src/main.js` (motore e rendering).
+  Niente più singolo file monolitico.
+- **Combo universali** con input buffer e cancel solo a segno:
+  F→F→G, F→F→F, F→G, G→F, S+F→S+F→S+G, S+F→F→G, cancel in speciale/super,
+  salto+G→F→G, avanti+G. Damage scaling 100/85/70%, massimo 3 colpi.
+- **Camminata indietro animata**: la posa di parata compare solo quando un
+  colpo sta arrivando.
+- **Sistemi nuovi**: dash e backdash con scia, presa (J/K, spezzabile),
+  parata perfetta con tocco indietro (slow-motion e contrattacco),
+  super da 50 energia (U / '), wall bounce in angolo, juggle.
+- **Modalità Allenamento**: vita ed energia infinite, hitbox visibili (B),
+  frame data dell'ultima mossa a schermo.
+- Arcade, VS CPU con 3 difficoltà, 2 giocatori, CPU vs CPU, touch e controller.
+
+## Come si gioca
+
+| Azione | Giocatore 1 | Giocatore 2 |
+|---|---|---|
+| Muoviti / parata | A / D (indietro = parata) | ← / → |
+| Salto / accovacciato | W / S | ↑ / ↓ |
+| Pugno / Calcio | F / G | , / . |
+| Speciale (25 energia) | H | / |
+| Super (50 energia) | U | ' |
+| Presa | J | K |
+| Dash | Shift sinistro + direzione | Shift destro + direzione |
+| Provocazione | T | L |
+
+**P** pausa • **M** audio • **Q** menu • **B** hitbox in allenamento.
+Controller PlayStation: □ pugno, △ calcio, R1 speciale, R2 super,
+L2 presa, L1 dash, ○ salto/conferma.
+
+## Tecnica
+
+- **PixiJS 8** vendorizzato in `lib/` (import map, nessuna dipendenza da CDN), renderer WebGL, scene graph a layer
+  (stage con parallasse, lottatori, proiettili, effetti, HUD DOM).
+- Sprite sheet e atlas JSON riutilizzati dall'originale: ogni frame è una
+  `Texture` ritagliata con `Rectangle`, ancorata ai piedi del personaggio.
+- Logica di combattimento deterministica a frame data (`src/data.js`),
+  regole pure in `src/combat.js` verificate da `tests/combat.test.mjs`.
+- Audio: effetti sintetizzati Web Audio, musiche e voce dell'annunciatore
+  fornite da Francesco.
+
+```sh
+npm test          # test delle regole di combattimento
+npm run serve     # server locale su http://localhost:8000
+```
+
+Sprite, stage, logo, musiche e voce forniti da Francesco.
+Progetto fan-made non commerciale.
