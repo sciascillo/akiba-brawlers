@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.9
+# 🥊 Akiba Brawlers Alpha — v1.3.4-alpha
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,11 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.3.4-alpha — Animazioni sciascillo A-D integrate**: nuovi frame
+  idle/taunt/win/walk/walkback/dash/backdash/jump/land/crouch/pugni dalle
+  clip approvate in `assets/clips/sciascillo/` (sheet + mirror rigenerati;
+  calci, aeree, special/super e reazioni restano coi frame precedenti in
+  attesa delle clip E-H). Numerazione riallineata da 1.2.9 a 1.3.4-alpha.
 - **v1.2.9 — Logo AKIBA BRAWLERS animato in title screen**: nuovo logo
   trasparente (WebP alpha) con slam d'ingresso, bagliore rosso, lampi di
   luce e pulsazione, animato in Phaser senza GIF/video.

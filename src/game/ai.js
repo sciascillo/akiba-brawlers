@@ -1,5 +1,5 @@
 // IA: probabilità al secondo (mai per-frame), decisione chain unica.
-import { GROUND, DIFFICULTY } from "../data.js?v=1.2.9";
+import { GROUND, DIFFICULTY } from "../data.js?v=1.3.4-alpha";
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 export function aiInput(f, opp, dt, difficulty, projectiles) {
