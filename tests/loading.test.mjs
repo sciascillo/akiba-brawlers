@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.3.3-alpha: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.8: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -68,23 +68,23 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     keys(s).includes("menu-select-bg"));
 }
 
-/* StageSelect: poster dei 4 stage nuovi, niente extra vecchi. */
+/* StageSelect: poster card tutti, extra bloccati mai. */
 {
   const s = stubScene();
   queueStageSelectAssets(s);
-  check("StageSelect poster dei 4 stage nuovi",
-    keys(s).filter(k => k.startsWith("stage-")).length === 4 &&
+  check("StageSelect poster visibili con file: Akihabara nuova sì, Old mai",
+    keys(s).filter(k => k.startsWith("stage-")).length === 8 &&
     keys(s).includes("stage-akihabara") && keys(s).includes("stage-sensoji") &&
     keys(s).includes("stage-training-room") &&
     s.queued.some(([k, u]) => k === "stage-akihabara" && u === "assets/stages/akihabara-new-poster.jpg") &&
     s.queued.some(([k, u]) => k === "stage-sensoji" && u === "assets/stages/sensoji-3d-poster.jpg") &&
     s.queued.some(([k, u]) => k === "stage-training-room" && u === "assets/stages/training-room-poster.jpg") &&
     !keys(s).includes("stage-akihabara-old"));
-  check("StageSelect niente extra/NPC dei vecchi stage",
+  check("StageSelect niente extra/NPC/video bloccati",
     !keys(s).some(k => ["torre", "npc", "kiryu", "majima", "odaiba-sheet", "odaiba-crowd", "maids"].includes(k)));
 }
 
-/* Versus/Fight sciascillo vs Bass su Akihabara. */
+/* Versus/Fight sciascillo vs Bass su Akihabara (Old forzata risolve lì). */
 {
   // Ritratti/poster/placche già in cache da Boot/Select/StageSelect.
   const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara-old",
@@ -99,16 +99,14 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("speciali solo dei scelti (cartucce+Emil, niente Zaku/carro/lettera)",
     ks.includes("spec-cart-0") && ks.includes("spec-emil") &&
     !ks.includes("spec-zaku") && !ks.includes("spec-renault-ft") && !ks.includes("spec-lettera"));
-  check("Versus accoda poster Akihabara nuova, mai vecchi stage",
+  check("Versus accoda poster Akihabara nuova, mai Old",
     ks.includes("stage-akihabara") && !ks.includes("stage-akihabara-old"));
   check("HUD fight senza ready/you-win/player", ks.includes("hud-health-p1") &&
     !ks.includes("hud-ready") && !ks.includes("hud-you-win") && !ks.includes("hud-player1"));
   check("annunci vecchi solo ann-vs", ks.filter(k => k.startsWith("ann-")).join() === "ann-vs");
   const total = bytes(s);
-  // Budget alzato nel rebuild: sheet 180 frame (prima 100), sempre lazy
-  // solo per i due lottatori scelti.
-  check(`Versus+Fight sciascillo/Bass ~5,5 MB (misurati ${(total / 1048576).toFixed(2)} MB)`,
-    total > 3_500_000 && total < 6_000_000);
+  check(`Versus+Fight sciascillo/Bass ~4,6 MB (misurati ${(total / 1048576).toFixed(2)} MB)`,
+    total > 3_500_000 && total < 5_200_000);
   // Dedup: secondo giro (Fight dopo Versus) zero file.
   const again = queueFightAssets(s, [0, 1], 0);
   check("Fight dopo Versus: dedup, zero attese", again === 0);
@@ -142,11 +140,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     keys(s3).filter(k => k.startsWith("eyes-")).join() === "eyes-enigmimmo");
 }
 
-/* Stage rimosso forzato (id vecchio) risolve Akihabara nuova. */
+/* Stage bloccato/nascosto mai in Fight: Old forzata risolve Akihabara. */
 {
   const s = stubScene();
-  queueFightAssets(s, [0, 1], "akihabara-old");
-  check("Fight con stage rimosso forzato: poster Akihabara nuova, niente extra vecchi",
+  queueFightAssets(s, [0, 1], 0); // Akihabara Old nascosta forzata
+  check("Fight con Old forzata: poster Akihabara nuova, niente Old/extra",
     keys(s).includes("stage-akihabara") &&
     s.queued.some(([k, u]) => k === "stage-akihabara" && u === "assets/stages/akihabara-new-poster.jpg") &&
     !keys(s).includes("stage-akihabara-old") &&
@@ -156,7 +154,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
 /* Training Room scelta: poster accodato, niente extra. */
 {
   const s = stubScene();
-  queueFightAssets(s, [0, 1], 3);
+  queueFightAssets(s, [0, 1], 8);
   check("Fight Training Room: poster accodato",
     keys(s).includes("stage-training-room") &&
     s.queued.some(([k, u]) => k === "stage-training-room" && u === "assets/stages/training-room-poster.jpg"));
@@ -217,11 +215,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.3.3-alpha ovunque",
-    JSON.parse(read("package.json")).version === "1.3.3-alpha" &&
-    index.includes("v1.3.3-alpha") && !index.includes("v1.2.6") &&
-    index.includes("lib/phaser.min.js?v=1.3.3-alpha") &&
-    index.includes("src/main.js?v=1.3.3-alpha"));
+  check("versione 1.2.8 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.8" &&
+    index.includes("v1.2.8") && !index.includes("v1.2.7") &&
+    index.includes("lib/phaser.min.js?v=1.2.8") &&
+    index.includes("src/main.js?v=1.2.8"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

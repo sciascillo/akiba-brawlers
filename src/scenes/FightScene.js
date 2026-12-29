@@ -1,22 +1,21 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.3.3-alpha";
-import { Match } from "../game/match.js?v=1.3.3-alpha";
-import { aiInput } from "../game/ai.js?v=1.3.3-alpha";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.3.3-alpha";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.3.3-alpha";
-import { pingpongIndex, breath } from "../game/anim.js?v=1.3.3-alpha";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.2.8";
+import { Match } from "../game/match.js?v=1.2.8";
+import { aiInput } from "../game/ai.js?v=1.2.8";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.2.8";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.2.8";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.2.8";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
-  registerLegacyFrames, registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.3.3-alpha";
+  registerLegacyFrames, registerPortraitFrames, registerStageExtras,
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.2.8";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
 
 const FONT = "Arial Black, Arial, sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// Loop sequenziale per clip animate vere (niente ping-pong avanti-indietro).
-const loopIndex = (phase, n) => ((Math.floor(phase) % n) + n) % n;
+const MAID_PICKS = [3, 10, 17, 24, 5, 12, 19, 26, 8, 15, 22, 1, 9, 16, 23, 6];
 
 export class FightScene extends Phaser.Scene {
   constructor() { super("Fight"); }
@@ -39,7 +38,7 @@ export class FightScene extends Phaser.Scene {
     this.registry.set("chosen", this.chosen);
     // Mai uno stage bloccato/nascosto in partita: bloccato/nascosto/
     // invalido risolve sul primo sbloccato. In Training lo stage è
-    // sempre la Training Room.
+    // sempre la Training Room. Akihabara Old non è mai un fallback.
     this.stageIdx = stageIdxForMode(this.mode, this.registry.get("stageIdx"));
     this.registry.set("stageIdx", this.stageIdx);
     this.stage = this.stageIdx >= 0 ? STAGES[this.stageIdx] : null;
@@ -67,12 +66,13 @@ export class FightScene extends Phaser.Scene {
       try { this.events.once("shutdown", () => clearTimeout(this.noStageWatchdog)); } catch (e) {}
       return;
     }
-    // Frame sheet/legacy/ritratti.
+    // Frame sheet/legacy/ritratti/extra dello stage scelto.
     registerSheetFrames(this, this.chosen[0], false);
     registerSheetFrames(this, this.chosen[1], this.chosen[0] === this.chosen[1]);
     registerLegacyFrames(this, false);
     registerLegacyFrames(this, true);
     this.chosen.forEach(ci => registerPortraitFrames(this, ci));
+    registerStageExtras(this, this.stageIdx);
     this.paused = false;
     this.showHitbox = false;
     this.timeMs = 0;
@@ -153,15 +153,13 @@ export class FightScene extends Phaser.Scene {
     // quasi tutta la larghezza panoramica, allineata a destra, così il
     // bambino matsuri vicino alla lanterna resta visibile (col cover
     // centrato uscirebbe dal canvas) e il centro resta libero.
-    // Parallax: overscan 8% così lo sfondo può scorrere senza scoprire bordi.
-    const cover = (st.frameScale
+    const cover = st.frameScale
       ? (W / img.width) * st.frameScale
-      : Math.max(W / img.width, H / img.height)) * 1.08;
+      : Math.max(W / img.width, H / img.height);
     const bw = img.width * cover, bh = img.height * cover;
     img.setDisplaySize(bw, bh);
     img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2);
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
-    this.parallax = { x: 0, y: 0 };
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
     // NON avviare qui il video: in Phaser 3.60 load.start() processa il
@@ -179,35 +177,197 @@ export class FightScene extends Phaser.Scene {
       .fillRect(0, 0, W, 190);
     this.stageFx = this.add.container(0, 0).setDepth(5);
     this.npcLayer = this.add.container(0, 0).setDepth(6);
+    this.maids = []; this.npcs = []; this.lights = []; this.lanterns = [];
+    this.extra = {};
+
+    const lightCols = {
+      dotonbori:[0x00e5ff,0xffdc00,0xff0096,0x78ffb4],
+      denden:[0x00e5ff,0xff0096,0xffc800,0x78ffb4], kabukicho:[0xff1e3c,0xff00aa,0x00c8ff,0xffb400] };
+    if (lightCols[st.id]) {
+      for (let i = 0; i < 16; i++) {
+        const seed = i * 137.5 + st.id.length * 31;
+        const g = this.add.image(110 + ((seed * 73) % 1000) / 1000 * (W - 220), 120 + ((seed * 41) % 380), "dot")
+          .setTint(lightCols[st.id][i % 4]).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.14);
+        g.setScale(.65 + (i % 5) * .34); // dot=128px: diametro 84..262 come principale
+        this.stageFx.add(g);
+        this.lights.push({ g, seed, base: g.scaleX });
+      }
+    }
+    const makeMaid = (i, x, groundY, hgt, dir, depth = 1) => {
+      const pick = MAID_PICKS[i % MAID_PICKS.length];
+      const shadow = this.add.image(0, 4, "shadow").setAlpha(.5);
+      shadow.setDisplaySize(hgt * .5, 12);
+      const spr = this.add.image(0, 0, "maids", "maid-" + pick).setOrigin(.5, 1);
+      spr.setDisplaySize(hgt * spr.width / spr.height, hgt);
+      const root = this.add.container(x, groundY, [shadow, spr]);
+      this.npcLayer.add(root);
+      return { root, spr, x, groundY, hgt, dir, phase: i * 1.37, depth, baseW: spr.displayWidth };
+    };
+    if (st.id === "denden") {
+      const torre = this.add.image(0, 0, "torre").setOrigin(0, 0);
+      this.stageFx.add(torre); this.extra.torre = torre;
+      this.extra.torreGlows = [];
+      for (let i = 0; i < 9; i++) {
+        const g = this.add.image(0, 0, "dot").setBlendMode(Phaser.BlendModes.ADD).setAlpha(.2).setScale(.55);
+        this.stageFx.add(g); this.extra.torreGlows.push(g);
+      }
+      for (let side = 0; side < 2; side++) for (let i = 0; i < 5; i++) {
+        const d = i / 4, edgeX = side === 0 ? 46 : W - 46, farX = side === 0 ? 512 : W - 512;
+        this.maids.push(makeMaid(6 + side * 5 + i, edgeX + (farX - edgeX) * d, GROUND + 34 - d * 158, 238 - d * 178, side === 0 ? 1 : -1, 1 - d * .6));
+      }
+    }
+    if (st.id === "kabukicho") {
+      const spots = [[320,575,260],[400,580,270],[475,585,280],[805,585,280],[880,580,270],[960,575,260]];
+      spots.forEach((sp, i) => {
+        const spr = this.add.image(sp[0], sp[1], "npc", `npc-${i}-0`).setOrigin(.5, 1);
+        spr.setDisplaySize(sp[2] * 160 / 280, sp[2]);
+        if (i >= 3) spr.setFlipX(true);
+        this.npcLayer.add(spr);
+        this.npcs.push({ spr, i, h: sp[2], x: sp[0], y: sp[1] });
+      });
+      this.extra.kiryu = this.add.image(622, 470, "kiryu", "kiryu-0").setOrigin(.5, 1).setDisplaySize(34, 40);
+      this.extra.majima = this.add.image(659, 470, "majima", "majima-0").setOrigin(.5, 1).setDisplaySize(34, 40);
+      this.npcLayer.add([this.extra.kiryu, this.extra.majima]);
+    }
+    if (st.id === "odaiba") {
+      // Secondo layer stage per crossfade continuo tra i frame Gundam.
+      this.extra.odaibaTop = this.add.image(0, 0, "odaiba-sheet", "od-0").setOrigin(0, 0).setDepth(0).setAlpha(0);
+      this.extra.flashes = this.add.graphics(); this.stageFx.add(this.extra.flashes);
+      this.extra.crowd = this.add.image(W/2, 0, "odaiba-crowd").setOrigin(.5, 1).setAlpha(0);
+      this.stageFx.add(this.extra.crowd);
+    }
+    if (st.id === "mitaka") {
+      [[282,345,120],[755,314,130],[1027,412,95],[555,386,55],[470,372,42]].forEach((l, i) => {
+        const g = this.add.image(l[0], l[1], "dot").setTint(0xffaa3c).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.3);
+        g.setScale(l[2] * 2 / 128); // diametro = 2*raggio, come principale
+        const core = this.add.image(l[0], l[1], "dot").setTint(0xffe6b4).setBlendMode(Phaser.BlendModes.ADD).setAlpha(.7).setScale(.22);
+        const refl = this.add.image(l[0], 640 + (l[1] - 300) * .22, "dot").setTint(0xff8c32)
+          .setBlendMode(Phaser.BlendModes.ADD).setAlpha(.12);
+        refl.setDisplaySize(l[2] * 1.8, l[2] * .48);
+        this.stageFx.add([refl, g, core]);
+        this.lanterns.push({ g, core, refl, i, base: g.scaleX });
+      });
+    }
     if (st.rain) {
       this.rainG = this.add.graphics().setDepth(7);
     }
   }
 
-  // Parallax stage: sfondo, FX e NPC scorrono a velocità diverse in base
-  // al punto medio dei lottatori (e all'altezza del salto), con smoothing.
-  updateParallax(dt) {
-    const fs = this.match?.fighters;
-    if (!fs?.length || !this.stageBox) return;
-    const midX = (fs[0].x + fs[1].x) / 2;
-    const airY = Math.max(0, GROUND - Math.min(fs[0].y, fs[1].y));
-    const tx = clamp((midX - W / 2) / (W / 2), -1, 1);
-    const ty = clamp(airY / 320, 0, 1);
-    const k = 1 - Math.exp(-dt * 5);
-    this.parallax.x += (tx - this.parallax.x) * k;
-    this.parallax.y += (ty - this.parallax.y) * k;
-    const px = this.parallax.x, py = this.parallax.y;
-    if (this.stageImg) this.stageImg.setPosition(this.stageBox.x - px * 26, this.stageBox.y + py * 10);
-    if (this.stageVideo && this.stageVideoBox) {
-      this.stageVideoBox.imgX = this.stageBox.x - px * 26;
-      this.stageVideoBox.imgY = this.stageBox.y + py * 10;
-      this.syncStageVideoPosition();
-    }
-    if (this.stageFx) this.stageFx.x = -px * 12;
-    if (this.npcLayer) { this.npcLayer.x = -px * 20; this.npcLayer.y = py * 4; }
-  }
   updateStageFx(dt) {
     const t = this.match.time, st = this.stage;
+    const excite = this.match.maidExcite > 0 ? Math.abs(Math.sin(t * 11)) * 16 : 0;
+    for (const m of this.maids) {
+      // Maid da zero: piccola ronda sul marciapiede, passo con bob e lean,
+      // respiro, inchino periodico, voltata morbida agli estremi.
+      const patrol = Math.sin(t * .42 + m.phase);
+      const vel = Math.cos(t * .42 + m.phase);
+      const moving = Math.min(1, Math.abs(vel) * 1.8);
+      const bow = bowAmount(t, m.phase * 2.3) * (1 - moving * .75);
+      const bob = Math.abs(Math.sin(t * 5.2 + m.phase)) * 4.5 * moving
+        + excite * (.6 + .4 * Math.sin(m.phase));
+      m.root.setPosition(m.x + patrol * 26 * m.depth, m.groundY);
+      m.spr.setPosition(0, -bob + bow * 5);
+      m.spr.setRotation(Math.sin(t * 2.4 + m.phase) * .03
+        + vel * .045 * moving + bow * .16 * m.dir);
+      const br = breath(t, 2.2, m.phase);
+      const turn = .30 + .70 * Math.min(1, Math.abs(vel) * 2.4);
+      m.spr.setDisplaySize(
+        m.baseW * turn * (1 - br * .010 + bow * .05),
+        m.hgt * (1 + br * .018) * (1 - bow * .13));
+      m.spr.setFlipX(m.dir * (vel >= 0 ? 1 : -1) < 0);
+      m.root.list[0].setAlpha(.42 - bob * .012); // ombra reagisce al saltello
+    }
+    for (const l of this.lights) {
+      // Sfarfallio neon continuo (niente gradino on/off per-frame).
+      const flick = .82 + .18 * Math.sin(t * 13 + l.seed * 9) * Math.sin(t * 5.7 + l.seed);
+      const pulse = (.55 + .45 * Math.sin(t * 2 + l.seed)) * flick;
+      l.g.setAlpha(.13 * pulse);
+      l.g.setScale(l.base * (.9 + .25 * pulse));
+    }
+    const { x: bx, y: by, w: bw, h: bh } = this.stageBox;
+    if (st.id === "denden" && this.extra.torre) {
+      const [lx, ly, lw, lh] = [565, 50, 218, 533], sx = bw / 1344, sy = bh / 756;
+      const torre = this.extra.torre;
+      torre.setPosition(bx + lx * sx, by + ly * sy).setDisplaySize(lw * sx, lh * sy);
+      torre.setTint(Phaser.Display.Color.HSVToRGB(((t * 16) % 360) / 360, .55, 1).color);
+      const LED = [[255,60,110],[0,229,255],[255,200,0],[120,255,180]];
+      this.extra.torreGlows.forEach((g, i) => {
+        g.setPosition(bx + (lx + lw / 2) * sx + Math.sin(i * 2.4) * lw * sx * .05, by + (ly + lh * (.06 + i * .105)) * sy);
+        // LED che sfumano da un colore all'altro, niente salto secco.
+        const ph = (t * .7 + i * .37) % LED.length, i0 = Math.floor(ph);
+        g.setTint(rgbToHex(lerpColor(LED[i0], LED[(i0 + 1) % LED.length], smoothstep(ph - i0))));
+        g.setAlpha(.14 + .1 * Math.sin(t * 3 + i));
+        g.setScale(.55 * (1 + .18 * Math.sin(t * 2.4 + i * 1.3)));
+      });
+    }
+    if (st.id === "kabukicho") {
+      // Kiryu/Majima litigano in fondo: frame in ping-pong fluido,
+      // saltello e respiro continui (proporzioni approvate intatte).
+      const fr = t * 7;
+      if (this.extra.kiryu) {
+        const br = breath(t, 3.1, 0);
+        this.extra.kiryu.setFrame("kiryu-" + pingpongIndex(fr, 17))
+          .setDisplaySize(34 * (1 - br * .015), 40 * (1 + br * .02));
+        this.extra.kiryu.y = 470 - Math.abs(Math.sin(t * 6)) * 3;
+        this.extra.kiryu.setRotation(Math.sin(t * 3.4) * .05);
+      }
+      if (this.extra.majima) {
+        const br = breath(t, 3.6, 2);
+        this.extra.majima.setFrame("majima-" + pingpongIndex(fr + 8, 24))
+          .setDisplaySize(34 * (1 - br * .015), 40 * (1 + br * .02));
+        this.extra.majima.y = 470 - Math.abs(Math.cos(t * 6)) * 3;
+        this.extra.majima.setRotation(Math.sin(t * 3.9 + 1) * .05);
+      }
+      for (const n of this.npcs) {
+        const pose = pingpongIndex(t * .9 + n.i, 3);
+        const br = breath(t, 2.3, n.i * 1.4);
+        n.spr.setFrame(`npc-${n.i}-${pose}`)
+          .setDisplaySize(n.h * 160 / 280 * (1 - br * .008), n.h * (1 + br * .014));
+        if (n.i >= 3) n.spr.setFlipX(true);
+        n.spr.setPosition(n.x, n.y - Math.abs(Math.sin(t * 3 + n.i * 1.4)) * (3 + excite));
+        n.spr.setRotation(Math.sin(t * 2.1 + n.i) * .02);
+      }
+    }
+    if (st.id === "odaiba" && this.extra.crowd) {
+      // Gundam: posizione continua 0..48 con crossfade tra frame
+      // adiacenti (trasformazione/illuminazione fluida, niente scatti 6fps).
+      const cyc = t % 27; let pos = 0, crowdA = 0, flash = 0;
+      if (cyc < 3) pos = 0;
+      else if (cyc < 11) { pos = smoothstep((cyc - 3) / 8) * 48; crowdA = smoothstep((cyc - 3) / 8); flash = 1; }
+      else if (cyc < 19) { pos = 48; crowdA = 1; flash = 1; }
+      else if (cyc < 24) { pos = (1 - smoothstep((cyc - 19) / 5)) * 48; crowdA = 1 - smoothstep((cyc - 19) / 5); }
+      const i0 = Math.min(48, Math.floor(pos)), frac = pos - i0;
+      this.stageImg.setTexture("odaiba-sheet", "od-" + i0);
+      this.stageImg.setDisplaySize(bw, bh).setPosition(bx, by);
+      const top = this.extra.odaibaTop;
+      if (i0 < 48) top.setTexture("odaiba-sheet", "od-" + (i0 + 1)).setDisplaySize(bw, bh).setPosition(bx, by)
+        .setAlpha(frac > .01 && frac < .99 ? frac : 0);
+      else top.setAlpha(0);
+      const cw = bw * .62, crowd = this.extra.crowd;
+      crowd.setDisplaySize(cw, cw * crowd.height / crowd.width);
+      crowd.setPosition(W/2, by + bh * .88).setAlpha(crowdA);
+      const g = this.extra.flashes; g.clear();
+      if (flash) for (let i = 0; i < 16; i++) {
+        // Flash fotografici con inviluppo morbido (nascono/svaniscono).
+        const slot = Math.floor(t * 7), seed = slot * 31 + i * 97;
+        if ((seed * 2654435761 >>> 0) % 100 < 34) {
+          const env = Math.sin(Math.PI * ((t * 7) - slot));
+          const x = W * .22 + (seed * 73) % (W * .56), y = by + bh * .88 - 15 - ((seed * 41) % 90);
+          const r = (7 + ((seed * 13) % 12)) * (.5 + .5 * env);
+          g.lineStyle(2, 0xffffff, .9 * env);
+          g.lineBetween(x - r * 1.6, y, x + r * 1.6, y);
+          g.lineBetween(x, y - r * 1.6, x, y + r * 1.6);
+          g.fillStyle(0xffffff, env).fillCircle(x, y, 2.5);
+        }
+      }
+    }
+    for (const l of this.lanterns) {
+      const flick = .82 + .18 * Math.sin(t * 7 + l.i * 2.7) * Math.sin(t * 3.1 + l.i);
+      const pulse = (.72 + .28 * Math.sin(t * 1.8 + l.i * 1.9)) * flick;
+      l.g.setAlpha(.34 * pulse).setScale(l.base * (.9 + .3 * pulse));
+      l.core.setAlpha(.65 * pulse).setScale(.22 * (.85 + .3 * pulse));
+      if (l.refl) l.refl.setAlpha(.14 * pulse);
+    }
     if (this.rainG) {
       const g = this.rainG; g.clear();
       {
@@ -259,11 +419,11 @@ export class FightScene extends Phaser.Scene {
     if (f.ko) {
       // Caduta in 3 tempi dall'inizio del roundEnd, poi resta a terra.
       const k = this.match.phase === "roundEnd" ? this.match.phaseT : 9;
-      return A.ko[clamp(Math.floor(k / .5 * A.ko.length), 0, A.ko.length - 1)];
+      return A.ko[k < .16 ? 0 : k < .34 ? 1 : 2];
     }
-    if (f.winPose) return A.win[loopIndex(t * 6 + f.side * 3, A.win.length)];
-    if (f.dizzyT > 0) return A.dizzy[loopIndex(t * 7 + f.side * 3, A.dizzy.length)];
-    if (f.hurtT > 0) return A.hurt[clamp(Math.floor((.28 - f.hurtT) / .28 * A.hurt.length), 0, A.hurt.length - 1)];
+    if (f.winPose) return A.win[pingpongIndex(t * 2.4 + f.side, A.win.length)];
+    if (f.dizzyT > 0) return A.dizzy[pingpongIndex(t * 4.5 + f.side, A.dizzy.length)];
+    if (f.hurtT > 0) return A.hurt[f.hurtT > .12 ? 0 : 1]; // rinculo->recupero, niente alternanza 9fps
     if (f.attack) {
       const frames = A[f.attack] || A.punch;
       const a = ATK[f.attack];
@@ -272,22 +432,22 @@ export class FightScene extends Phaser.Scene {
     }
     if (f.dashT > 0) {
       const frames = f.vx * f.facing < 0 ? A.backdash : A.dash;
-      return frames[clamp(Math.floor((.18 - f.dashT) / .18 * frames.length), 0, frames.length - 1)];
+      return frames[f.dashT > .09 ? 0 : 1];
     }
     if (f.y < GROUND - 1)
-      return f.vy < -420 ? A.jump[0] : f.vy < -140 ? A.jump[1] : f.vy <= 140 ? A.jump[2] : f.vy <= 420 ? A.jump[3] : A.jump[4];
-    if (f.landT > .05) return A.land[f.landT > .1 ? 0 : 1];
-    if (f.blockPose || f.blockT > 0) return A.block[f.blockT > .08 ? 2 : f.blockT > 0 ? 1 : 0];
+      return f.vy < -180 ? A.jump[0] : f.vy > 180 ? A.jump[2] : A.jump[1]; // salita/apice/discesa
+    if (f.landT > .05) return A.land[0];
+    if (f.blockPose || f.blockT > 0) return A.block[f.blockT > 0 ? 1 : 0];
     if (f.crouch && f.y >= GROUND - 1)
-      return A.crouch[loopIndex(t * 5 + f.side * 2, A.crouch.length)];
+      return A.crouch[pingpongIndex(t * 2.2 + f.side, A.crouch.length)];
     if (f.tauntT > 0)
-      return A.taunt[clamp(Math.floor((0.9 - f.tauntT) / 0.9 * A.taunt.length), 0, A.taunt.length - 1)];
-    if (f.state === "walk") return A.walk[loopIndex(f.walkPhase, A.walk.length)];
+      return A.taunt[pingpongIndex((0.9 - f.tauntT) * 4, A.taunt.length)];
+    if (f.state === "walk") return A.walk[pingpongIndex(f.walkPhase, A.walk.length)];
     if (f.state === "walkback")
-      return A.walkback[loopIndex(f.walkPhase, A.walkback.length)];
+      return A.walkback[pingpongIndex(f.walkPhase, A.walkback.length)];
     // Idle ping-pong lento: niente salto dall'ultimo frame al primo.
     const rate = (BREATH[f.c.id] || [2.2])[0];
-    return A.idle[loopIndex(t * rate * 4.5 + f.side * 6, A.idle.length)];
+    return A.idle[pingpongIndex(t * rate * 1.15 + f.side * 2, A.idle.length)];
   }
   // Fallback atlas originale (indici numerici) se la sheet manca.
   legacyFrameFor(f) {
@@ -982,7 +1142,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.3.3-alpha";
+      vid.src = (src || this.stage?.video || "") + "?v=1.2.8";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
@@ -1134,7 +1294,6 @@ Ultima mossa: ${this.match.lastMove}
     for (const k in touchState) if (k.endsWith("P")) touchState[k] = false;
     clearPressed();
 
-    this.updateParallax(dt);
     this.updateStageFx(dt);
     this.match.fighters.forEach((f, i) => this.drawFighter(f, this.fighterViews[i], dt));
     this.syncProjectiles(dt);

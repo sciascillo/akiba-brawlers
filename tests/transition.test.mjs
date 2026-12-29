@@ -135,7 +135,7 @@ globalThis.Phaser = { Scene, BlendModes: { ADD: 1 },
 
 const menu = await import("../src/scenes/MenuScenes.js");
 const fightMod = await import("../src/scenes/FightScene.js");
-const data = await import("../src/data.js?v=1.3.3-alpha");
+const data = await import("../src/data.js?v=1.2.8");
 const tick = () => new Promise(r => setTimeout(r, 10));
 
 // 0) Intro -> Title robusta: input DOM, watchdog reale/update, asset esplosi.
@@ -165,7 +165,7 @@ const tick = () => new Promise(r => setTimeout(r, 10));
   const title = new menu.TitleScene();
   title.create(); // sfondo/hero/bottoni esplodono: menu testuale essenziale
   failMenuAssets = false;
-  check("Title asset esplosi: menu 10 voci comunque presente", title.menu.rows.length === 10);
+  check("Title asset esplosi: menu 9 voci comunque presente", title.menu.rows.length === 9);
   title.menu.setCursor(2); title.menu.confirm();
   check("Title fallback TRAINING confermabile -> Select", title.started === "Select");
 }
@@ -173,35 +173,35 @@ const tick = () => new Promise(r => setTimeout(r, 10));
   const title = new menu.TitleScene();
   title.create();
   check("Title normale: menu centrale 9 voci, nessun messaggio nessuno-stage",
-    title.menu.rows.length === 10 && !title.lockMsg.text.includes("nessuno stage"));
+    title.menu.rows.length === 9 && !title.lockMsg.text.includes("nessuno stage"));
 }
-// Training con stage forzato su Akihabara (registry=0):
-// Versus/Fight forzano la Training Room.
+// Training con stage forzato su Akihabara Old (registry=0):
+// Versus/Fight forzano la Training Room, mai la Old nascosta.
 {
   const versus = new menu.VersusScene();
   versus.create();
   check("Versus Training: Training Room automatica, niente noStage",
-    !versus.noStage && versus.registry.get("stageIdx") === 3);
+    !versus.noStage && versus.registry.get("stageIdx") === 8);
   versus.goFight();
   check("Versus Training skip -> Fight", versus.started === "Fight");
   const fight = new fightMod.FightScene();
   fight.create();
-  check("Fight Training: match su Training Room",
+  check("Fight Training: match su Training Room, mai Old",
     !fight.noStage && !!fight.match && fight.stage?.id === "training-room" &&
     !!fight.trainingMovesText && fight.trainingMovesText.visible);
   fight.update(0, 16);
   check("Fight Training Room update sicuro", !!fight.match);
 }
-// Non-Training con stage rimosso forzato: fallback Akihabara nuova.
+// Non-Training con Old forzata: fallback nuova Akihabara.
 {
   const versus = new menu.VersusScene();
-  versus.registry.set("mode", "cpu"); versus.registry.set("stageIdx", "akihabara-old");
+  versus.registry.set("mode", "cpu"); versus.registry.set("stageIdx", 0);
   versus.create();
-  check("Versus CPU con stage rimosso forzato: risolve Akihabara nuova",
-    !versus.noStage && versus.registry.get("stageIdx") === 0);
+  check("Versus CPU con Old forzata: risolve nuova Akihabara",
+    !versus.noStage && versus.registry.get("stageIdx") === 1);
 }
-check("data condivisa: Akihabara, Sensōji, Odaiba e Training Room sbloccati",
-  data.STAGES.filter(st => st.unlocked).map(st => st.id).join() === "akihabara,sensoji,odaiba,training-room");
+check("data condivisa: Akihabara, Sensōji e Training Room sbloccati",
+  data.STAGES.filter(st => st.unlocked).map(st => st.id).join() === "akihabara,sensoji,training-room");
 
 // 1) Versus normale: timer 2,6s registrato, transizione a Fight.
 {
@@ -237,7 +237,7 @@ check("data condivisa: Akihabara, Sensōji, Odaiba e Training Room sbloccati",
   await tick();
   check("video DOM differito muto loop playsInline",
     !!fight.stageVideo && fight.stageVideo.muted && fight.stageVideo.loop &&
-    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.3.3-alpha"));
+    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.2.8"));
   check("video DOM playing: opaco, poster/cielo nascosti",
     fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible && !fight.stageSky.visible);
   check("video DOM posizionato su area stage", !!fight.stageVideo.style.width && !!fight.stageVideo.style.left);

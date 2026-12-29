@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.2.7
+# 🥊 Akiba Brawlers Alpha — v1.2.8
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,10 +14,11 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
-- **Cleanup 2026-12-29 — solo stage nuovi**: rimossi tutti i vecchi
-  sfondi (Akihabara Old, Dotonbori, Kabukicho, Den Den Town, Mitaka e
-  asset extra collegati) e gli asset orfani superati. Stage giocabili:
-  Akihabara, Sensōji, Odaiba - Diver City, Training Room (poster+video).
+- **v1.2.8 — Nuovi temi di sciascillo e Bass**: sostituite le due
+  musiche con quelle nuove fornite da Francesco
+  (`assets/tema-sciascillo-v3.mp3` e `assets/tema-bass-v2.mp3`,
+  nomi nuovi anti-cache); vecchi temi rimossi. Loop, volume BGM e
+  crossfade invariati.
 - **v1.2.7 — Roster completo sbloccato**: tutti e 5 i personaggi
   (sciascillo, Bass, Zechs, Momo Gunplagirl ed Enigmimmo, mirror
   inclusi) selezionabili in Versus CPU, 2 giocatori, CPU vs CPU,

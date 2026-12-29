@@ -1,25 +1,20 @@
-// Scene menu rebuild stile Marvel vs Capcom 3 reinterpretato (nessun
-// asset Marvel/Capcom): title drammatico comic su città notturna neon,
-// selezione modalità con banda rossa e voci italic condensato a sinistra
-// su artwork dei personaggi, Hero Select con copertina comic a sinistra,
-// griglia ritratti al centro su globo/griglia ciano e pannello modalità
-// a destra. Grafica generata a codice (Phaser Graphics), hero/ritratti
-// esistenti come placeholder in attesa delle nuove skin.
+// Scene menu v1.2.8 fedeli ai mockup approvati: sfondi ring/tornado e
+// rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
+// (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
+// hero a figura intera dai ritratti veri in assets/hero/, selezione
+// CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
 // Personaggi: roster completo sbloccato (tutti e 5, mirror inclusi);
-// Stage: solo i 4 nuovi (Akihabara, Sensōji, Odaiba, Training Room).
+// Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.3-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.3-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.3-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.8";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.8";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.8";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.3-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.8";
 
 const FONT = "Arial Black, Arial, sans-serif";
-// Lettering condensato italic stile MvC3 (font di sistema, nessun asset).
-const FONT_COND = "'Arial Narrow', Impact, 'Arial Black', Arial, sans-serif";
-const RED = 0xd90429, CYAN = 0x19d3ff;
 const hasTex = (scene, key) => {
   try {
     if (!scene.textures?.exists?.(key)) return false;
@@ -38,122 +33,6 @@ function safe(label, fn, fallback = null) {
   }
 }
 const safeAudio = () => safe("audioInit", () => audioInit());
-
-/** Graphics decorativa isolata: se manca/esplode, la scena resta usabile. */
-function gfx(scene, label, fn) {
-  return safe(label, () => {
-    if (!scene.add.graphics) return null;
-    const g = scene.add.graphics();
-    fn(g);
-    return g;
-  });
-}
-
-/** Sfondo comic: città notturna viola/ciano, skyline, mezzitoni, speed line. */
-export function comicCityBg(scene, opts = {}) {
-  safe("bg comic base", () => {
-    scene.cameras.main.setBackgroundColor(0x070418);
-    scene.add.rectangle(W/2, H/2, W, H, 0x0b0626, 1);
-    scene.add.rectangle(W/4, H/2, W/2, H, 0x2a0a3a, .55);
-    scene.add.rectangle(3 * W/4, H/2, W/2, H, 0x04263d, .55);
-  });
-  gfx(scene, "bg comic dettagli", g => {
-    // Alone neon centrale dietro i personaggi.
-    g.fillStyle(0x3b0f63, .5); g.fillCircle(W/2, 330, 330);
-    g.fillStyle(0x0a4d6e, .35); g.fillCircle(W/2, 330, 240);
-    // Speed line diagonali.
-    g.lineStyle(3, 0x19d3ff, .16);
-    for (let i = 0; i < 14; i++) {
-      const y = 40 + i * 48, x = (i * 173) % W;
-      g.lineBetween(x, y, x + 190, y - 52);
-    }
-    g.lineStyle(2, 0xff2a4d, .14);
-    for (let i = 0; i < 9; i++) {
-      const y = 90 + i * 68, x = (i * 271) % W;
-      g.lineBetween(x, y, x + 150, y - 40);
-    }
-    // Mezzitoni (halftone) negli angoli alti.
-    g.fillStyle(0xffffff, .13);
-    for (let r = 0; r < 6; r++) for (let c = 0; c < 12; c++) {
-      g.fillCircle(26 + c * 26 + (r % 2) * 13, 24 + r * 22, 3.2 - r * .35);
-      g.fillCircle(W - 26 - c * 26 - (r % 2) * 13, 24 + r * 22, 3.2 - r * .35);
-    }
-    // Skyline Akihabara stilizzata con finestre neon.
-    let x = -10;
-    for (let i = 0; x < W + 20; i++) {
-      const bw = 54 + ((i * 67) % 70), bh = 120 + ((i * 113) % 190);
-      g.fillStyle(0x05030f, .92); g.fillRect(x, H - bh, bw, bh);
-      g.fillStyle(i % 2 ? 0x19d3ff : 0xff2a4d, .75);
-      for (let wy = H - bh + 16; wy < H - 26; wy += 26)
-        for (let wx = x + 9; wx < x + bw - 12; wx += 19)
-          if (((wx * 7 + wy * 13) % 5) < 2) g.fillRect(wx, wy, 7, 10);
-      x += bw + 6;
-    }
-    g.fillStyle(0x05030f, .55); g.fillRect(0, H - 64, W, 64);
-  });
-  if (opts.shade) safe("bg comic shade", () =>
-    scene.add.rectangle(W/2, H/2, W, H, 0x05050c, opts.shade));
-}
-
-/** Banda rossa superiore stile MvC3 con titolo modalità a sinistra. */
-export function redModeBand(scene, title, sub = "") {
-  gfx(scene, "banda rossa", g => {
-    g.fillStyle(RED, 1);
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 58);
-    g.lineTo(430, 84); g.lineTo(0, 84); g.closePath(); g.fillPath();
-    g.fillStyle(0xffffff, .9); g.fillRect(0, 84, 430, 4);
-    g.fillStyle(0x000000, .28); g.fillRect(0, 88, W, 10);
-  });
-  safe("testo banda rossa", () => {
-    scene.add.text(44, 42, title, { fontFamily: FONT_COND, fontSize: "52px",
-      fontStyle: "italic bold", color: "#ffffff", stroke: "#5c0010",
-      strokeThickness: 5 }).setOrigin(0, .5);
-    if (sub) scene.add.text(W - 40, 34, sub, { fontFamily: FONT_COND,
-      fontSize: "26px", fontStyle: "italic bold", color: "#ffd7de",
-      stroke: "#5c0010", strokeThickness: 4 }).setOrigin(1, .5);
-  });
-}
-
-/** Barra nera inferiore con descrizione + Confirm/Back (stile MvC3). */
-export function bottomInfoBar(scene, y = H - 40, h = 80) {
-  gfx(scene, "barra inferiore", g => {
-    g.fillStyle(0x000000, .92); g.fillRect(0, y - h/2, W, h);
-    g.fillStyle(RED, 1); g.fillRect(0, y - h/2, W, 4);
-  });
-}
-
-/** Sfondo Hero Select: globo/griglia ciano su spazio scuro. */
-export function globeGridBg(scene) {
-  safe("bg globo base", () => {
-    scene.cameras.main.setBackgroundColor(0x02061a);
-    scene.add.rectangle(W/2, H/2, W, H, 0x030a24, 1);
-  });
-  gfx(scene, "bg globo dettagli", g => {
-    const cx = 672, cy = 330, R = 330;
-    g.fillStyle(0x062a4d, .55); g.fillCircle(cx, cy, R);
-    g.lineStyle(2, CYAN, .5); g.strokeCircle(cx, cy, R);
-    // Meridiani/paralleli del globo.
-    for (const k of [.25, .5, .75, .92]) {
-      g.lineStyle(1.5, CYAN, .34);
-      g.strokeEllipse(cx, cy, R * 2 * k, R * 2);
-      g.strokeEllipse(cx, cy, R * 2, R * 2 * k);
-    }
-    g.lineBetween(cx - R, cy, cx + R, cy);
-    g.lineBetween(cx, cy - R, cx, cy + R);
-    // Griglia prospettica in basso.
-    g.lineStyle(1.5, CYAN, .3);
-    for (let i = 0; i <= 10; i++) {
-      const y = 588 + i * i * 1.35;
-      g.lineBetween(0, y, W, y);
-    }
-    for (let i = -8; i <= 8; i++)
-      g.lineBetween(cx + i * 46, 588, cx + i * 150, H);
-    // Stelle/puntini.
-    g.fillStyle(0xffffff, .5);
-    for (let i = 0; i < 70; i++)
-      g.fillCircle((i * 197) % W, (i * 89) % 560, i % 5 === 0 ? 2 : 1.1);
-  });
-}
 
 /** Immagine asset menu con dimensione di visualizzazione; null se manca. */
 function menuImage(scene, x, y, key, w, h) {
@@ -276,22 +155,16 @@ export function logoOrText(scene, x, y, width) {
       duration: 2100, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     return img;
   }
-  // Logo testuale comic: lettering condensato italic, ombra rossa offset,
-  // contorno nero spesso (stile MvC3 reinterpretato, nessun asset esterno).
-  const k = Math.max(.6, Math.min(1.6, width / 560));
-  const lines = [["AKIBA", -86, "#ffffff", 104], ["BRAWLERS", 6, "#ffd21f", 96],
-    ["ALPHA", 88, "#19d3ff", 76]];
+  // Titolo ricreato come nel mockup approvato (niente attesa logo).
+  const lines = [["AKIBA", -58, "#ff6a1f", 62], ["BRAWLERS", 0, "#ffd9d9", 58],
+    ["ALPHA", 54, "#4fc3ff", 52]];
   let first = null;
   for (const [txt, dy, color, size] of lines) {
-    const shadow = scene.add.text(x + 7 * k, y + dy * k + 7 * k, txt, {
-      fontFamily: FONT_COND, fontSize: size * k + "px", fontStyle: "italic bold",
-      align: "center", color: "#d90429" }).setOrigin(.5).setAlpha(.9);
-    const t = scene.add.text(x, y + dy * k, txt, {
-      fontFamily: FONT_COND, fontSize: size * k + "px", fontStyle: "italic bold",
-      align: "center", color, stroke: "#0a0218", strokeThickness: 12 * k }).setOrigin(.5);
-    if (t.width > width) { const s = width / t.width; t.setScale(s); shadow.setScale(s); }
+    const t = scene.add.text(x, y + dy, txt, {
+      fontFamily: FONT, fontSize: size + "px", fontStyle: "italic", align: "center",
+      color, stroke: "#160510", strokeThickness: 10 }).setOrigin(.5);
     if (!first) first = t;
-    scene.tweens.add({ targets: [t, shadow], y: "-=" + 4 * k, duration: 2100,
+    scene.tweens.add({ targets: t, y: y + dy - 3, duration: 2100,
       ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
   }
   return first;
@@ -307,34 +180,6 @@ export class MenuList {
       const cols = opts.columns || 1;
       const cx = cols > 1 ? x + (i % cols - (cols - 1) / 2) * (opts.colW || w) : x;
       const cy = y + Math.floor(i / cols) * rowH, ph = rowH - 2;
-      if (opts.variant === "mvc") {
-        // Voce testuale MvC3: bianco italic condensato, barra rossa e
-        // slash sulla voce attiva, area cliccabile invisibile a tutta riga.
-        const hit = scene.add.rectangle(cx, cy, w, rowH, 0x000000, .01)
-          .setInteractive({ useHandCursor: true });
-        const bar = scene.add.rectangle(cx - w/2 + 6, cy, w - 40, rowH - 8, RED, .92)
-          .setOrigin(0, .5).setVisible(false);
-        const slash = scene.add.text(cx - w/2 + 16, cy, "▶", {
-          fontFamily: FONT_COND, fontSize: "26px", fontStyle: "italic bold",
-          color: "#ffffff", stroke: "#000", strokeThickness: 3 })
-          .setOrigin(.5).setVisible(false);
-        const label = scene.add.text(cx - w/2 + 46, cy, it.label, {
-          fontFamily: FONT_COND, fontSize: Math.min(38, rowH * .86) + "px",
-          fontStyle: "italic bold", color: it.locked ? "#7d8798" : "#ffffff",
-          stroke: "#000000", strokeThickness: 5 }).setOrigin(0, .5);
-        if (label.width > w - 150) label.setScale((w - 150) / label.width);
-        const badge = it.locked ? scene.add.text(cx + w/2 - 14, cy, "🔒 IN ARRIVO", {
-          fontFamily: FONT_COND, fontSize: "17px", fontStyle: "italic bold",
-          color: "#ffd21f", stroke: "#000", strokeThickness: 3 }).setOrigin(1, .5) : null;
-        const parts = [hit, bar, slash, label, badge].filter(Boolean);
-        parts.forEach(p => { p.baseScaleX = p.scaleX; p.baseScaleY = p.scaleY; });
-        hit.on("pointerover", () => this.setCursor(i));
-        hit.on("pointerdown", () => { audioInit(); this.setCursor(i); this.confirm(); });
-        this.rows.push({ bg: hit, plate: hit, label, desc: null, glow: null,
-          badge, arrowL: null, arrowR: null, bar, slash, parts,
-          shaking: false, cy });
-        return;
-      }
       const glow = menuImage(scene, cx, cy, "menu-btn-glow", w + 58, rowH + 24) ||
         scene.add.rectangle(cx, cy, w + 34, rowH + 10, 0xffb020, .22)
           .setStrokeStyle(2, 0xffd21f, .85);
@@ -394,10 +239,7 @@ export class MenuList {
       if (r.glow) r.glow.setVisible(on);
       if (r.arrowL) r.arrowL.setVisible(on);
       if (r.arrowR) r.arrowR.setVisible(on);
-      if (r.bar) r.bar.setVisible(on);
-      if (r.slash) r.slash.setVisible(on);
-      if (r.label) r.label.setColor(on ? "#ffffff"
-        : this.items[i].locked ? "#7d8798" : "#d7dee9");
+      if (r.label) r.label.setColor(on ? "#ffffff" : "#c9d2e0");
       if (r.plate.setStrokeStyle && !r.plate.texture)
         r.plate.setStrokeStyle(on ? 3 : 2, on ? 0xffd21f : 0x5a1a24);
     });
@@ -485,32 +327,19 @@ export class IntroScene extends Phaser.Scene {
     safe("shutdown Intro", () => this.events.once("shutdown", cleanup));
     safe("input Intro", () => this.input.on("pointerdown", () => { safeAudio(); go(); }));
     safe("timer Intro", () => this.time.delayedCall(3600, go));
-    // Title screen drammatico comic: città neon, hero ai lati in posa
-    // eroica, logo grande centrato. Qualsiasi eccezione asset lascia
-    // comunque START + watchdog (transizione già armata sopra).
-    safe("title Intro", () => {
-      comicCityBg(this);
-      for (const [cx, ci] of [[212, 0], [1068, 1]]) {
-        const c = CHARS[ci];
-        const hero = fitImage(this, cx, 428, "hero-" + c.id, 400, 600);
-        if (hero) {
-          if (ci === 1) hero.setFlipX(true);
-          hero.setAlpha(0);
-          this.tweens.add({ targets: hero, alpha: 1, y: 418, duration: 700,
-            ease: "Sine.easeOut" });
-          this.tweens.add({ targets: hero, y: 410, duration: 2000 + ci * 300,
-            delay: 700, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-        }
-      }
-      logoOrText(this, W/2, 300, 640);
-      this.add.text(W/2, 486, "IL PICCHIADURO DI AKIHABARA", {
-        fontFamily: FONT_COND, fontSize: "30px", fontStyle: "italic bold",
-        color: "#ffffff", stroke: "#000", strokeThickness: 5 }).setOrigin(.5);
-      gfx(this, "title slash", g => {
-        g.fillStyle(RED, 1); g.fillRect(W/2 - 230, 516, 460, 6);
-        g.fillStyle(CYAN, 1); g.fillRect(W/2 - 230, 526, 460, 3);
-      });
-    }, () => safe("title fallback", () => {
+    // Grafica splash: qualsiasi eccezione asset lascia START + watchdog.
+    safe("splash Intro", () => {
+      this.cameras.main.setBackgroundColor(0x0d0630);
+      const img = hasTex(this, "intro") ? this.add.image(W/2, H/2, "intro")
+        : this.add.text(W/2, H/2, "AKIBA BRAWLERS ALPHA", { fontFamily: FONT,
+            fontSize: "54px", fontStyle: "italic", color: "#ffffff",
+            stroke: "#8f0a18", strokeThickness: 9 }).setOrigin(.5);
+      if (img.width > 0 && img.height > 0)
+        img.setScale(Math.min(W / img.width, H / img.height));
+      img.setAlpha(0);
+      this.tweens.add({ targets: img, alpha: 1, duration: 650, ease: "Sine.easeInOut",
+        yoyo: true, hold: 2200, onComplete: go });
+    }, () => safe("splash fallback", () => {
       this.cameras.main.setBackgroundColor(0x0d0630);
       this.add.text(W/2, H/2, "AKIBA BRAWLERS ALPHA", { fontFamily: FONT,
         fontSize: "54px", fontStyle: "italic", color: "#ffffff",
@@ -563,8 +392,6 @@ export const TITLE_MODES = [
     desc:"ONLINE BATTLE — bloccato, IN ARRIVO più avanti" },
   { mode:"challenges", label:"CHALLENGES", asset:"menu-btn-main-challenges", locked:true,
     desc:"CHALLENGES — bloccato, IN ARRIVO più avanti" },
-  { mode:"gallery", label:"GALLERY", locked:true,
-    desc:"GALLERY — bloccata, IN ARRIVO più avanti" },
   { mode:"options", label:"OPTIONS", asset:"menu-btn-main-options",
     desc:"Difficoltà, audio e schermo intero" },
   { mode:"exit", label:"EXIT GAME", asset:"menu-btn-main-exit",
@@ -588,42 +415,36 @@ export class TitleScene extends Phaser.Scene {
     this.optParts = []; this.optRows = [];
     // Decorazioni isolate: sfondo/hero/logo/audio mancanti o eccezioni
     // non devono mai impedire la comparsa del menu essenziale.
-    // Selezione modalità MvC3: artwork sciascillo vs Bass a tutto schermo
-    // a destra, voci a sinistra, banda rossa in alto, barra nera in basso.
-    safe("sfondo Title", () => comicCityBg(this), () => {
-      this.cameras.main.setBackgroundColor(0x0d0630);
-      this.add.rectangle(W/4, H/2, W/2, H, 0x2a0d16, 1);
-      this.add.rectangle(3 * W/4, H/2, W/2, H, 0x0d1d3a, 1);
-    });
+    safe("sfondo Title", () => posterBg(this, randomUnlockedStageIdx(),
+      { bg: "menu-menu-bg", shade: .08 }), () => {
+        this.cameras.main.setBackgroundColor(0x0d0630);
+        this.add.rectangle(W/4, H/2, W/2, H, 0x2a0d16, 1);
+        this.add.rectangle(3 * W/4, H/2, W/2, H, 0x0d1d3a, 1);
+      });
     safe("musica Title", () => playTrack("assets/musica.mp3"));
-    for (const [cx, ci] of [[852, 0], [1132, 1]]) {
+    for (const [cx, ci] of [[185, 0], [1095, 1]]) {
       safe("hero Title " + ci, () => {
         const c = CHARS[ci];
-        const hero = fitImage(this, cx, 420, "hero-" + c.id, 380, 580);
+        const hero = fitImage(this, cx, 430, "hero-" + c.id, 340, 560);
         if (hero) {
           if (ci === 1) hero.setFlipX(true);
-          this.tweens.add({ targets: hero, y: 410, duration: 1900 + ci * 260,
+          this.tweens.add({ targets: hero, y: 422, duration: 1900 + ci * 260,
             ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
         }
       });
     }
-    safe("velo voci Title", () => {
-      this.add.rectangle(300, 372, 600, 556, 0x03020c, .52);
-      gfx(this, "slash voci Title", g => {
-        g.fillStyle(RED, .85);
-        g.beginPath(); g.moveTo(596, 96); g.lineTo(626, 96);
-        g.lineTo(560, 648); g.lineTo(530, 648); g.closePath(); g.fillPath();
-      });
+    safe("tag Title", () => {
+      this.add.rectangle(1095, 30, 300, 38, 0x05050c, .88).setStrokeStyle(2, 0x3a4a63);
+      this.add.text(1095, 30, "PLAYER 1: PRESS START", { fontFamily: FONT,
+        fontSize: "16px", color: "#ffffff" }).setOrigin(.5);
     });
-    safe("banda Title", () => redModeBand(this, "OFFLINE MODE", "AKIBA BRAWLERS ALPHA"));
-    bottomInfoBar(this, H - 42, 84);
+    safe("logo Title", () => logoOrText(this, W/2, 104, 560));
     this.descText = safe("descrizione Title", () =>
-      this.add.text(44, H - 58, "", { fontFamily: FONT_COND, fontSize: "25px",
-        fontStyle: "italic bold", color: "#ffffff", stroke: "#000",
-        strokeThickness: 3 }).setOrigin(0, .5)) ||
-      this.add.text(44, H - 58, "", { fontFamily: "Arial, sans-serif",
-        fontSize: "18px", color: "#dce8f5" }).setOrigin(0, .5);
-    this.lockMsg = this.add.text(300, 612, "",
+      plateText(this, W/2, 652, 760, 36, "",
+        { font: "Arial, sans-serif", fontSize: 18, color: "#dce8f5" }).text) ||
+      this.add.text(W/2, 652, "", { fontFamily: "Arial, sans-serif",
+        fontSize: "18px", color: "#dce8f5" }).setOrigin(.5);
+    this.lockMsg = this.add.text(W/2, 620, "",
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
     if (!hasPlayableStage()) {
@@ -641,7 +462,7 @@ export class TitleScene extends Phaser.Scene {
         this.scene.start("Select", { step: 0 });
       },
     }));
-    this.menu = safe("menu Title", () => new MenuList(this, titleItems, 300, 148, 520, 46, { columns: 1, variant: "mvc",
+    this.menu = safe("menu Title", () => new MenuList(this, titleItems, W/2, 252, 440, 43, { columns: 1,
       onCursor: it => this.descText.setText(it.desc || ""),
       onDenied: it => {
         this.lockMsg.setText(`🔒 ${it.label}: bloccato, IN ARRIVO più avanti.`);
@@ -652,15 +473,13 @@ export class TitleScene extends Phaser.Scene {
       onMute: () => this.refreshFooter(),
     })) || this.buildFallbackMenu(titleItems);
     safe("footer Title", () => {
-    // Seconda riga della barra nera: difficoltà/audio a sinistra,
-    // Confirm/Back a destra come nel riferimento.
-    this.diffText = this.add.text(44, H - 22, "",
-      { fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#ffb020" })
+    this.add.rectangle(W/2, 698, W, 44, 0x05050c, .92);
+    this.diffText = this.add.text(24, 698, "",
+      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#ffb020" })
       .setOrigin(0, .5).setInteractive({ useHandCursor: true });
     this.diffText.on("pointerdown", () => { audioInit(); this.cycleDifficulty(1); });
-    this.add.text(1236, H - 22, "○ CONFIRM   ✕ BACK   •   frecce scegli  •  M audio  •  F schermo intero",
-      { fontFamily: FONT_COND, fontSize: "19px", fontStyle: "italic bold",
-        color: "#c9d2e0" }).setOrigin(1, .5);
+    this.add.text(1256, 698, "○/Invio conferma  •  frecce scegli  •  M audio  •  F schermo intero",
+      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#9fb0c3" }).setOrigin(1, .5);
     this.refreshFooter();
     });
     safe("opzioni Title", () => this.buildOptions());
@@ -696,13 +515,13 @@ export class TitleScene extends Phaser.Scene {
       },
     };
     items.forEach((it, i) => {
-      const y = 148 + i * 46;
-      const bg = this.add.rectangle(300, y, 520, 42, 0x14141c, .94)
-        .setStrokeStyle(2, it.locked ? 0x55555f : 0xd90429)
+      const y = 252 + i * 43;
+      const bg = this.add.rectangle(W/2, y, 440, 40, 0x14141c, .94)
+        .setStrokeStyle(2, it.locked ? 0x55555f : 0xffb020)
         .setInteractive({ useHandCursor: true });
-      const text = this.add.text(86, y, it.label, { fontFamily: FONT_COND,
-        fontSize: "32px", fontStyle: "italic bold", color: "#ffffff",
-        stroke: "#000", strokeThickness: 4 }).setOrigin(0, .5);
+      const text = this.add.text(W/2, y, it.label, { fontFamily: FONT,
+        fontSize: "24px", fontStyle: "italic", color: "#ffffff",
+        stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
       bg.on("pointerover", () => menu.setCursor(i));
       bg.on("pointerdown", () => { safeAudio(); menu.setCursor(i); menu.confirm(); });
       menu.rows.push({ bg, plate: bg, text, label: text, cy: y });
@@ -839,49 +658,35 @@ export class SelectScene extends Phaser.Scene {
   preload() {
     beginSceneLoad(this, "Caricamento selezione…", () => queueSelectAssets(this));
   }
-  /** Pannello sinistro "copertina comic": personaggio grande, nome in
-   *  lettering comic, titolo/descrizione e statistiche in basso. */
   sidePanel(cx, color) {
-    this.add.rectangle(cx, 350, 372, 620, 0x0a0f24, .96)
-      .setStrokeStyle(5, 0xffffff);
-    this.add.rectangle(cx, 350, 356, 604, 0x101a3d, .9)
-      .setStrokeStyle(2, color);
-    const stripe = this.add.rectangle(cx, 58, 356, 34, RED, 1);
-    this.add.text(cx - 168, 58, "AKIBA COMICS", { fontFamily: FONT_COND,
-      fontSize: "22px", fontStyle: "italic bold", color: "#ffffff" }).setOrigin(0, .5);
-    this.add.text(cx + 168, 58, "#1", { fontFamily: FONT_COND, fontSize: "22px",
-      fontStyle: "italic bold", color: "#ffd21f" }).setOrigin(1, .5);
-    const head = this.add.text(cx, 94, "", { fontFamily: FONT_COND, fontSize: "24px",
-      fontStyle: "italic bold",
-      color: "#" + color.toString(16).padStart(6, "0"),
+    const right = cx > W/2;
+    // Tag PLAYER fornito dalla sheet HUD, sopra l'hero.
+    const headImg = fitImage(this, cx, 42, right ? "menu-label-player2" : "menu-label-player1", 230, 52);
+    const head = this.add.text(cx, 76, "", { fontFamily: FONT, fontSize: "17px",
+      fontStyle: "italic", color: "#" + color.toString(16).padStart(6, "0"),
       stroke: "#000", strokeThickness: 3 }).setOrigin(.5);
-    // Hero a figura intera (placeholder finché arrivano le nuove skin).
-    const img = fitImage(this, cx, 292, "hero-" + CHARS[0].id, 330, 372) ||
-      this.add.image(cx, 292, "portrait-" + CHARS[0].id);
-    const question = this.add.text(cx, 292, "?", { fontFamily: FONT, fontSize: "150px",
+    // Hero a figura intera ricreato dal ritratto vero (assets/hero/).
+    const img = fitImage(this, cx, 356, "hero-" + CHARS[0].id, 350, 540) ||
+      this.add.image(cx, 356, "portrait-" + CHARS[0].id);
+    const question = this.add.text(cx, 340, "?", { fontFamily: FONT, fontSize: "150px",
       color: "#3d465c", stroke: "#000", strokeThickness: 8 }).setOrigin(.5).setVisible(false);
-    const badge = fitImage(this, cx, 292, "menu-badge-in-arrivo", 230, 57);
+    const badge = fitImage(this, cx, 340, "menu-badge-in-arrivo", 230, 57);
     if (badge) badge.setVisible(false);
-    const name = this.add.text(cx, 494, "", { fontFamily: FONT_COND, fontSize: "58px",
-      fontStyle: "italic bold", color: "#ffffff", stroke: "#d90429",
-      strokeThickness: 8 }).setOrigin(.5);
-    const title = this.add.text(cx, 532, "", { fontFamily: FONT_COND, fontSize: "25px",
-      fontStyle: "italic bold", color: "#19d3ff", stroke: "#000",
-      strokeThickness: 4 }).setOrigin(.5);
-    const desc = this.add.text(cx, 560, "", { fontFamily: "Arial, sans-serif",
-      fontSize: "15px", color: "#dce8f5", align: "center",
-      wordWrap: { width: 330 } }).setOrigin(.5);
+    const name = this.add.text(cx, 576, "", { fontFamily: FONT, fontSize: "38px",
+      fontStyle: "italic", color: "#ffffff", stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
+    // Pannello statistiche sotto il nome, come nel mockup.
+    this.add.rectangle(cx, 650, 312, 104, 0x080a14, .88).setStrokeStyle(2, color);
     const fills = [], labels = [];
     STATS.forEach(([lab], j) => {
-      const y = 592 + j * 19;
-      labels.push(this.add.text(cx - 164, y, lab, { fontFamily: "Arial, sans-serif",
+      const y = 618 + j * 20;
+      labels.push(this.add.text(cx - 146, y, lab, { fontFamily: "Arial, sans-serif",
         fontSize: "12px", color: "#c9d2e0" }).setOrigin(0, .5));
-      this.add.rectangle(cx - 52, y, 196, 11, 0x1e222e, 1)
+      this.add.rectangle(cx - 38, y, 176, 11, 0x1e222e, 1)
         .setStrokeStyle(1, 0x78869c).setOrigin(0, .5);
-      const fill = this.add.rectangle(cx - 50, y, 192, 8, 0xffbe32, 1).setOrigin(0, .5);
+      const fill = this.add.rectangle(cx - 36, y, 172, 8, 0xffbe32, 1).setOrigin(0, .5);
       fills.push(fill);
     });
-    return { cx, head, stripe, img, question, badge, name, title, desc, fills, labels };
+    return { cx, head, headImg, img, question, badge, name, fills, labels };
   }
   setPanel(panel, idx, headLabel, placeholder = "") {
     panel.head.setText(headLabel);
@@ -889,7 +694,6 @@ export class SelectScene extends Phaser.Scene {
       panel.img.setVisible(false); panel.question.setVisible(true);
       if (panel.badge) panel.badge.setVisible(false);
       panel.name.setText("IN ATTESA").setColor("#8a94a6");
-      panel.title.setText(""); panel.desc.setText(placeholder);
       panel.fills.forEach(f => f.setDisplaySize(0, 8));
       panel.labels.forEach((l, j) => l.setText(STATS[j][0]).setColor("#6d7688"));
       return;
@@ -898,47 +702,24 @@ export class SelectScene extends Phaser.Scene {
     panel.question.setVisible(false);
     const heroKey = "hero-" + c.id;
     panel.img.setVisible(true).setTexture(hasTex(this, heroKey) ? heroKey : "portrait-" + c.id);
-    const k = Math.min(330 / panel.img.width, 372 / panel.img.height);
+    const k = Math.min(350 / panel.img.width, 540 / panel.img.height);
     panel.img.setDisplaySize(panel.img.width * k, panel.img.height * k);
-    panel.img.setFlipX(false);
+    panel.img.setFlipX(panel.cx > W/2);
     if (locked) panel.img.setTint(0x55555f).setAlpha(.55);
     else panel.img.clearTint().setAlpha(1);
     if (panel.badge) panel.badge.setVisible(locked);
-    if (panel.stripe.setFillStyle) panel.stripe.setFillStyle(locked ? 0x33333f : RED, 1);
     panel.name.setText(c.name.toUpperCase()).setColor(locked ? "#8a94a6" : "#ffffff");
-    panel.name.setScale(panel.name.width > 340 ? 340 / panel.name.width : 1);
-    panel.title.setText(c.title.toUpperCase());
-    panel.desc.setText(locked ? "BLOCCATO • IN ARRIVO" : c.desc);
+    panel.name.setScale(panel.name.width > 330 ? 330 / panel.name.width : 1);
     STATS.forEach(([lab, frac, val], j) => {
       panel.labels[j].setText(`${lab} ${val(c)}`).setColor(locked ? "#6d7688" : "#c9d2e0");
-      panel.fills[j].setDisplaySize(Math.max(0, Math.min(1, frac(c))) * 192, 8)
+      panel.fills[j].setDisplaySize(Math.max(0, Math.min(1, frac(c))) * 172, 8)
         .setFillStyle(locked ? 0x5a6274 : 0xffbe32, 1);
     });
-  }
-  /** Pannello destro scuro: modalità, turno di scelta, info mosse. */
-  infoPanel(cx, modeLabel, who) {
-    this.add.rectangle(cx, 350, 336, 620, 0x05070f, .94)
-      .setStrokeStyle(3, 0x2a3a5c);
-    this.add.rectangle(cx, 74, 336, 66, RED, 1);
-    const modeText = this.add.text(cx, 74, modeLabel, { fontFamily: FONT_COND,
-      fontSize: "36px", fontStyle: "italic bold", color: "#ffffff",
-      stroke: "#5c0010", strokeThickness: 4 }).setOrigin(.5);
-    if (modeText.width > 316) modeText.setScale(316 / modeText.width);
-    const whoText = this.add.text(cx, 136, who, { fontFamily: FONT_COND,
-      fontSize: "24px", fontStyle: "italic bold", color: "#19d3ff",
-      align: "center", wordWrap: { width: 300 } }).setOrigin(.5);
-    const versusText = this.add.text(cx, 196, "", { fontFamily: FONT_COND,
-      fontSize: "26px", fontStyle: "italic bold", color: "#ffd21f",
-      align: "center", wordWrap: { width: 300 } }).setOrigin(.5);
-    const infoText = this.add.text(cx, 330, "", { fontFamily: "Arial, sans-serif",
-      fontSize: "18px", color: "#dce8f5", align: "center",
-      wordWrap: { width: 296 }, lineSpacing: 8 }).setOrigin(.5);
-    return { cx, modeText, whoText, versusText, infoText };
   }
   create() {
     hideLoading();
     CHARS.forEach((c, i) => registerPortraitFrames(this, i));
-    globeGridBg(this);
+    posterBg(this, this.registry.get("stageIdx"), { bg: "menu-select-bg", shade: .10 });
     playTrack("assets/musica-selezione.mp3");
     if (this.step === 0) voice("scegli-eroe"); // niente annuncio ripetuto al passo 2
     const mode = this.registry.get("mode");
@@ -946,24 +727,20 @@ export class SelectScene extends Phaser.Scene {
       mode === "arcade" ? "PLAYER 1 — Scegli il tuo lottatore" :
       this.step === 0 ? "PLAYER 1 — Scegli il tuo lottatore" :
       mode === "2p" ? "PLAYER 2 — Scegli il lottatore" : "CPU — Scegli l'avversario";
-    // TIME infinito in alto al centro, come nel riferimento.
-    this.add.text(672, 34, "TIME  ∞", { fontFamily: FONT_COND, fontSize: "30px",
-      fontStyle: "italic bold", color: "#ffffff", stroke: "#000",
-      strokeThickness: 4 }).setOrigin(.5);
-    this.add.text(672, 72, "CHOOSE YOUR HERO", { fontFamily: FONT_COND,
-      fontSize: "34px", fontStyle: "italic bold", color: "#19d3ff",
-      stroke: "#000", strokeThickness: 5 }).setOrigin(.5);
-    const MODE_LABELS = { arcade: "ARCADE MODE", cpu: "VERSUS CPU",
-      training: "TRAINING", "2p": "2 GIOCATORI", cpucpu: "CPU VS CPU" };
-    this.leftPanel = this.sidePanel(214, 0xff3c46);
-    this.rightPanel = this.infoPanel(1096, MODE_LABELS[mode] || "VERSUS", who);
+    const title = fitImage(this, W/2, 84, "menu-title-choose-hero", 640, 128);
+    if (!title) this.add.text(W/2, 62, "CHOOSE YOUR HERO", { fontFamily: FONT,
+      fontSize: "52px", fontStyle: "italic", color: "#fff",
+      stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
+    plateText(this, W/2, 168, 470, 38, who, { fontSize: 18 });
+    this.leftPanel = this.sidePanel(178, 0xff3c46);
+    this.rightPanel = this.sidePanel(1102, 0x5abeff);
     this.confirmed = false;
     this.cursor = resolveCharIdx(this.registry.get("chosen")[mode === "arcade" ? 0 : this.step]);
     this.cards = [];
     CHARS.forEach((c, i) => {
       const locked = !isCharUnlocked(i);
-      const x = 508 + (i % 4) * 112;
-      const y = 252 + Math.floor(i / 4) * 176;
+      const x = 640 + (i - 2) * 126;
+      const y = 330;
       // Frame thumb 148x132 ritagliato dal ritratto (solo frame texture,
       // asset sprite/atlas intatti): facce piene nella griglia centrale.
       const tex = this.textures.get("portrait-" + c.id);
@@ -972,66 +749,49 @@ export class SelectScene extends Phaser.Scene {
         const ch = Math.min(s.height, s.width / ratio);
         tex.add("menu-thumb", 0, 0, Math.min(30, s.height - ch), s.width, ch);
       }
-      const glow = menuImage(this, x, y, "menu-btn-glow", 132, 172);
+      const glow = menuImage(this, x, y, "menu-btn-glow", 150, 176);
       if (glow) glow.setAlpha(.85).setVisible(false);
-      const bg = this.add.rectangle(x, y, 104, 152, 0x0d1428, .95)
+      const bg = this.add.rectangle(x, y, 116, 146, 0x0d0d18, .94)
         .setStrokeStyle(2, locked ? 0x33333f : 0x5a1a24)
         .setInteractive({ useHandCursor: true });
       const parts = [bg];
-      parts.push(this.add.rectangle(x, y - 73, 104, 6, locked ? 0x33333f : c.accent));
-      const img = this.add.image(x, y - 24, "portrait-" + c.id, "menu-thumb");
-      img.setDisplaySize(94, 84);
+      parts.push(this.add.rectangle(x, y - 70, 116, 6, locked ? 0x33333f : c.accent));
+      const img = this.add.image(x, y - 18, "portrait-" + c.id, "menu-thumb");
+      img.setDisplaySize(104, 94);
       parts.push(img);
       if (locked) {
         if (img.setTint) img.setTint(0x4a4a58);
         img.setAlpha(.5);
-        parts.push(this.add.rectangle(x, y - 24, 94, 84, 0x05050c, .42));
-        const badge = fitImage(this, x, y - 24, "menu-badge-in-arrivo", 100, 28);
+        parts.push(this.add.rectangle(x, y - 18, 104, 94, 0x05050c, .42));
+        const badge = fitImage(this, x, y - 18, "menu-badge-in-arrivo", 110, 30);
         if (badge) parts.push(badge);
-        else parts.push(this.add.text(x, y - 24, "🔒 BLOCCATO",
+        else parts.push(this.add.text(x, y - 18, "🔒 BLOCCATO",
           { fontFamily: FONT, fontSize: "15px", color: "#ffffff" }).setOrigin(.5));
       }
-      const nameT = this.add.text(x, y + 36, c.name,
+      const nameT = this.add.text(x, y + 42, c.name,
         { fontFamily: FONT, fontSize: "16px", fontStyle: "italic",
           color: locked ? "#8a94a6" : "#fff" }).setOrigin(.5);
-      if (nameT.width > 98) nameT.setScale(98 / nameT.width);
+      if (nameT.width > 110) nameT.setScale(110 / nameT.width);
       parts.push(nameT);
-      parts.push(this.add.text(x, y + 58, locked ? "BLOCCATO" : c.title,
+      parts.push(this.add.text(x, y + 62, locked ? "BLOCCATO" : c.title,
         { fontFamily: "Arial", fontSize: "11px", color: locked ? "#6d7688" : "#aebdd2" }).setOrigin(.5));
-      const tag = this.add.text(x - 34, y - 90, "", { fontFamily: FONT_COND, fontSize: "22px", fontStyle: "italic bold",
+      const tag = this.add.text(x - 42, y - 88, "", { fontFamily: FONT, fontSize: "20px",
         color: "#ff5b6a", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setVisible(false);
       bg.on("pointerover", () => { if (this.cursor !== i) { this.cursor = i; this.refresh(); } });
       bg.on("pointerdown", () => { audioInit(); this.cursor = i; this.refresh(); this.confirm(); });
       this.cards.push({ bg, glow, tag, parts, locked, shaking: false, x, y });
     });
-    this.infoText = this.rightPanel.infoText;
-    // Slot bloccati a completare la griglia 4x2 (silhouette in arrivo).
-    this.lockedSlots = [];
-    for (let slot = CHARS.length; slot < 8; slot++) {
-      const x = 508 + (slot % 4) * 112, y = 252 + Math.floor(slot / 4) * 176;
-      const bg = this.add.rectangle(x, y, 104, 152, 0x05070f, .88)
-        .setStrokeStyle(2, 0x2a3a5c).setInteractive({ useHandCursor: true });
-      this.add.text(x, y - 24, "?", { fontFamily: FONT_COND, fontSize: "64px",
-        fontStyle: "italic bold", color: "#33415e", stroke: "#000",
-        strokeThickness: 5 }).setOrigin(.5);
-      this.add.text(x, y + 40, "IN ARRIVO", { fontFamily: FONT_COND,
-        fontSize: "16px", fontStyle: "italic bold", color: "#6d7688" }).setOrigin(.5);
-      bg.on("pointerdown", () => { audioInit(); this.lockedSlotDenied(); });
-      this.lockedSlots.push(bg);
-    }
-    this.lockMsg = this.add.text(672, 556, "",
+    const info = plateText(this, W/2, 492, 560, 76, "",
+      { font: "Arial, sans-serif", fontSize: 18, color: "#dce8f5" });
+    this.infoText = info.text;
+    this.lockMsg = this.add.text(W/2, 552, "",
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
-    smallButton(this, 1006, 606, "menu-btn-back", "BACK", () => this.back(), 158, 52);
-    smallButton(this, 1178, 606, "menu-btn-confirm", "CONFIRM", () => this.confirm(), 168, 52);
-    // Banda inferiore HERO SELECT.
-    bottomInfoBar(this, H - 26, 52);
-    this.add.text(44, H - 26, "HERO SELECT", { fontFamily: FONT_COND,
-      fontSize: "40px", fontStyle: "italic bold", color: "#ffffff",
-      stroke: "#d90429", strokeThickness: 5 }).setOrigin(0, .5);
-    this.add.text(1236, H - 26, "○ CONFIRM   ✕ BACK   •   frecce scegli",
-      { fontFamily: FONT_COND, fontSize: "20px", fontStyle: "italic bold",
-        color: "#c9d2e0" }).setOrigin(1, .5);
+    smallButton(this, 452, 640, "menu-btn-back", "BACK", () => this.back(), 210, 58);
+    smallButton(this, 828, 640, "menu-btn-confirm", "CONFIRM", () => this.confirm(), 230, 58);
+    fitImage(this, 640, 640, "menu-btn-select", 150, 48);
+    this.add.text(W/2, 692, "○ conferma • ✕ indietro",
+      { fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#9fb0c3" }).setOrigin(.5);
     this.refresh();
   }
   refresh() {
@@ -1049,27 +809,21 @@ export class SelectScene extends Phaser.Scene {
         .setText(on ? cursorTag : (mode === "cpucpu" ? "CPU1" : "P1"))
         .setColor(on && this.step === 1 ? "#7ec8ff" : "#ff5b6a");
     });
-    const leftHead = mode === "cpucpu"
-      ? (this.step === 0 ? "CPU 1" : "CPU 2")
-      : this.step === 0 ? "PLAYER 1"
-      : mode === "2p" ? "PLAYER 2" : mode === "arcade" ? "PLAYER 1" : "CPU";
-    // Copertina sinistra: sempre il personaggio sotto il cursore.
-    this.setPanel(this.leftPanel, this.cursor, leftHead);
+    const leftHead = mode === "cpucpu" ? "CPU 1" : "PLAYER 1";
+    const rightHead = mode === "2p" ? "PLAYER 2" : "PLAYER 2 / CPU";
+    if (this.step === 0) {
+      this.setPanel(this.leftPanel, this.cursor, leftHead);
+      this.setPanel(this.rightPanel, null, mode === "arcade" ? "ARCADE" : rightHead);
+    } else {
+      this.setPanel(this.leftPanel, resolveCharIdx(this.registry.get("chosen")[0]), leftHead);
+      this.setPanel(this.rightPanel, this.cursor, rightHead);
+    }
     const c = CHARS[this.cursor];
-    const chosen0 = resolveCharIdx(this.registry.get("chosen")[0]);
-    this.rightPanel.versusText.setText(this.step === 1
-      ? `${CHARS[chosen0].name.toUpperCase()}  VS  ${c.name.toUpperCase()}`
-      : mode === "arcade" ? "SCALA TUTTI GLI AVVERSARI" : "VS");
     this.infoText.setText(isCharUnlocked(this.cursor)
-      ? `SPECIALE\n${c.special}\n\nSUPER\n${c.super}\n\n“${c.quote}”`
+      ? `Speciale: ${c.special}  •  Super: ${c.super}\n${c.desc}`
       : `🔒 ${c.name}: BLOCCATO • IN ARRIVO`);
-  }
-  lockedSlotDenied() {
-    sfx.back();
-    this.lockMsg.setText("🔒 Slot bloccato: nuovi lottatori in arrivo.");
-    this.tweens.killTweensOf(this.lockMsg);
-    this.lockMsg.setAlpha(1);
-    this.tweens.add({ targets: this.lockMsg, alpha: 0, delay: 1600, duration: 500 });
+    this.infoText.setScale(1);
+    if (this.infoText.width > 500) this.infoText.setScale(500 / this.infoText.width);
   }
   denied() {
     sfx.back();
@@ -1123,8 +877,8 @@ export class SelectScene extends Phaser.Scene {
     let c = this.cursor;
     if (wasPressed("ArrowLeft") || wasPressed("KeyA")) c = (c + CHARS.length - 1) % CHARS.length;
     if (wasPressed("ArrowRight") || wasPressed("KeyD")) c = (c + 1) % CHARS.length;
-    if (wasPressed("ArrowDown") || wasPressed("KeyS")) c = c + 4 < CHARS.length ? c + 4 : c;
-    if (wasPressed("ArrowUp") || wasPressed("KeyW")) c = c - 4 >= 0 ? c - 4 : c;
+    if (wasPressed("ArrowDown") || wasPressed("KeyS")) c = (c + 1) % CHARS.length;
+    if (wasPressed("ArrowUp") || wasPressed("KeyW")) c = (c + CHARS.length - 1) % CHARS.length;
     if (c !== this.cursor) { this.cursor = c; sfx.select(); this.refresh(); }
     if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
     if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.confirm(); }
@@ -1152,7 +906,7 @@ export class StageSelectScene extends Phaser.Scene {
       `${CHARS[chosen[0]].name} VS ${CHARS[chosen[1]].name}`,
       { fontSize: 20, color: "#ffb020" });
     this.confirmed = false;
-    this.visibleStages = visibleStageIndexes(); // solo stage nuovi
+    this.visibleStages = visibleStageIndexes(); // Akihabara Old nascosta: mai una card
     const resolved = resolveStageIdx(this.registry.get("stageIdx"));
     this.cursorPos = resolved >= 0 ? this.visibleStages.indexOf(resolved) : 0;
     this.cursor = this.visibleStages[this.cursorPos] ?? -1;

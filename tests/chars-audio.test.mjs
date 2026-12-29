@@ -1,4 +1,4 @@
-// Roster completo sbloccato (v1.3.3-alpha) e audio senza accavallamenti
+// Roster completo sbloccato (v1.2.7) e audio senza accavallamenti
 // nei menu (una musica, voci in coda, SFX deduplicati).
 import assert from "node:assert";
 import { readFileSync, existsSync } from "node:fs";
@@ -35,6 +35,11 @@ for (const me of [0, 1, 2, 3, 4]) {
 check("temi musicali di tutti presenti (root o assets/)",
   CHARS.every(c => existsSync(new URL(c.theme, root)) ||
     existsSync(new URL(c.theme.replace("assets/", ""), root))));
+check("nuovi temi sciascillo/Bass v1.2.8 in assets/ (nomi anti-cache)",
+  CHARS[0].theme === "assets/tema-sciascillo-v3.mp3" &&
+  CHARS[1].theme === "assets/tema-bass-v2.mp3" &&
+  existsSync(new URL(CHARS[0].theme, root)) &&
+  existsSync(new URL(CHARS[1].theme, root)));
 check("ritratti/occhi/hero di Momo ed Enigmimmo presenti",
   [3, 4].every(i => existsSync(new URL(CHARS[i].portrait, root)) &&
     existsSync(new URL(CHARS[i].eyes, root)) &&
@@ -63,6 +68,8 @@ check("una sola musica: deck con crossfade e stop del vecchio",
   audio.includes("const decks") && audio.includes("fadeDeck(oldDeck, 0") &&
   audio.includes("oldDeck.pause()"));
 check("stessa traccia mai riavviata", audio.includes("if (src === currentTrack)"));
+check("loop e volume BGM invariati (v1.2.8)",
+  audio.includes("d.loop = true") && audio.includes("const BGM_VOLUME = .16"));
 check("voci in coda, una alla volta, niente doppioni",
   audio.includes("voiceQueue") && audio.includes("voiceQueue.includes(n)") &&
   audio.includes("playNextVoice"));

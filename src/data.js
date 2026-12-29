@@ -3,37 +3,36 @@ export const W = 1280, H = 720, GROUND = 628;
 // Sheet complete per personaggio (assets/sheets/<id>.webp + mirror, generate
 // da tools/build_sheets.py dai frame veri + derivati ancorati ai piedi):
 // stesse 31 animazioni per tutti, frame semantici "<anim>_<i>".
-// Rebuild 2026-12-29: 180 frame/personaggio estratti da clip animate continue
-// (idle/walk 12 frame veri, niente ping-pong). walkback distinta da walk,
+// walkback e' una sequenza distinta da walk, super distinta da special,
 // ogni anello combo ha la sua sequenza, ko a terra per tutti, dizzy/win/
 // taunt dedicati. I conteggi coincidono con SEQUENCES in build_sheets.py
 // (verificati da tests/sheets.test.mjs contro gli atlas generati).
 const seq = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${i}`);
 export const ANIM_SEQUENCES = {
-  idle: seq("idle", 12), walk: seq("walk", 12), walkback: seq("walkback", 12),
-  jump: seq("jump", 5), crouch: seq("crouch", 4), land: seq("land", 2),
-  dash: seq("dash", 4), backdash: seq("backdash", 4),
-  punch: seq("punch", 5), punch2: seq("punch2", 5), punch3: seq("punch3", 6),
-  cpunch: seq("cpunch", 5), cpunch2: seq("cpunch2", 5),
-  kick: seq("kick", 6), kick2: seq("kick2", 5), finisher: seq("finisher", 6),
-  sweep: seq("sweep", 5), lowfinisher: seq("lowfinisher", 6),
-  dashkick: seq("dashkick", 6), retreatpunch: seq("retreatpunch", 5),
-  airpunch: seq("airpunch", 5), airkick: seq("airkick", 5),
-  throw: seq("throw", 6), special: seq("special", 6), super: seq("super", 8),
-  block: seq("block", 3), hurt: seq("hurt", 4), dizzy: seq("dizzy", 6),
-  ko: seq("ko", 5), win: seq("win", 6), taunt: seq("taunt", 6),
+  idle: seq("idle", 6), walk: seq("walk", 6), walkback: seq("walkback", 6),
+  jump: seq("jump", 3), crouch: seq("crouch", 3), land: seq("land", 1),
+  dash: seq("dash", 2), backdash: seq("backdash", 2),
+  punch: seq("punch", 3), punch2: seq("punch2", 3), punch3: seq("punch3", 4),
+  cpunch: seq("cpunch", 3), cpunch2: seq("cpunch2", 3),
+  kick: seq("kick", 4), kick2: seq("kick2", 3), finisher: seq("finisher", 3),
+  sweep: seq("sweep", 3), lowfinisher: seq("lowfinisher", 3),
+  dashkick: seq("dashkick", 3), retreatpunch: seq("retreatpunch", 3),
+  airpunch: seq("airpunch", 3), airkick: seq("airkick", 3),
+  throw: seq("throw", 3), special: seq("special", 3), super: seq("super", 4),
+  block: seq("block", 2), hurt: seq("hurt", 2), dizzy: seq("dizzy", 4),
+  ko: seq("ko", 3), win: seq("win", 3), taunt: seq("taunt", 3),
 };
 
 export const CHARS = [
-  { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Barba, occhiali e dito accusatore.",
+  { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
     accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
-    portrait:"assets/portraits/sciascillo-v9.png", hero:"assets/hero/sciascillo-v9.webp", eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v2.mp3",
+    portrait:"assets/portraits/sciascillo-v8.png", eyes:"assets/eyes/sciascillo-v8.jpg", theme:"assets/tema-sciascillo-v3.mp3",
     animLegacy:{idle:[0,1,2,3],walk:[8,0,9,1],crouch:[12,13],jump:[14],punch:[17,15,16],cpunch:[18],kick:[19,20,21],sweep:[19],special:[23,24],block:[26],hurt:[27],ko:[28],win:[5],taunt:[5]} },
   { id:"bass", unlocked:true, name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
     accent:0xff2233, accentCss:"#ff2233", scale:1.82, speed:1.13, power:.96, jump:1.09, maxHp:96,
-    portrait:"assets/portraits/bass-v5.png", eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass.mp3",
+    portrait:"assets/portraits/bass-v5.png", eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass-v2.mp3",
     animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
   { id:"zechs", unlocked:true, name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
     special:"La cometa rossa", super:"Impatto della cometa", quote:"Brucia. Come i tuoi piani.",
@@ -87,6 +86,9 @@ export function arcadeOrderFor(idx, rng = Math.random) {
 }
 
 export const STAGES = [
+  // Akihabara Old: codice/asset conservati ma NASCOSTA e irraggiungibile
+  // per decisione di Francesco. Mai in StageSelect/Arcade/random/fallback.
+  { id:"akihabara-old", unlocked:false, hidden:true, playable:false, name:"Akihabara Old", sub:"秋葉原 • TOKYO", desc:"Vecchia Akihabara nascosta.", file:"assets/stages/akihabara.jpg", video:"assets/stages/akihabara-3d-loop.mp4", rain:0, tint:0xffffff },
   // Nuova Akihabara attiva: video-loop fornito da Francesco (maid
   // piccole a figura intera alla palizzata ai lati, centro libero,
   // treno Yamanote, passanti sullo sfondo, luci/schermi anime), senza
@@ -97,11 +99,11 @@ export const STAGES = [
   // bambino matsuri in basso a destra). frameScale/focusX tengono il
   // bambino visibile nel canvas 1280x720 senza deformare la scena.
   { id:"sensoji", unlocked:true, playable:true, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.05, focusX:1, rain:0, tint:0xffffff },
-  // Odaiba attiva: video-loop definitivo fornito da Ivanelle (Gundam
-  // Unicorn che si chiude e si ritrasforma in Destroy Mode, folla ai
-  // piedi, arena in primo piano libera), senza audio. 21:9: cover
-  // centrata di default (focusX .5), Gundam al centro del canvas.
-  { id:"odaiba", unlocked:true, playable:true, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", focusX:.5, rain:0, tint:0xffffff },
+  { id:"dotonbori", unlocked:false, name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
+  { id:"kabukicho", unlocked:false, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
+  { id:"denden", unlocked:false, name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
+  { id:"mitaka", unlocked:false, name:"Mitaka", sub:"三鷹 • TOKYO", desc:"La via delle lanterne al tramonto.", file:"assets/stages/mitaka.jpg", rain:0, tint:0xffe8c8 },
+  { id:"odaiba", unlocked:false, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-new-2.jpg", rain:0, tint:0xffffff },
   // Training Room attiva: video fornito da Francesco (palestra bianca,
   // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
   // Selezionabile normalmente in StageSelect, ma obbligatoria e
@@ -109,9 +111,10 @@ export const STAGES = [
   { id:"training-room", unlocked:true, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", rain:0, tint:0xffffff },
 ];
 
-// Solo stage nuovi (cleanup 2026-12-29, vecchi sfondi rimossi):
-// Akihabara, Sensōji, Odaiba e Training Room, tutti giocabili.
-// resolve/random scelgono solo tra gli sbloccati visibili.
+// Livelli sbloccati uno alla volta. Ora sono giocabili Akihabara,
+// Sensōji e Training Room: Akihabara Old è nascosta/irraggiungibile.
+// Mai usare la Old come fallback: resolve/random scelgono solo tra
+// gli sbloccati visibili.
 export const isStageHidden = i => !!STAGES[i]?.hidden;
 export const isStageUnlocked = i => !!STAGES[i]?.unlocked && !STAGES[i]?.hidden;
 export const visibleStageIndexes = () =>
@@ -120,8 +123,8 @@ export const unlockedStageIndexes = () =>
   STAGES.map((st, i) => i).filter(i => isStageUnlocked(i));
 export const hasPlayableStage = () => unlockedStageIndexes().length > 0;
 /** Indice stage sicuro: nascosto/bloccato/invalido -> primo sbloccato,
- *  oppure -1 se nessuno stage è giocabile. Accetta anche un id salvato;
- *  id di stage rimossi (vecchi sfondi) risolvono sul primo sbloccato. */
+ *  oppure -1 se nessuno stage è giocabile (mai Akihabara Old). Accetta
+ *  anche un id salvato; id "akihabara" = nuova Akihabara, mai la Old. */
 export function resolveStageIdx(idx) {
   const byId = typeof idx === "string" ? STAGES.findIndex(st => st.id === idx) : idx;
   if (isStageUnlocked(byId)) return byId;
