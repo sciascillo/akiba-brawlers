@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.3.7-alpha";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.3.7-alpha";
-import { sfx, voice } from "../audio.js?v=1.3.7-alpha";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.3.8-alpha";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.3.8-alpha";
+import { sfx, voice } from "../audio.js?v=1.3.8-alpha";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -238,6 +238,10 @@ export class Match {
     } else if (f.c.id === "zechs") {
       add("zaku", "zaku", 300, f.x + f.facing * 150, f.y - 250, f.facing * 620, 26, 15);
       this.fx("floater", f.x + f.facing * 210, f.y - 390, "LA COMETA ROSSA", "#ff5b6a", 30);
+    } else if (f.c.id === "ciel") {
+      // Nobu! (Classic): il gattone attraversa tutto lo schermo.
+      add("nobu", "nobu", 330, f.x < 640 ? -220 : 1500, GROUND - 120, f.facing * 820, 0, 6);
+      this.fx("floater", f.x + f.facing * 200, f.y - 380, "NOBU!", "#b9a5ff", 28);
     } else if (f.c.id === "enigmimmo") {
       add("lettera", "lettera", 170, f.x + f.facing * 130, f.y - 215, f.facing * 760, 0, isSuper ? 5 : 1, { spin: f.facing * 4 });
       this.fx("floater", f.x + f.facing * 200, f.y - 380, "LETTERA MINATORIA", "#d18cff", 28);

@@ -1,4 +1,4 @@
-// Scene menu v1.3.7-alpha fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.3.8-alpha fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
@@ -7,12 +7,12 @@
 // Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.7-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.7-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.7-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.8-alpha";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.8-alpha";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.8-alpha";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.7-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.8-alpha";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {
@@ -758,7 +758,7 @@ export class SelectScene extends Phaser.Scene {
     this.cards = [];
     CHARS.forEach((c, i) => {
       const locked = !isCharUnlocked(i);
-      const x = 640 + (i - 2) * 126;
+      const x = 640 + (i - (CHARS.length - 1) / 2) * 126;
       const y = 330;
       // Frame thumb 148x132 ritagliato dal ritratto (solo frame texture,
       // asset sprite/atlas intatti): facce piene nella griglia centrale.

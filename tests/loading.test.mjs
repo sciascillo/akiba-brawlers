@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.3.7-alpha: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.3.8-alpha: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -62,10 +62,10 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   queueSelectAssets(s);
   check("Select ritratti tutti inclusi bloccati visibili",
-    keys(s).filter(k => k.startsWith("portrait-")).length === 5);
+    keys(s).filter(k => k.startsWith("portrait-")).length === 6);
   check("Select niente sheet personaggi bloccati", !keys(s).some(k => k.startsWith("sheet-")));
-  check("Select hero tutti e 5 inclusi bloccati scuri",
-    keys(s).filter(k => k.startsWith("hero-")).length === 5 &&
+  check("Select hero tutti e 6 inclusi bloccati scuri",
+    keys(s).filter(k => k.startsWith("hero-")).length === 6 &&
     keys(s).includes("menu-select-bg"));
 }
 
@@ -216,11 +216,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.3.7-alpha ovunque",
-    JSON.parse(read("package.json")).version === "1.3.7-alpha" &&
-    index.includes("v1.3.7-alpha") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=1.3.7-alpha") &&
-    index.includes("src/main.js?v=1.3.7-alpha"));
+  check("versione 1.3.8-alpha ovunque",
+    JSON.parse(read("package.json")).version === "1.3.8-alpha" &&
+    index.includes("v1.3.8-alpha") && !index.includes("v1.2.8") &&
+    index.includes("lib/phaser.min.js?v=1.3.8-alpha") &&
+    index.includes("src/main.js?v=1.3.8-alpha"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

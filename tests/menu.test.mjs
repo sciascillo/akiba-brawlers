@@ -175,8 +175,8 @@ title2.menu.setCursor(8); title2.menu.confirm();
 check("EXIT GAME torna all'intro", title2.started === "Intro");
 
 const sel = new scenes.SelectScene(); sel.init({ step: 0 }); sel.create();
-check("Select step0: 5 card, tutte sbloccate",
-  sel.cards.length === 5 && sel.cards.map(c => c.locked).join() === "false,false,false,false,false");
+check("Select step0: 6 card, tutte sbloccate",
+  sel.cards.length === 6 && sel.cards.map(c => c.locked).join() === "false,false,false,false,false,false");
 sel.cursor = 3; sel.refresh(); sel.confirm();
 check("Momo confermabile in selezione -> passo avversario",
   sel.started === "Select" && sel.startedData.step === 1 &&

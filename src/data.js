@@ -46,9 +46,14 @@ export const CHARS = [
     animLegacy:{idle:[0,1,2,3,4,5,6],walk:[7,0,8,1],crouch:[9,10],jump:[11,12],punch:[14,15],cpunch:[16],kick:[17,18,19],sweep:[13],special:[20],block:[21,22],hurt:[23,24],ko:[25],win:[20],taunt:[20]} },
   { id:"enigmimmo", unlocked:true, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
-    accent:0xb44dff, accentCss:"#b44dff", scale:1.82, speed:1.05, power:1.0, jump:1.05, maxHp:100,
+    accent:0xb44dff, accentCss:"#b44dff", scale:0.89, speed:1.05, power:1.0, jump:1.05, maxHp:100,
     portrait:"assets/portraits/enigmimmo-v7.png", eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo-v2.mp3",
     animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
+  { id:"ciel", unlocked:true, name:"Ciel", title:"La segreta", desc:"Capelli blu, fiamme viola e un gattone.",
+    special:"Nobu!", super:"Nobu, pensaci tu", quote:"Nobu, pensaci tu.",
+    accent:0x7a5cff, accentCss:"#7a5cff", scale:0.91, speed:1.08, power:1.02, jump:1.06, maxHp:102,
+    portrait:"assets/portraits/ciel-v1.png", eyes:"assets/eyes/ciel-v1.jpg", theme:"assets/tema-ciel.mp3",
+    animLegacy:{idle:[0,1,2],walk:[3,4,0],crouch:[5],jump:[7],punch:[8,9],cpunch:[10],kick:[11,13],sweep:[10],special:[14],block:[6],hurt:[16,17],ko:[19],win:[22],taunt:[23]} },
 ];
 
 // Tutti i personaggi condividono le sequenze semantiche delle nuove sheet;
@@ -56,7 +61,7 @@ export const CHARS = [
 // per-personaggio manca o non si carica.
 for (const c of CHARS) c.anim = ANIM_SEQUENCES;
 
-// Roster completo sbloccato (v1.2.7, ordine di Francesco): tutti e 5
+// Roster completo sbloccato (v1.2.7, ordine di Francesco): tutti e 6
 // selezionabili in ogni modalita', mirror inclusi. Il flag `unlocked`
 // resta il meccanismo di blocco per eventuali personaggi futuri.
 export const isCharUnlocked = i => !!CHARS[i]?.unlocked;
@@ -74,7 +79,7 @@ export function randomUnlockedCharIdx(rng = Math.random) {
   if (!open.length) return 0;
   return open[Math.min(open.length - 1, Math.floor(rng() * open.length))];
 }
-/** Ordine Arcade: tutti gli altri 4 avversari, finale mirror (5 tappe). */
+/** Ordine Arcade: tutti gli altri avversari, finale mirror. */
 export function arcadeOrderFor(idx, rng = Math.random) {
   const me = resolveCharIdx(idx);
   const others = unlockedCharIndexes().filter(j => j !== me);
@@ -194,4 +199,5 @@ export const PROJ_DAMAGE = {
   zechs:      { special: 16,    super: 26 },
   momo:       { special: 2 + 10, super: 2 + 12 + 12 },
   enigmimmo:  { special: 1,     super: 8 },
+  ciel:       { special: 6,     super: 10 },
 };

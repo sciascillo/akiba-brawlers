@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.3.7-alpha): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.3.8-alpha): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,7 +13,14 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, stage bloccati mai in
 // partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.7-alpha";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.8-alpha";
+
+// Fix cache v1.3.8-alpha: sheet/ritratti/hero/occhi/speciali caricati con
+// query di versione. Senza, il browser riusava la sheet vecchia in cache
+// tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
+// Da aggiornare a ogni bump insieme agli import ?v=.
+export const ASSET_V = "?v=1.3.8-alpha";
+const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
 export const BOOT_DEADLINE_MS = 7000;
@@ -99,11 +106,11 @@ const queueMenu = (scene, names) =>
 const queueHero = (scene, idx) => {
   // Hero di tutti i personaggi (roster completo sbloccato).
   const c = CHARS[idx] || CHARS[0];
-  return queueImage(scene, "hero-" + c.id, `assets/hero/${c.id}.webp`);
+  return queueImage(scene, "hero-" + c.id, versioned(`assets/hero/${c.id}.webp`));
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.3.7-alpha): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.3.8-alpha): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -132,7 +139,7 @@ export function queueSelectAssets(scene) {
     "plate-small", "btn-glow", "label-player1", "label-player2",
     "arrow-left", "arrow-right"]);
   // Ritratti + hero di tutti e 5 (griglia e pannelli selezione).
-  for (const c of CHARS) n += queueImage(scene, "portrait-" + c.id, c.portrait);
+  for (const c of CHARS) n += queueImage(scene, "portrait-" + c.id, versioned(c.portrait));
   for (let i = 0; i < CHARS.length; i++) n += queueHero(scene, i);
   return n;
 }
@@ -156,14 +163,14 @@ export const FIGHT_HUD = ["health-p1", "health-p2", "timer-frame", "medal", "sta
 
 const SPECIALS = {
   sciascillo: ["cart-0", "cart-1", "cart-2", "cart-3", "cart-4", "cart-5"],
-  bass: ["emil"], zechs: ["zaku"], momo: ["renault-ft"], enigmimmo: ["lettera"],
+  bass: ["emil"], zechs: ["zaku"], momo: ["renault-ft"], enigmimmo: ["lettera"], ciel: ["nobu"],
 };
 
 export function queueSheet(scene, charIdx, mirror = false) {
   const c = CHARS[resolveCharIdx(charIdx)];
   const suffix = mirror ? "-mirror" : "";
-  return queueImage(scene, "sheet-" + c.id + suffix, `assets/sheets/${c.id}${suffix}.webp`) +
-    queueJson(scene, "sheet-" + c.id + suffix + "-atlas", `assets/sheets/${c.id}${suffix}.json`);
+  return queueImage(scene, "sheet-" + c.id + suffix, versioned(`assets/sheets/${c.id}${suffix}.webp`)) +
+    queueJson(scene, "sheet-" + c.id + suffix + "-atlas", versioned(`assets/sheets/${c.id}${suffix}.json`));
 }
 
 /** Legacy SOLO come fallback se una sheet manca: mai in preload normale. */
@@ -183,9 +190,9 @@ export function queueFightAssets(scene, chosen, stageIdx) {
   n += queueSheet(scene, picks[1], picks[0] === picks[1]);
   for (const name of FIGHT_HUD) n += queueImage(scene, "hud-" + name, `assets/hud/${name}.png`);
   for (const ci of new Set(picks)) {
-    n += queueImage(scene, "portrait-" + CHARS[ci].id, CHARS[ci].portrait);
+    n += queueImage(scene, "portrait-" + CHARS[ci].id, versioned(CHARS[ci].portrait));
     for (const id of SPECIALS[CHARS[ci].id] || [])
-      n += queueImage(scene, "spec-" + id, `assets/specials/${id}.png`);
+      n += queueImage(scene, "spec-" + id, versioned(`assets/specials/${id}.png`));
   }
   if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
   // Extra solo dello stage scelto (mai bloccati/nascosti; Akihabara/Sensōji usano
@@ -209,7 +216,7 @@ export function queueVersusAssets(scene, chosen, stageIdx) {
   let n = queueImage(scene, "ann-vs", "assets/annunci/vs.png");
   n += queueMenu(scene, ["btn-start", "plate-main", "plate-wide", "flame"]);
   for (const ci of new Set(picks)) {
-    n += queueImage(scene, "portrait-" + CHARS[ci].id, CHARS[ci].portrait);
+    n += queueImage(scene, "portrait-" + CHARS[ci].id, versioned(CHARS[ci].portrait));
     n += queueHero(scene, ci);
   }
   const resolvedStage = resolveStageIdx(stageIdx);
@@ -223,7 +230,7 @@ export function queueVersusAssets(scene, chosen, stageIdx) {
 export function queueMatchEndAssets(scene, chosen, winnerSide = 0) {
   const picks = (chosen || [0, 1]).map(resolveCharIdx);
   const winner = CHARS[picks[winnerSide] ?? picks[0]];
-  let n = queueImage(scene, "eyes-" + winner.id, winner.eyes);
+  let n = queueImage(scene, "eyes-" + winner.id, versioned(winner.eyes));
   for (const name of ["you-win", "you-lose", "player1", "player2"])
     n += queueImage(scene, "hud-" + name, `assets/hud/${name}.png`);
   n += queueMenu(scene, ["plate-main", "btn-glow", "arrow-right", "arrow-left",

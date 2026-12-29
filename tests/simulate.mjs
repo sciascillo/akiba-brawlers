@@ -148,11 +148,11 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   check("super Enigmimmo potenziata: 8 danni + confusione 3s",
     hp1 - m.fighters[1].hp === 8 && confuseMax > 2.9);
 }
-// Speciali/super di tutti e 5: spawn con kind/img propri, danno > 0.
+// Speciali/super di tutti e 6: spawn con kind/img propri, danno > 0.
 {
   const expected = { sciascillo: "cart", bass: "emil", zechs: "zaku",
-    momo: "tank", enigmimmo: "lettera" };
-  for (const ci of [0, 1, 2, 3, 4]) for (const kind of ["special", "super"]) {
+    momo: "tank", enigmimmo: "lettera", ciel: "nobu" };
+  for (const ci of [0, 1, 2, 3, 4, 5]) for (const kind of ["special", "super"]) {
     const kinds = [];
     const m = fresh("2p", [ci, 1], { projectileSpawn: p => kinds.push(p.kind) });
     m.fighters[0].x = 300; m.fighters[1].x = 820; m.fighters[0].energy = 100;

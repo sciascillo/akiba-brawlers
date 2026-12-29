@@ -10,27 +10,27 @@ const read = p => readFileSync(new URL(p, root), "utf8");
 let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
 
-check("5 personaggi presenti", CHARS.length === 5);
-check("roster completo sbloccato (tutti e 5)",
+check("6 personaggi presenti", CHARS.length === 6);
+check("roster completo sbloccato (tutti e 6)",
   CHARS.filter(c => c.unlocked).map(c => c.id).join(",") ===
-  "sciascillo,bass,zechs,momo,enigmimmo");
+  "sciascillo,bass,zechs,momo,enigmimmo,ciel");
 check("isCharUnlocked tutti, invalidi no",
-  [0, 1, 2, 3, 4].every(i => isCharUnlocked(i)) &&
-  !isCharUnlocked(-1) && !isCharUnlocked(5) && !isCharUnlocked(undefined));
-check("unlockedCharIndexes = [0,1,2,3,4]",
-  JSON.stringify(unlockedCharIndexes()) === "[0,1,2,3,4]");
-check("resolveCharIdx tiene tutti e 5 (Momo/Enigmimmo inclusi)",
-  [0, 1, 2, 3, 4].every(i => resolveCharIdx(i) === i));
+  [0, 1, 2, 3, 4, 5].every(i => isCharUnlocked(i)) &&
+  !isCharUnlocked(-1) && !isCharUnlocked(6) && !isCharUnlocked(undefined));
+check("unlockedCharIndexes = [0,1,2,3,4,5]",
+  JSON.stringify(unlockedCharIndexes()) === "[0,1,2,3,4,5]");
+check("resolveCharIdx tiene tutti e 6 (Ciel inclusa)",
+  [0, 1, 2, 3, 4, 5].every(i => resolveCharIdx(i) === i));
 check("resolveCharIdx input invalidi -> sciascillo",
   [99, -1, undefined, null, "x"].every(i => resolveCharIdx(i) === 0));
 check("randomUnlockedCharIdx copre tutto il roster",
-  [0, .2, .4, .6, .8, .99].map(r => randomUnlockedCharIdx(() => r)).join() === "0,1,2,3,4,4");
-for (const me of [0, 1, 2, 3, 4]) {
+  [0, .2, .4, .6, .8, .99].map(r => randomUnlockedCharIdx(() => r)).join() === "0,1,2,3,4,5");
+for (const me of [0, 1, 2, 3, 4, 5]) {
   const order = arcadeOrderFor(me, () => .42);
-  check(`Arcade da ${CHARS[me].name}: 4 avversari + finale mirror (5 tappe)`,
-    order.length === 5 && order[4] === me &&
-    new Set(order.slice(0, 4)).size === 4 &&
-    order.slice(0, 4).every(j => j !== me && j >= 0 && j <= 4));
+  check(`Arcade da ${CHARS[me].name}: 5 avversari + finale mirror (6 tappe)`,
+    order.length === 6 && order[5] === me &&
+    new Set(order.slice(0, 5)).size === 5 &&
+    order.slice(0, 5).every(j => j !== me && j >= 0 && j <= 5));
 }
 check("temi musicali di tutti presenti (root o assets/)",
   CHARS.every(c => existsSync(new URL(c.theme, root)) ||
@@ -41,7 +41,7 @@ check("nuovi temi sciascillo/Bass v1.2.8 in assets/ (nomi anti-cache)",
   existsSync(new URL(CHARS[0].theme, root)) &&
   existsSync(new URL(CHARS[1].theme, root)));
 check("ritratti/occhi/hero di Momo ed Enigmimmo presenti",
-  [3, 4].every(i => existsSync(new URL(CHARS[i].portrait, root)) &&
+  [3, 4, 5].every(i => existsSync(new URL(CHARS[i].portrait, root)) &&
     existsSync(new URL(CHARS[i].eyes, root)) &&
     existsSync(new URL(`assets/hero/${CHARS[i].id}.webp`, root))));
 
