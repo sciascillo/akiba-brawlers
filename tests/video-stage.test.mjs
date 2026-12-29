@@ -1,5 +1,5 @@
 // Regressione video-stage: 4 stage nuovi attivi in loop senza audio
-// (v1.3.2-alpha), vecchi sfondi rimossi, fallback poster,
+// (v1.3.3-alpha), vecchi sfondi rimossi, fallback poster,
 // pausa/blur/visibility, destroy senza leak, menu non bloccato.
 import assert from "node:assert";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -120,8 +120,8 @@ check("niente extra vecchi stage a codice (denden/kabukicho/odaiba-sheet)",
   !fight.includes('st.id === "denden"') && !fight.includes('st.id === "kabukicho"') &&
   !fight.includes("odaiba-sheet") && !loader.includes("odaiba-sheet"));
 check("video+poster Odaiba presenti e data attiva",
-  existsSync(new URL("assets/stages/odaiba-loop.mp4", root)) &&
-  existsSync(new URL("assets/stages/odaiba-poster.jpg", root)) &&
+  existsSync(new URL("assets/stages/odaiba-crowd-loop.mp4", root)) &&
+  existsSync(new URL("assets/stages/odaiba-crowd-poster.jpg", root)) &&
   data.includes('id:"odaiba", unlocked:true, playable:true') &&
-  data.includes('video:"assets/stages/odaiba-loop.mp4"'));
+  data.includes('video:"assets/stages/odaiba-crowd-loop.mp4"'));
 console.log(`\n${n} TEST VIDEO-STAGE SUPERATI`);

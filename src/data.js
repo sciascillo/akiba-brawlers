@@ -101,7 +101,7 @@ export const STAGES = [
   // Unicorn che si chiude e si ritrasforma in Destroy Mode, folla ai
   // piedi, arena in primo piano libera), senza audio. 21:9: cover
   // centrata di default (focusX .5), Gundam al centro del canvas.
-  { id:"odaiba", unlocked:true, playable:true, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-poster.jpg", video:"assets/stages/odaiba-loop.mp4", focusX:.5, rain:0, tint:0xffffff },
+  { id:"odaiba", unlocked:true, playable:true, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", focusX:.5, rain:0, tint:0xffffff },
   // Training Room attiva: video fornito da Francesco (palestra bianca,
   // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
   // Selezionabile normalmente in StageSelect, ma obbligatoria e

@@ -30,8 +30,8 @@ check("Sensōji attivo: video/poster, tint neutro",
 check("Odaiba attiva: video/poster Ivanelle, tint neutro, focus centrato",
   STAGES[2].id === "odaiba" && STAGES[2].unlocked === true &&
   STAGES[2].playable === true && !STAGES[2].hidden &&
-  STAGES[2].file === "assets/stages/odaiba-poster.jpg" &&
-  STAGES[2].video === "assets/stages/odaiba-loop.mp4" &&
+  STAGES[2].file === "assets/stages/odaiba-crowd-poster.jpg" &&
+  STAGES[2].video === "assets/stages/odaiba-crowd-loop.mp4" &&
   STAGES[2].focusX === .5 && STAGES[2].tint === 0xffffff);
 check("Training Room attiva e selezionabile: video/poster Francesco, tint neutro",
   STAGES[3].id === "training-room" && STAGES[3].name === "Training Room" &&
