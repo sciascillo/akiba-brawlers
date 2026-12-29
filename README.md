@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.3.6-alpha
+# 🥊 Akiba Brawlers Alpha — v1.3.7-alpha
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,7 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.3.7-alpha — Nuove sheet Bass, Zechs e Momo**: sheet e mirror in alta risoluzione rigenerati ridisegnando Bass, Zechs e Momo Gunplagirl sulle pose approvate di sciascillo (31 animazioni, 180 frame ciascuno, identità dai riferimenti forniti); Momo visibilmente più bassa di Zechs come da proporzioni reali. sciascillo ed Enigmimmo invariati.
 - **v1.3.6-alpha — Sheet completa sciascillo (animazioni E-H)**: aggiunte le clip E kicks, F air-special-moves, G throw-special-super e H reactions in `assets/clips/sciascillo/`; sheet e mirror rigenerati con tutte le 31 animazioni dalle clip approvate (calci, aeree, throw/special/super e reazioni ora nuovi).
 - **v1.3.5-alpha — Ritratto sciascillo corretto e nuovo tema Enigmimmo**: ritratto e occhi di sciascillo aggiornati ai file v9 esistenti (niente più riquadro nero in selezione/HUD); tema di Enigmimmo sostituito con `assets/tema-enigmimmo-v2.mp3` (nome nuovo anti-cache).
 - **v1.3.4-alpha — Animazioni sciascillo A-D integrate**: nuovi frame

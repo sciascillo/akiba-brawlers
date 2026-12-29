@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.3.6-alpha): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.3.7-alpha): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,7 +13,7 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, stage bloccati mai in
 // partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.6-alpha";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.7-alpha";
 
 export const LOAD_WATCHDOG_MS = 8000;
 export const BOOT_DEADLINE_MS = 7000;
@@ -103,7 +103,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.3.6-alpha): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.3.7-alpha): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
