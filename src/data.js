@@ -91,7 +91,7 @@ export function arcadeOrderFor(idx, rng = Math.random) {
 }
 
 export const STAGES = [
-  // Akihabara Old: sbloccata come tutti gli stage (v1.3.9-alpha).
+  // Akihabara Old: sbloccata come tutti gli stage (v1.3.10-alpha).
   { id:"akihabara-old", unlocked:true, hidden:false, playable:true, name:"Akihabara Old", sub:"秋葉原 • TOKYO", desc:"Vecchia Akihabara nascosta.", file:"assets/stages/akihabara-new-poster.jpg", rain:0, tint:0xffffff },
   // Nuova Akihabara attiva: video-loop fornito da Francesco (maid
   // piccole a figura intera alla palizzata ai lati, centro libero,
@@ -115,7 +115,7 @@ export const STAGES = [
   { id:"training-room", unlocked:true, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", rain:0, tint:0xffffff },
 ];
 
-// v1.3.9-alpha: tutti gli stage sbloccati e selezionabili (Jameson).
+// v1.3.10-alpha: tutti gli stage sbloccati e selezionabili (Jameson).
 export const isStageHidden = i => !!STAGES[i]?.hidden;
 export const isStageUnlocked = i => !!STAGES[i]?.unlocked && !STAGES[i]?.hidden;
 export const visibleStageIndexes = () =>

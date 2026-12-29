@@ -192,7 +192,7 @@ export function toggleMute() {
 /* ---------- SFX reali CC0 (Kenney), deduplicati per nome ---------- */
 // Effetti registrati da librerie CC0 Kenney (Impact/Interface/RPG/Sci-fi),
 // file in assets/sfx/<evento>-<variante>.mp3, precaricati e decodificati
-// in buffer Web Audio al primo audioInit (v1.3.9-alpha). Fonti in docs/SOUNDS.md.
+// in buffer Web Audio al primo audioInit (v1.3.10-alpha). Fonti in docs/SOUNDS.md.
 const SFX_FILES = {
   swing: 2, swingHeavy: 2, hit: 2, kick: 3, sweep: 2, block: 2,
   parry: 2, special: 2, super: 1, jump: 1, ko: 1,

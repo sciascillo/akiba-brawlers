@@ -136,7 +136,7 @@ globalThis.Phaser = { Scene, BlendModes: { ADD: 1 },
 
 const menu = await import("../src/scenes/MenuScenes.js");
 const fightMod = await import("../src/scenes/FightScene.js");
-const data = await import("../src/data.js?v=1.3.9-alpha");
+const data = await import("../src/data.js?v=1.3.10-alpha");
 const tick = () => new Promise(r => setTimeout(r, 10));
 
 // 0) Intro -> Title robusta: input DOM, watchdog reale/update, asset esplosi.
@@ -238,7 +238,7 @@ check("data condivisa: tutti gli stage sbloccati",
   await tick();
   check("video DOM differito muto loop playsInline",
     !!fight.stageVideo && fight.stageVideo.muted && fight.stageVideo.loop &&
-    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.3.9-alpha"));
+    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.3.10-alpha"));
   check("video DOM playing: opaco, poster/cielo nascosti",
     fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible && !fight.stageSky.visible);
   check("video DOM posizionato su area stage", !!fight.stageVideo.style.width && !!fight.stageVideo.style.left);

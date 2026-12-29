@@ -1,4 +1,4 @@
-// v1.3.9-alpha: tutti gli stage sbloccati e selezionabili.
+// v1.3.10-alpha: tutti gli stage sbloccati e selezionabili.
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,
