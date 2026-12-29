@@ -24,10 +24,10 @@ export const ANIM_SEQUENCES = {
 };
 
 export const CHARS = [
-  { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
+  { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Barba, occhiali e dito accusatore.",
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
     accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
-    portrait:"assets/portraits/sciascillo-v8.png", eyes:"assets/eyes/sciascillo-v8.jpg", theme:"assets/tema-sciascillo-v2.mp3",
+    portrait:"assets/portraits/sciascillo-v9.png", eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v2.mp3",
     animLegacy:{idle:[0,1,2,3],walk:[8,0,9,1],crouch:[12,13],jump:[14],punch:[17,15,16],cpunch:[18],kick:[19,20,21],sweep:[19],special:[23,24],block:[26],hurt:[27],ko:[28],win:[5],taunt:[5]} },
   { id:"bass", unlocked:true, name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
