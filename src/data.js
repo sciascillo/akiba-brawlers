@@ -3,24 +3,25 @@ export const W = 1280, H = 720, GROUND = 628;
 // Sheet complete per personaggio (assets/sheets/<id>.webp + mirror, generate
 // da tools/build_sheets.py dai frame veri + derivati ancorati ai piedi):
 // stesse 31 animazioni per tutti, frame semantici "<anim>_<i>".
-// walkback e' una sequenza distinta da walk, super distinta da special,
+// Rebuild 2026-12-29: 180 frame/personaggio estratti da clip animate continue
+// (idle/walk 12 frame veri, niente ping-pong). walkback distinta da walk,
 // ogni anello combo ha la sua sequenza, ko a terra per tutti, dizzy/win/
 // taunt dedicati. I conteggi coincidono con SEQUENCES in build_sheets.py
 // (verificati da tests/sheets.test.mjs contro gli atlas generati).
 const seq = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${i}`);
 export const ANIM_SEQUENCES = {
-  idle: seq("idle", 6), walk: seq("walk", 6), walkback: seq("walkback", 6),
-  jump: seq("jump", 3), crouch: seq("crouch", 3), land: seq("land", 1),
-  dash: seq("dash", 2), backdash: seq("backdash", 2),
-  punch: seq("punch", 3), punch2: seq("punch2", 3), punch3: seq("punch3", 4),
-  cpunch: seq("cpunch", 3), cpunch2: seq("cpunch2", 3),
-  kick: seq("kick", 4), kick2: seq("kick2", 3), finisher: seq("finisher", 3),
-  sweep: seq("sweep", 3), lowfinisher: seq("lowfinisher", 3),
-  dashkick: seq("dashkick", 3), retreatpunch: seq("retreatpunch", 3),
-  airpunch: seq("airpunch", 3), airkick: seq("airkick", 3),
-  throw: seq("throw", 3), special: seq("special", 3), super: seq("super", 4),
-  block: seq("block", 2), hurt: seq("hurt", 2), dizzy: seq("dizzy", 4),
-  ko: seq("ko", 3), win: seq("win", 3), taunt: seq("taunt", 3),
+  idle: seq("idle", 12), walk: seq("walk", 12), walkback: seq("walkback", 12),
+  jump: seq("jump", 5), crouch: seq("crouch", 4), land: seq("land", 2),
+  dash: seq("dash", 4), backdash: seq("backdash", 4),
+  punch: seq("punch", 5), punch2: seq("punch2", 5), punch3: seq("punch3", 6),
+  cpunch: seq("cpunch", 5), cpunch2: seq("cpunch2", 5),
+  kick: seq("kick", 6), kick2: seq("kick2", 5), finisher: seq("finisher", 6),
+  sweep: seq("sweep", 5), lowfinisher: seq("lowfinisher", 6),
+  dashkick: seq("dashkick", 6), retreatpunch: seq("retreatpunch", 5),
+  airpunch: seq("airpunch", 5), airkick: seq("airkick", 5),
+  throw: seq("throw", 6), special: seq("special", 6), super: seq("super", 8),
+  block: seq("block", 3), hurt: seq("hurt", 4), dizzy: seq("dizzy", 6),
+  ko: seq("ko", 5), win: seq("win", 6), taunt: seq("taunt", 6),
 };
 
 export const CHARS = [

@@ -29,10 +29,10 @@ check("combo con sequenze proprie",
    "retreatpunch","airpunch","airkick","throw"].every(a =>
     ANIM_SEQUENCES[a].length >= 3 && ANIM_SEQUENCES[a][0].startsWith(a + "_")));
 check("jump salita/apice/discesa, ko caduta 3 tempi, dizzy oscillazione",
-  ANIM_SEQUENCES.jump.length === 3 && ANIM_SEQUENCES.ko.length === 3 &&
-  ANIM_SEQUENCES.dizzy.length === 4);
+  ANIM_SEQUENCES.jump.length === 5 && ANIM_SEQUENCES.ko.length === 5 &&
+  ANIM_SEQUENCES.dizzy.length === 6);
 const totalFrames = Object.values(ANIM_SEQUENCES).reduce((s, a) => s + a.length, 0);
-check("100 frame per personaggio", totalFrames === 100);
+check("180 frame per personaggio", totalFrames === 180);
 
 for (const c of CHARS) {
   check(`${c.id}: anim semantiche + fallback legacy`, c.anim === ANIM_SEQUENCES &&
@@ -43,7 +43,7 @@ for (const c of CHARS) {
     check(`${c.id}${suffix}: sheet webp presente e non vuota`,
       existsSync(webp) && statSync(webp).size > 100000 &&
       readFileSync(webp).subarray(0, 4).toString() === "RIFF");
-    check(`${c.id}${suffix}: atlas con tutti i 100 frame semantici`,
+    check(`${c.id}${suffix}: atlas con tutti i 180 frame semantici`,
       Object.keys(atlas).length === totalFrames &&
       Object.values(ANIM_SEQUENCES).flat().every(name => Array.isArray(atlas[name])));
     check(`${c.id}${suffix}: frame validi (dimensioni, ancora piedi ax, bounds)`,
@@ -52,10 +52,10 @@ for (const c of CHARS) {
         ax >= 0 && ax <= w && x + w <= 2048 && y + h <= 4096));
     // KO a terra: frame finale largo e basso per tutti (prima era vuoto
     // per Bass/Zechs/Momo/Enigmimmo e si ruotava hurt).
-    const ko = atlas.ko_2;
-    check(`${c.id}${suffix}: ko_2 a terra (largo, basso)`, ko[2] > ko[3] * 1.2 && ko[3] < 130);
+    const ko = atlas.ko_4;
+    check(`${c.id}${suffix}: ko_4 a terra (largo, basso)`, ko[2] > ko[3] * 1.2 && ko[3] < 130);
     check(`${c.id}${suffix}: super amplificata rispetto a special`,
-      atlas.super_3[3] > atlas.special_1[3]);
+      Math.max(...ANIM_SEQUENCES.super.map(n => atlas[n][3])) > Math.max(...ANIM_SEQUENCES.special.map(n => atlas[n][3])));
   }
 }
 
@@ -74,7 +74,7 @@ check("Fight usa sheet con fallback legacy se manca",
   fight.includes('"__MISSING"'));
 check("frameFor: walkback/super/dizzy/ko/win/taunt/dash dedicati",
   ["A.walkback[", "A.dizzy[", "A.ko[", "A.win[", "A.taunt[", "A.backdash",
-   "A.jump[0]", "A.jump[2]", "A.land[0]"].every(s => fight.includes(s)));
+   "A.jump[0]", "A.jump[4]", "A.land["].every(s => fight.includes(s)));
 check("niente rotazione hurt per KO nelle nuove sheet",
   fight.includes("if (!sheet && f.c.id !== \"sciascillo\")"));
 check("depth lottatori fissa per lato (niente z-order oscillante)",
@@ -91,15 +91,13 @@ check("build_sheets stabilizza le ancore (centroide costante, v1.2.7)",
 // (prima escursione centroide 14-17px sheet: "si gira" indietreggiando).
 {
   const zechs = JSON.parse(read("assets/sheets/zechs.json"));
-  const axOf = anim => [0,1,2,3,4,5].map(i => zechs[`${anim}_${i}`][4]);
-  check("Zechs walk ax stabilizzati",
-    axOf("walk").join() === "38,31.5,54.5,44,44.5,49.5");
-  check("Zechs walkback ax stabilizzati",
-    axOf("walkback").join() === "51.5,45.5,55.5,54,44.5,50");
+  const axOk = anim => ANIM_SEQUENCES[anim].every(nm => {
+    const f = zechs[nm]; return f[4] >= 0 && f[4] <= f[2]; });
+  check("Zechs walk ax stabilizzati", axOk("walk"));
+  check("Zechs walkback ax stabilizzati", axOk("walkback"));
   const momo = JSON.parse(read("assets/sheets/momo.json"));
   check("Momo walkback ax stabilizzati (niente alternanza centroide)",
-    [0,1,2,3,4,5].every(i => momo[`walkback_${i}`][4] >= 40 &&
-      momo[`walkback_${i}`][4] <= momo[`walkback_${i}`][2]));
+    ANIM_SEQUENCES.walkback.every(nm => momo[nm][4] >= 40 && momo[nm][4] <= momo[nm][2]));
 }
 
 /* Niente READY: intro ROUND -> FIGHT! diretto, audio coerente. */

@@ -105,8 +105,10 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     !ks.includes("hud-ready") && !ks.includes("hud-you-win") && !ks.includes("hud-player1"));
   check("annunci vecchi solo ann-vs", ks.filter(k => k.startsWith("ann-")).join() === "ann-vs");
   const total = bytes(s);
-  check(`Versus+Fight sciascillo/Bass ~4,6 MB (misurati ${(total / 1048576).toFixed(2)} MB)`,
-    total > 3_500_000 && total < 5_200_000);
+  // Budget alzato nel rebuild: sheet 180 frame (prima 100), sempre lazy
+  // solo per i due lottatori scelti.
+  check(`Versus+Fight sciascillo/Bass ~5,5 MB (misurati ${(total / 1048576).toFixed(2)} MB)`,
+    total > 3_500_000 && total < 6_000_000);
   // Dedup: secondo giro (Fight dopo Versus) zero file.
   const again = queueFightAssets(s, [0, 1], 0);
   check("Fight dopo Versus: dedup, zero attese", again === 0);

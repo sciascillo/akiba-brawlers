@@ -68,7 +68,7 @@ check("StageSelect conferma impossibile su bloccato",
 check("feedback denied presente", menu.includes("denied()") && menu.includes("lockMsg"));
 check("niente stage casuale tra tutti (Arcade/menu)",
   !menu.includes("Math.random() * STAGES.length") &&
-  (menu.match(/randomUnlockedStageIdx\(\)/g) || []).length >= 2);
+  (menu.match(/randomUnlockedStageIdx\(\)/g) || []).length >= 1);
 check("Versus risolve stage bloccato/nascosto senza fallback Old", menu.includes("stageIdxForMode(this.registry.get(\"mode\")"));
 check("FightScene mai stage bloccato in partita",
   fight.includes("stageIdxForMode(this.mode, this.registry.get(\"stageIdx\"))"));

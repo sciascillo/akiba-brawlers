@@ -15,6 +15,8 @@ const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024
 
 const FONT = "Arial Black, Arial, sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Loop sequenziale per clip animate vere (niente ping-pong avanti-indietro).
+const loopIndex = (phase, n) => ((Math.floor(phase) % n) + n) % n;
 const MAID_PICKS = [3, 10, 17, 24, 5, 12, 19, 26, 8, 15, 22, 1, 9, 16, 23, 6];
 
 export class FightScene extends Phaser.Scene {
@@ -153,13 +155,15 @@ export class FightScene extends Phaser.Scene {
     // quasi tutta la larghezza panoramica, allineata a destra, così il
     // bambino matsuri vicino alla lanterna resta visibile (col cover
     // centrato uscirebbe dal canvas) e il centro resta libero.
-    const cover = st.frameScale
+    // Parallax: overscan 8% così lo sfondo può scorrere senza scoprire bordi.
+    const cover = (st.frameScale
       ? (W / img.width) * st.frameScale
-      : Math.max(W / img.width, H / img.height);
+      : Math.max(W / img.width, H / img.height)) * 1.08;
     const bw = img.width * cover, bh = img.height * cover;
     img.setDisplaySize(bw, bh);
     img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2);
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
+    this.parallax = { x: 0, y: 0 };
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
     // NON avviare qui il video: in Phaser 3.60 load.start() processa il
@@ -253,6 +257,28 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
+  // Parallax stage: sfondo, FX e NPC scorrono a velocità diverse in base
+  // al punto medio dei lottatori (e all'altezza del salto), con smoothing.
+  updateParallax(dt) {
+    const fs = this.match?.fighters;
+    if (!fs?.length || !this.stageBox) return;
+    const midX = (fs[0].x + fs[1].x) / 2;
+    const airY = Math.max(0, GROUND - Math.min(fs[0].y, fs[1].y));
+    const tx = clamp((midX - W / 2) / (W / 2), -1, 1);
+    const ty = clamp(airY / 320, 0, 1);
+    const k = 1 - Math.exp(-dt * 5);
+    this.parallax.x += (tx - this.parallax.x) * k;
+    this.parallax.y += (ty - this.parallax.y) * k;
+    const px = this.parallax.x, py = this.parallax.y;
+    if (this.stageImg) this.stageImg.setPosition(this.stageBox.x - px * 26, this.stageBox.y + py * 10);
+    if (this.stageVideo && this.stageVideoBox) {
+      this.stageVideoBox.imgX = this.stageBox.x - px * 26;
+      this.stageVideoBox.imgY = this.stageBox.y + py * 10;
+      this.syncStageVideoPosition();
+    }
+    if (this.stageFx) this.stageFx.x = -px * 12;
+    if (this.npcLayer) { this.npcLayer.x = -px * 20; this.npcLayer.y = py * 4; }
+  }
   updateStageFx(dt) {
     const t = this.match.time, st = this.stage;
     const excite = this.match.maidExcite > 0 ? Math.abs(Math.sin(t * 11)) * 16 : 0;
@@ -419,11 +445,11 @@ export class FightScene extends Phaser.Scene {
     if (f.ko) {
       // Caduta in 3 tempi dall'inizio del roundEnd, poi resta a terra.
       const k = this.match.phase === "roundEnd" ? this.match.phaseT : 9;
-      return A.ko[k < .16 ? 0 : k < .34 ? 1 : 2];
+      return A.ko[clamp(Math.floor(k / .5 * A.ko.length), 0, A.ko.length - 1)];
     }
-    if (f.winPose) return A.win[pingpongIndex(t * 2.4 + f.side, A.win.length)];
-    if (f.dizzyT > 0) return A.dizzy[pingpongIndex(t * 4.5 + f.side, A.dizzy.length)];
-    if (f.hurtT > 0) return A.hurt[f.hurtT > .12 ? 0 : 1]; // rinculo->recupero, niente alternanza 9fps
+    if (f.winPose) return A.win[loopIndex(t * 6 + f.side * 3, A.win.length)];
+    if (f.dizzyT > 0) return A.dizzy[loopIndex(t * 7 + f.side * 3, A.dizzy.length)];
+    if (f.hurtT > 0) return A.hurt[clamp(Math.floor((.28 - f.hurtT) / .28 * A.hurt.length), 0, A.hurt.length - 1)];
     if (f.attack) {
       const frames = A[f.attack] || A.punch;
       const a = ATK[f.attack];
@@ -432,22 +458,22 @@ export class FightScene extends Phaser.Scene {
     }
     if (f.dashT > 0) {
       const frames = f.vx * f.facing < 0 ? A.backdash : A.dash;
-      return frames[f.dashT > .09 ? 0 : 1];
+      return frames[clamp(Math.floor((.18 - f.dashT) / .18 * frames.length), 0, frames.length - 1)];
     }
     if (f.y < GROUND - 1)
-      return f.vy < -180 ? A.jump[0] : f.vy > 180 ? A.jump[2] : A.jump[1]; // salita/apice/discesa
-    if (f.landT > .05) return A.land[0];
-    if (f.blockPose || f.blockT > 0) return A.block[f.blockT > 0 ? 1 : 0];
+      return f.vy < -420 ? A.jump[0] : f.vy < -140 ? A.jump[1] : f.vy <= 140 ? A.jump[2] : f.vy <= 420 ? A.jump[3] : A.jump[4];
+    if (f.landT > .05) return A.land[f.landT > .1 ? 0 : 1];
+    if (f.blockPose || f.blockT > 0) return A.block[f.blockT > .08 ? 2 : f.blockT > 0 ? 1 : 0];
     if (f.crouch && f.y >= GROUND - 1)
-      return A.crouch[pingpongIndex(t * 2.2 + f.side, A.crouch.length)];
+      return A.crouch[loopIndex(t * 5 + f.side * 2, A.crouch.length)];
     if (f.tauntT > 0)
-      return A.taunt[pingpongIndex((0.9 - f.tauntT) * 4, A.taunt.length)];
-    if (f.state === "walk") return A.walk[pingpongIndex(f.walkPhase, A.walk.length)];
+      return A.taunt[clamp(Math.floor((0.9 - f.tauntT) / 0.9 * A.taunt.length), 0, A.taunt.length - 1)];
+    if (f.state === "walk") return A.walk[loopIndex(f.walkPhase, A.walk.length)];
     if (f.state === "walkback")
-      return A.walkback[pingpongIndex(f.walkPhase, A.walkback.length)];
+      return A.walkback[loopIndex(f.walkPhase, A.walkback.length)];
     // Idle ping-pong lento: niente salto dall'ultimo frame al primo.
     const rate = (BREATH[f.c.id] || [2.2])[0];
-    return A.idle[pingpongIndex(t * rate * 1.15 + f.side * 2, A.idle.length)];
+    return A.idle[loopIndex(t * rate * 4.5 + f.side * 6, A.idle.length)];
   }
   // Fallback atlas originale (indici numerici) se la sheet manca.
   legacyFrameFor(f) {
@@ -1294,6 +1320,7 @@ Ultima mossa: ${this.match.lastMove}
     for (const k in touchState) if (k.endsWith("P")) touchState[k] = false;
     clearPressed();
 
+    this.updateParallax(dt);
     this.updateStageFx(dt);
     this.match.fighters.forEach((f, i) => this.drawFighter(f, this.fighterViews[i], dt));
     this.syncProjectiles(dt);
