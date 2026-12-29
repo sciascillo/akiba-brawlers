@@ -14,7 +14,7 @@ const menu = read("src/scenes/MenuScenes.js");
 const match = read("src/game/match.js");
 const extract = read("tools/extract_hud.py");
 
-const assets = ["health-p1","health-p2","timer-frame","medal","star","ready","fight","ko",
+const assets = ["health-p1","health-p2","timer-frame","medal","star","fight","ko",
   "double-ko","perfect","you-win","you-lose","player1","player2","round1","round2","round3",
   "final-round","super-bar","super-max","combo3","combo10","counter","stun-bar","guard-bar"];
 for (const a of assets) {
@@ -88,8 +88,8 @@ check("piastra nome copre PLAYER 1/2 stampato e ombra",
 check("nome reale centrato su piastra con shrink nomi lunghi",
   fight.includes("i === 0 ? 176 : W - 176, 32") &&
   fight.includes("if (t.width > 154 && t.setFontSize)"));
-check("versione 1.3.1-alpha coerente", read("package.json").includes('"1.3.1-alpha"') &&
-  read("index.html").includes("v1.3.1-alpha") && fight.includes("?v=1.3.1-alpha"));
+check("versione 1.3.2-alpha coerente", read("package.json").includes('"1.3.2-alpha"') &&
+  read("index.html").includes("v1.3.2-alpha") && fight.includes("?v=1.3.2-alpha"));
 check("Training: mosse e combo a schermo con speciale/ultra del personaggio",
   fight.includes("trainingMovesText") && fight.includes("MOSSE —") &&
   fight.includes("COMBO") && fight.includes("F→F→G") &&

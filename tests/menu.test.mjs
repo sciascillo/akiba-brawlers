@@ -198,40 +198,36 @@ check("Select step1 conferma -> StageSelect", sel2.started === "StageSelect");
 // Training: niente StageSelect, Training Room automatica -> Versus.
 const selT = new scenes.SelectScene(); selT.init({ step: 1 });
 selT.registry.set("mode", "training"); selT.registry.set("chosen", [0, 1]);
-selT.registry.set("stageIdx", 2); selT.create(); selT.confirm();
+selT.registry.set("stageIdx", 1); selT.create(); selT.confirm();
 check("Select Training step1 -> Versus diretto, stage Training Room forzato",
-  selT.started === "Versus" && selT.registry.get("stageIdx") === 8);
+  selT.started === "Versus" && selT.registry.get("stageIdx") === 3);
 
 const stage = new scenes.StageSelectScene(); stage.create();
-check("StageSelect: 8 card, Old assente, Akihabara+Sensōji+Odaiba+Training attivi",
-  stage.cards.length === 8 &&
-  stage.cards.map(c => c.stageIdx).join() === "1,2,3,4,5,6,7,8" &&
-  stage.cards.map(c => c.locked).join() === "false,false,true,true,true,true,false,false" &&
-  stage.cursor === 1 && stage.cursorPos === 0);
-stage.cursorPos = 2; stage.cursor = 3; stage.refresh(); stage.confirm();
-check("stage bloccato non confermabile, messaggio chiaro",
-  !stage.started && !stage.confirmed &&
-  stage.lockMsg.text.includes("bloccato, in arrivo"));
-stage.cursorPos = 6; stage.cursor = 7; stage.refresh(); stage.confirm();
+check("StageSelect: 4 card, solo stage nuovi tutti attivi",
+  stage.cards.length === 4 &&
+  stage.cards.map(c => c.stageIdx).join() === "0,1,2,3" &&
+  stage.cards.map(c => c.locked).join() === "false,false,false,false" &&
+  stage.cursor === 0 && stage.cursorPos === 0);
+stage.cursorPos = 2; stage.cursor = 2; stage.refresh(); stage.confirm();
 check("Odaiba confermabile in StageSelect -> Versus", stage.started === "Versus" &&
-  stage.confirmed && stage.registry.get("stageIdx") === 7);
+  stage.confirmed && stage.registry.get("stageIdx") === 2);
 stage.started = null; stage.confirmed = false;
-stage.cursorPos = 7; stage.cursor = 8; stage.refresh(); stage.confirm();
+stage.cursorPos = 3; stage.cursor = 3; stage.refresh(); stage.confirm();
 check("Training Room selezionabile in StageSelect -> Versus", stage.started === "Versus" &&
-  stage.confirmed && stage.registry.get("stageIdx") === 8);
+  stage.confirmed && stage.registry.get("stageIdx") === 3);
 const stage2 = new scenes.StageSelectScene(); stage2.create();
-stage2.cursorPos = 1; stage2.cursor = 2; stage2.refresh(); stage2.confirm();
+stage2.cursorPos = 1; stage2.cursor = 1; stage2.refresh(); stage2.confirm();
 check("Sensōji confermabile -> Versus", stage2.started === "Versus" &&
-  stage2.confirmed && stage2.registry.get("stageIdx") === 2);
+  stage2.confirmed && stage2.registry.get("stageIdx") === 1);
 const stage3 = new scenes.StageSelectScene(); stage3.create();
-stage3.cursorPos = 0; stage3.cursor = 1; stage3.refresh(); stage3.confirm();
+stage3.cursorPos = 0; stage3.cursor = 0; stage3.refresh(); stage3.confirm();
 check("nuova Akihabara confermabile -> Versus", stage3.started === "Versus" &&
-  stage3.confirmed && stage3.registry.get("stageIdx") === 1);
+  stage3.confirmed && stage3.registry.get("stageIdx") === 0);
 
 const versus = new scenes.VersusScene(); versus.create();
-check("Versus crea con watchdog armato su Sensōji", !!versus.versusWatchdog && !versus.noStage);
+check("Versus crea con watchdog armato", !!versus.versusWatchdog && !versus.noStage);
 versus.goFight();
-check("Versus -> Fight su Sensōji, mai Old", versus.started === "Fight" && !versus.noStage);
+check("Versus -> Fight su stage nuovo", versus.started === "Fight" && !versus.noStage);
 const end = new scenes.MatchEndScene(); end.create();
 check("MatchEnd crea menu placche", end.menu.rows.length >= 3);
 

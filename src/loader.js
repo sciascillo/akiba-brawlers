@@ -1,19 +1,18 @@
-// Caricamento a gruppi (v1.3.1-alpha): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.3.2-alpha): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
-// atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
-// bloccati (Odaiba da sola 3,7 MB), HUD, menu, ritratti, occhi e
+// atlas legacy (2,4 MB), annunci vecchi, HUD, menu, ritratti, occhi e
 // speciali di tutti. Al primo accesso il canvas restava vuoto circa un
 // minuto. Ora ogni schermata carica solo ciò che le serve:
 //   Boot        intro + menu principale + ritratti sciascillo/Bass
 //   Select      titolo, pulsanti, ritratti e hero di tutti e 5
-//   StageSelect card di tutti gli stage (extra/NPC solo in Fight)
+//   StageSelect card dei 4 stage nuovi
 //   Versus      ann-vs + asset del match scelto (sheet/HUD/speciali)
 //   Fight       solo eventuali residui (dedup: di solito zero)
 //   MatchEnd    occhi del vincitore + grafiche risultato
-// Sheet mirror solo per il mirror match, stage bloccati mai in
-// partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.1-alpha";
+// Sheet mirror solo per il mirror match, legacy solo se una sheet
+// manca davvero (loaderror).
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.2-alpha";
 
 export const LOAD_WATCHDOG_MS = 8000;
 export const BOOT_DEADLINE_MS = 7000;
@@ -103,7 +102,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.3.1-alpha): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.3.2-alpha): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // logo e poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -137,8 +136,7 @@ export function queueSelectAssets(scene) {
 export function queueStageSelectAssets(scene) {
   let n = queueMenu(scene, ["select-bg", "title-choose-stage", "btn-back",
     "btn-confirm", "badge-in-arrivo", "plate-wide", "plate-small", "btn-glow"]);
-  // Card degli stage VISIBILI con poster (bloccati inclusi, si vedono
-  // scuri). Akihabara Old nascosta: mai accodata. Extra/NPC/video no.
+  // Card dei 4 stage nuovi con poster. Extra/NPC/video no.
   for (const i of visibleStageIndexes()) {
     const st = STAGES[i];
     if (st.file) n += queueImage(scene, "stage-" + st.id, st.file);
@@ -185,19 +183,6 @@ export function queueFightAssets(scene, chosen, stageIdx) {
       n += queueImage(scene, "spec-" + id, `assets/specials/${id}.png`);
   }
   if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
-  // Extra solo dello stage scelto (mai bloccati/nascosti; Akihabara/Sensōji usano
-  // solo poster+video, in particolare mai extra di Akihabara Old).
-  if (st?.id === "denden") {
-    n += queueImage(scene, "torre", "assets/stages/den-den-town-torre.png");
-    n += queueImage(scene, "maids", "assets/maids-v2.png");
-  } else if (st?.id === "kabukicho") {
-    n += queueImage(scene, "npc", "assets/stages/kabukicho-npc.png");
-    n += queueImage(scene, "kiryu", "assets/stages/kabukicho-kiryu.png");
-    n += queueImage(scene, "majima", "assets/stages/kabukicho-majima.png");
-  } else if (st?.id === "odaiba") {
-    n += queueImage(scene, "odaiba-sheet", "assets/stages/odaiba-sheet.jpg");
-    n += queueImage(scene, "odaiba-crowd", "assets/stages/odaiba-folla.png");
-  }
   return n;
 }
 
@@ -370,48 +355,6 @@ export function registerEyesFrame(scene, charIdx) {
   if (!s?.width) return;
   const ch = Math.min(s.height, s.width / (W / 168));
   eyes.add("end", 0, 0, (s.height - ch) / 2, s.width, ch);
-}
-
-const MAID_RECTS = [[7,0,139,232],[167,0,128,232],[331,0,111,232],[489,0,111,232],
-  [645,0,120,232],[774,0,150,232],[932,0,145,232],[0,232,154,232],[154,232,154,232],
-  [308,232,154,232],[462,232,154,232],[616,232,137,232],[799,232,102,232],
-  [951,232,106,232],[7,464,139,232],[154,464,154,232],[308,464,146,232],
-  [463,464,153,232],[616,464,154,232],[775,464,140,232],[933,464,143,232],
-  [21,696,111,232],[163,696,133,232],[330,696,113,232],[490,696,104,232],
-  [621,696,148,232],[770,696,149,232],[929,696,149,232]];
-
-export function registerStageExtras(scene, stageIdx) {
-  const resolved = resolveStageIdx(stageIdx);
-  const st = resolved >= 0 ? STAGES[resolved] : null;
-  if (!st) return;
-  if (st.id === "denden" && hasTex(scene, "maids")) {
-    const tex = scene.textures.get("maids");
-    MAID_RECTS.forEach((r, i) => {
-      if (!tex.has("maid-" + i)) tex.add("maid-" + i, 0, r[0], r[1], r[2], r[3]);
-    });
-  }
-  if (st.id === "kabukicho") {
-    if (hasTex(scene, "npc")) {
-      const tex = scene.textures.get("npc");
-      for (let i = 0; i < 6; i++) for (let pose = 0; pose < 3; pose++)
-        if (!tex.has(`npc-${i}-${pose}`)) tex.add(`npc-${i}-${pose}`, 0, i * 160, pose * 280, 160, 280);
-    }
-    for (const [key, count] of [["kiryu", 17], ["majima", 24]]) {
-      if (!hasTex(scene, key)) continue;
-      const tex = scene.textures.get(key);
-      for (let i = 0; i < count; i++)
-        if (!tex.has(key + "-" + i)) tex.add(key + "-" + i, 0, i * 84, 0, 84, 100);
-    }
-  }
-  if (st.id === "odaiba" && hasTex(scene, "odaiba-sheet")) {
-    const tex = scene.textures.get("odaiba-sheet");
-    const src = tex.getSourceImage();
-    if (src?.width) {
-      const fw = src.width / 7, fh = src.height / 7;
-      for (let i = 0; i < 49; i++)
-        if (!tex.has("od-" + i)) tex.add("od-" + i, 0, (i % 7) * fw, Math.floor(i / 7) * fh, fw, fh);
-    }
-  }
 }
 
 /** Texture generate dot/shadow: zero download, create una volta. */

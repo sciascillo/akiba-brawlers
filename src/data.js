@@ -87,9 +87,6 @@ export function arcadeOrderFor(idx, rng = Math.random) {
 }
 
 export const STAGES = [
-  // Akihabara Old: codice/asset conservati ma NASCOSTA e irraggiungibile
-  // per decisione di Francesco. Mai in StageSelect/Arcade/random/fallback.
-  { id:"akihabara-old", unlocked:false, hidden:true, playable:false, name:"Akihabara Old", sub:"秋葉原 • TOKYO", desc:"Vecchia Akihabara nascosta.", file:"assets/stages/akihabara.jpg", video:"assets/stages/akihabara-3d-loop.mp4", rain:0, tint:0xffffff },
   // Nuova Akihabara attiva: video-loop fornito da Francesco (maid
   // piccole a figura intera alla palizzata ai lati, centro libero,
   // treno Yamanote, passanti sullo sfondo, luci/schermi anime), senza
@@ -100,10 +97,6 @@ export const STAGES = [
   // bambino matsuri in basso a destra). frameScale/focusX tengono il
   // bambino visibile nel canvas 1280x720 senza deformare la scena.
   { id:"sensoji", unlocked:true, playable:true, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.05, focusX:1, rain:0, tint:0xffffff },
-  { id:"dotonbori", unlocked:false, name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
-  { id:"kabukicho", unlocked:false, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
-  { id:"denden", unlocked:false, name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
-  { id:"mitaka", unlocked:false, name:"Mitaka", sub:"三鷹 • TOKYO", desc:"La via delle lanterne al tramonto.", file:"assets/stages/mitaka.jpg", rain:0, tint:0xffe8c8 },
   // Odaiba attiva: video-loop definitivo fornito da Ivanelle (Gundam
   // Unicorn che si chiude e si ritrasforma in Destroy Mode, folla ai
   // piedi, arena in primo piano libera), senza audio. 21:9: cover
@@ -116,10 +109,9 @@ export const STAGES = [
   { id:"training-room", unlocked:true, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", rain:0, tint:0xffffff },
 ];
 
-// Livelli sbloccati uno alla volta. Ora sono giocabili Akihabara,
-// Sensōji, Odaiba e Training Room: Akihabara Old è nascosta/irraggiungibile.
-// Mai usare la Old come fallback: resolve/random scelgono solo tra
-// gli sbloccati visibili.
+// Solo stage nuovi (cleanup 2026-12-29, vecchi sfondi rimossi):
+// Akihabara, Sensōji, Odaiba e Training Room, tutti giocabili.
+// resolve/random scelgono solo tra gli sbloccati visibili.
 export const isStageHidden = i => !!STAGES[i]?.hidden;
 export const isStageUnlocked = i => !!STAGES[i]?.unlocked && !STAGES[i]?.hidden;
 export const visibleStageIndexes = () =>
@@ -128,8 +120,8 @@ export const unlockedStageIndexes = () =>
   STAGES.map((st, i) => i).filter(i => isStageUnlocked(i));
 export const hasPlayableStage = () => unlockedStageIndexes().length > 0;
 /** Indice stage sicuro: nascosto/bloccato/invalido -> primo sbloccato,
- *  oppure -1 se nessuno stage è giocabile (mai Akihabara Old). Accetta
- *  anche un id salvato; id "akihabara" = nuova Akihabara, mai la Old. */
+ *  oppure -1 se nessuno stage è giocabile. Accetta anche un id salvato;
+ *  id di stage rimossi (vecchi sfondi) risolvono sul primo sbloccato. */
 export function resolveStageIdx(idx) {
   const byId = typeof idx === "string" ? STAGES.findIndex(st => st.id === idx) : idx;
   if (isStageUnlocked(byId)) return byId;

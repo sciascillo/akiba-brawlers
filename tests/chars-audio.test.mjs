@@ -1,4 +1,4 @@
-// Roster completo sbloccato (v1.3.1-alpha) e audio senza accavallamenti
+// Roster completo sbloccato (v1.3.2-alpha) e audio senza accavallamenti
 // nei menu (una musica, voci in coda, SFX deduplicati).
 import assert from "node:assert";
 import { readFileSync, existsSync } from "node:fs";

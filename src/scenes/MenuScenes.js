@@ -6,15 +6,15 @@
 // a destra. Grafica generata a codice (Phaser Graphics), hero/ritratti
 // esistenti come placeholder in attesa delle nuove skin.
 // Personaggi: roster completo sbloccato (tutti e 5, mirror inclusi);
-// Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
+// Stage: solo i 4 nuovi (Akihabara, Sensōji, Odaiba, Training Room).
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.1-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.1-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.1-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.2-alpha";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.2-alpha";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.2-alpha";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.1-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.2-alpha";
 
 const FONT = "Arial Black, Arial, sans-serif";
 // Lettering condensato italic stile MvC3 (font di sistema, nessun asset).
@@ -1152,7 +1152,7 @@ export class StageSelectScene extends Phaser.Scene {
       `${CHARS[chosen[0]].name} VS ${CHARS[chosen[1]].name}`,
       { fontSize: 20, color: "#ffb020" });
     this.confirmed = false;
-    this.visibleStages = visibleStageIndexes(); // Akihabara Old nascosta: mai una card
+    this.visibleStages = visibleStageIndexes(); // solo stage nuovi
     const resolved = resolveStageIdx(this.registry.get("stageIdx"));
     this.cursorPos = resolved >= 0 ? this.visibleStages.indexOf(resolved) : 0;
     this.cursor = this.visibleStages[this.cursorPos] ?? -1;
