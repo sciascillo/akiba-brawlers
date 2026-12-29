@@ -201,18 +201,17 @@ check("Select Training step1 -> Versus diretto, stage Training Room forzato",
   selT.started === "Versus" && selT.registry.get("stageIdx") === 8);
 
 const stage = new scenes.StageSelectScene(); stage.create();
-check("StageSelect: 8 card, Old assente, Akihabara+Sensōji+Training attivi",
-  stage.cards.length === 8 &&
-  stage.cards.map(c => c.stageIdx).join() === "1,2,3,4,5,6,7,8" &&
-  stage.cards.map(c => c.locked).join() === "false,false,true,true,true,true,true,false" &&
-  stage.cursor === 1 && stage.cursorPos === 0);
-stage.cursorPos = 2; stage.cursor = 3; stage.refresh(); stage.confirm();
-check("stage bloccato non confermabile, messaggio chiaro",
-  !stage.started && !stage.confirmed &&
-  stage.lockMsg.text.includes("bloccato, in arrivo"));
-stage.cursorPos = 6; stage.cursor = 7; stage.refresh(); stage.confirm();
-check("altri stage bloccati non confermabili", !stage.started && !stage.confirmed);
-stage.cursorPos = 7; stage.cursor = 8; stage.refresh(); stage.confirm();
+check("StageSelect: 9 card, tutti gli stage sbloccati",
+  stage.cards.length === 9 &&
+  stage.cards.map(c => c.stageIdx).join() === "0,1,2,3,4,5,6,7,8" &&
+  stage.cards.every(c => !c.locked));
+stage.cursorPos = 3; stage.cursor = 3; stage.refresh(); stage.confirm();
+check("Dotonbori sbloccato e confermabile -> Versus",
+  stage.started === "Versus" && stage.confirmed &&
+  stage.registry.get("stageIdx") === 3);
+const stageT = new scenes.StageSelectScene(); stageT.create();
+stageT.cursorPos = 8; stageT.cursor = 8; stageT.refresh(); stageT.confirm();
+Object.assign(stage, stageT);
 check("Training Room selezionabile in StageSelect -> Versus", stage.started === "Versus" &&
   stage.confirmed && stage.registry.get("stageIdx") === 8);
 const stage2 = new scenes.StageSelectScene(); stage2.create();

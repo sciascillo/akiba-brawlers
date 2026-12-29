@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.3.8-alpha";
-import { Match } from "../game/match.js?v=1.3.8-alpha";
-import { aiInput } from "../game/ai.js?v=1.3.8-alpha";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.3.8-alpha";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.3.8-alpha";
-import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.3.8-alpha";
+import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.3.9-alpha";
+import { Match } from "../game/match.js?v=1.3.9-alpha";
+import { aiInput } from "../game/ai.js?v=1.3.9-alpha";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.3.9-alpha";
+import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.3.9-alpha";
+import { smoothstep, pingpongIndex, breath, bowAmount, lerpColor, rgbToHex } from "../game/anim.js?v=1.3.9-alpha";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerLegacyFrames, registerPortraitFrames, registerStageExtras,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.3.8-alpha";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.3.9-alpha";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
@@ -703,6 +703,15 @@ export class FightScene extends Phaser.Scene {
       p.spriteImg.setPosition(p.x, p.y);
       p.spriteGlow.setPosition(p.x, p.y);
       if (p.spin) p.spriteImg.rotation += p.spin * dt;
+      if (p.kind === "nobu") { // Nobu animato: ciclo corsa 6 frame
+        const fr = Math.floor(p.t * 12) % 6, key = "spec-nobu-" + fr;
+        if (this.hudTex(key) && p.spriteImg.texture.key !== key) {
+          p.spriteImg.setTexture(key);
+          const dispH = Math.min(p.size, 350);
+          p.spriteImg.setDisplaySize(dispH * p.spriteImg.width / p.spriteImg.height, dispH);
+          if (p.vx < 0) p.spriteImg.setFlipX(true);
+        }
+      }
       if (p.kind === "shell" && Math.random() < .75)
         this.sparks(p.x - Math.sign(p.vx) * 26, p.y, 0xffb020, 1, 60);
       if (p.kind === "tank" && Math.random() < .5)
@@ -1142,7 +1151,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.3.8-alpha";
+      vid.src = (src || this.stage?.video || "") + "?v=1.3.9-alpha";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();

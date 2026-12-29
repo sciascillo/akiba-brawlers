@@ -76,8 +76,9 @@ check("voci in coda, una alla volta, niente doppioni",
 check("stopVoices ferma voce e coda", audio.includes("export function stopVoices()"));
 check("SFX deduplicati per nome", audio.includes("sfxGate") &&
   audio.includes('sfxGate("confirm", 280)') && audio.includes('sfxGate("select", 70)'));
-check("conferma senza setTimeout nella scena successiva",
-  !audio.includes("setTimeout(() => tone(990") && audio.includes("tone(990, .15, \"square\", .1, 0, .08)"));
+check("SFX reali CC0 da file, niente sintesi",
+  audio.includes("SFX_FILES") && audio.includes("assets/sfx/") &&
+  !audio.includes("createOscillator"));
 check("fallback percorso temi root/assets (niente silenzio da 404)",
   audio.includes("newDeck.onerror") && audio.includes('src.slice("assets/".length)'));
 check("audioInit non riaccende musica in pausa",

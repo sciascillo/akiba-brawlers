@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.3.8-alpha): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.3.9-alpha): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, stage bloccati mai in
 // partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.8-alpha";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.9-alpha";
 
-// Fix cache v1.3.8-alpha: sheet/ritratti/hero/occhi/speciali caricati con
+// Fix cache v1.3.9-alpha: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=1.3.8-alpha";
+export const ASSET_V = "?v=1.3.9-alpha";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -110,7 +110,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.3.8-alpha): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.3.9-alpha): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -163,7 +163,7 @@ export const FIGHT_HUD = ["health-p1", "health-p2", "timer-frame", "medal", "sta
 
 const SPECIALS = {
   sciascillo: ["cart-0", "cart-1", "cart-2", "cart-3", "cart-4", "cart-5"],
-  bass: ["emil"], zechs: ["zaku"], momo: ["renault-ft"], enigmimmo: ["lettera"], ciel: ["nobu"],
+  bass: ["emil"], zechs: ["zaku"], momo: ["renault-ft"], enigmimmo: ["lettera"], ciel: ["nobu-0", "nobu-1", "nobu-2", "nobu-3", "nobu-4", "nobu-5"],
 };
 
 export function queueSheet(scene, charIdx, mirror = false) {
@@ -197,17 +197,6 @@ export function queueFightAssets(scene, chosen, stageIdx) {
   if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
   // Extra solo dello stage scelto (mai bloccati/nascosti; Akihabara/Sensōji usano
   // solo poster+video, in particolare mai extra di Akihabara Old).
-  if (st?.id === "denden") {
-    n += queueImage(scene, "torre", "assets/stages/den-den-town-torre.png");
-    n += queueImage(scene, "maids", "assets/maids-v2.png");
-  } else if (st?.id === "kabukicho") {
-    n += queueImage(scene, "npc", "assets/stages/kabukicho-npc.png");
-    n += queueImage(scene, "kiryu", "assets/stages/kabukicho-kiryu.png");
-    n += queueImage(scene, "majima", "assets/stages/kabukicho-majima.png");
-  } else if (st?.id === "odaiba") {
-    n += queueImage(scene, "odaiba-sheet", "assets/stages/odaiba-sheet.jpg");
-    n += queueImage(scene, "odaiba-crowd", "assets/stages/odaiba-folla.png");
-  }
   return n;
 }
 

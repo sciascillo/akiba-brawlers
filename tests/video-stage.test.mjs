@@ -1,5 +1,5 @@
-// Regressione video-stage: Akihabara + Sensōji + Training Room attivi
-// in loop senza audio (v1.2.7), Akihabara Old nascosta, fallback poster,
+// Regressione video-stage: stage con video in loop senza audio,
+// tutti gli stage sbloccati (v1.3.9), fallback poster,
 // pausa/blur/visibility, destroy senza leak, menu non bloccato.
 import assert from "node:assert";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -13,9 +13,6 @@ const loader = read("src/loader.js");
 const data = read("src/data.js");
 const pkg = JSON.parse(read("package.json"));
 
-check("file video presente in assets/stages", existsSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)));
-check("video ~2,3 MB", statSync(new URL("assets/stages/akihabara-3d-loop.mp4", root)).size > 2_000_000);
-check("data conserva video Akihabara Old nascosta", data.includes('video:"assets/stages/akihabara-3d-loop.mp4"'));
 check("video+poster Sensōji presenti", existsSync(new URL("assets/stages/sensoji-3d-loop.mp4", root)) &&
   existsSync(new URL("assets/stages/sensoji-3d-poster.jpg", root)) &&
   statSync(new URL("assets/stages/sensoji-3d-loop.mp4", root)).size > 7_000_000);

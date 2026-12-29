@@ -1,4 +1,4 @@
-// Scene menu v1.3.8-alpha fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.3.9-alpha fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
@@ -7,12 +7,12 @@
 // Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.8-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.8-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.8-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.9-alpha";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.9-alpha";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.9-alpha";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.8-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.9-alpha";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {
@@ -925,7 +925,7 @@ export class StageSelectScene extends Phaser.Scene {
       `${CHARS[chosen[0]].name} VS ${CHARS[chosen[1]].name}`,
       { fontSize: 20, color: "#ffb020" });
     this.confirmed = false;
-    this.visibleStages = visibleStageIndexes(); // Akihabara Old nascosta: mai una card
+    this.visibleStages = visibleStageIndexes(); // v1.3.9: tutti gli stage sbloccati
     const resolved = resolveStageIdx(this.registry.get("stageIdx"));
     this.cursorPos = resolved >= 0 ? this.visibleStages.indexOf(resolved) : 0;
     this.cursor = this.visibleStages[this.cursorPos] ?? -1;
@@ -933,22 +933,22 @@ export class StageSelectScene extends Phaser.Scene {
     this.visibleStages.forEach((i, pos) => {
       const st = STAGES[i];
       const locked = !isStageUnlocked(i);
-      const col = pos % 4, row = Math.floor(pos / 4);
-      const rowCount = Math.min(4, this.visibleStages.length - row * 4);
-      const x = W/2 + (col - (rowCount - 1) / 2) * 310;
-      const y = 258 + row * 216;
-      const glow = menuImage(this, x, y, "menu-btn-glow", 330, 220);
+      const col = pos % 5, row = Math.floor(pos / 5);
+      const rowCount = Math.min(5, this.visibleStages.length - row * 5);
+      const x = W/2 + (col - (rowCount - 1) / 2) * 252;
+      const y = 262 + row * 212;
+      const glow = menuImage(this, x, y, "menu-btn-glow", 272, 216);
       if (glow) glow.setAlpha(.85).setVisible(false);
-      const bg = this.add.rectangle(x, y, 292, 196, 0x0d0d18, .94)
+      const bg = this.add.rectangle(x, y, 238, 196, 0x0d0d18, .94)
         .setStrokeStyle(2, locked ? 0x33333f : 0x5a1a24)
         .setInteractive({ useHandCursor: true });
       // Frame "card" ritagliato in BootScene: niente maschere geometriche
       // (fragili e causa di blocco scena), immagine già in proporzione card.
       const hasCard = !!st.file && hasTex(this, "stage-" + st.id);
       const img = hasCard ? this.add.image(x, y - 34, "stage-" + st.id, "card")
-        : this.add.rectangle(x, y - 34, 268, 136, st.comingSoon ? 0x1b1030 : 0x14141c, 1)
+        : this.add.rectangle(x, y - 34, 216, 136, st.comingSoon ? 0x1b1030 : 0x14141c, 1)
             .setStrokeStyle(2, st.comingSoon ? 0x4fc3ff : 0x33333f);
-      if (hasCard) img.setDisplaySize(268, 136);
+      if (hasCard) img.setDisplaySize(216, 136);
       const parts = [bg, img];
       if (!hasCard) parts.push(this.add.text(x, y - 52, st.comingSoon ? "NUOVA\nAKIHABARA" : st.name,
         { fontFamily: FONT, fontSize: "25px", fontStyle: "italic", align: "center",
@@ -957,13 +957,13 @@ export class StageSelectScene extends Phaser.Scene {
         // Livello in arrivo: card scura, lucchetto ed etichetta, non confermabile.
         if (img.setTint) img.setTint(0x4a4a58);
         img.setAlpha(.5);
-        parts.push(this.add.rectangle(x, y - 34, 268, 136, 0x05050c, .45));
+        parts.push(this.add.rectangle(x, y - 34, 216, 136, 0x05050c, .45));
         const badge = fitImage(this, x, y - 34, "menu-badge-in-arrivo", 190, 47);
         if (badge) parts.push(badge);
         else parts.push(this.add.text(x, y - 34, "🔒 BLOCCATO • IN ARRIVO",
           { fontFamily: FONT, fontSize: "16px", color: "#ffffff" }).setOrigin(.5));
       }
-      const namePlate = plateText(this, x, y + 52, 252, 38, st.name,
+      const namePlate = plateText(this, x, y + 52, 220, 38, st.name,
         { plate: "menu-plate-small", fontSize: 20,
           color: locked ? "#8a94a6" : "#ffffff" });
       parts.push(...namePlate.parts);
@@ -1026,8 +1026,8 @@ export class StageSelectScene extends Phaser.Scene {
     const total = this.visibleStages.length;
     if (wasPressed("ArrowLeft") || wasPressed("KeyA")) c = (c + total - 1) % total;
     if (wasPressed("ArrowRight") || wasPressed("KeyD")) c = (c + 1) % total;
-    if (wasPressed("ArrowUp") || wasPressed("KeyW")) c = c >= 4 ? c - 4 : c;
-    if (wasPressed("ArrowDown") || wasPressed("KeyS")) c = c + 4 < total ? c + 4 : c;
+    if (wasPressed("ArrowUp") || wasPressed("KeyW")) c = c >= 5 ? c - 5 : c;
+    if (wasPressed("ArrowDown") || wasPressed("KeyS")) c = c + 5 < total ? c + 5 : c;
     if (c !== this.cursorPos) {
       this.cursorPos = c; this.cursor = this.visibleStages[c];
       safe("sfx StageSelect", () => sfx.select()); this.refresh();

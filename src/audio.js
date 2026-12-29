@@ -1,4 +1,4 @@
-// Audio: musiche e voci di Francesco (HTMLAudio) + effetti sintetizzati Web Audio.
+// Audio: musiche e voci di Francesco (HTMLAudio) + effetti reali CC0 Kenney (Web Audio).
 //
 // Regole anti-accavallamento (segnalazione Francesco, v1.0.9):
 // - UNA sola musica alla volta: due "deck" HTMLAudio usati solo per il
@@ -12,7 +12,7 @@
 // - Pausa/blur/scheda nascosta sospendono musica E voce; un tasto qualsiasi
 //   NON riaccende la musica mentre il gioco è in pausa (audioInit non chiama
 //   più resumeBgm a ogni keydown).
-let AC = null, master = null, noiseBuf = null;
+let AC = null, master = null;
 export const audioState = { muted: false, track: null, voice: null, suspended: false };
 
 const BGM_VOLUME = .16;
@@ -176,6 +176,7 @@ export function audioInit() {
       master.connect(comp); comp.connect(AC.destination);
     } catch (e) {}
   }
+  loadSfx();
   if (canPlay() && currentTrack) tryPlay(decks[activeDeck]);
 }
 
@@ -188,7 +189,31 @@ export function toggleMute() {
   return audioState.muted;
 }
 
-/* ---------- SFX sintetizzati, deduplicati per nome ---------- */
+/* ---------- SFX reali CC0 (Kenney), deduplicati per nome ---------- */
+// Effetti registrati da librerie CC0 Kenney (Impact/Interface/RPG/Sci-fi),
+// file in assets/sfx/<evento>-<variante>.mp3, precaricati e decodificati
+// in buffer Web Audio al primo audioInit (v1.3.9-alpha). Fonti in docs/SOUNDS.md.
+const SFX_FILES = {
+  swing: 2, swingHeavy: 2, hit: 2, kick: 3, sweep: 2, block: 2,
+  parry: 2, special: 2, super: 1, jump: 1, ko: 1,
+  select: 1, confirm: 1, back: 1,
+};
+const sfxBuffers = {};
+let sfxLoading = false;
+function loadSfx() {
+  if (!AC || sfxLoading) return;
+  sfxLoading = true;
+  for (const [name, count] of Object.entries(SFX_FILES)) {
+    sfxBuffers[name] = [];
+    for (let i = 0; i < count; i++) {
+      fetch(`assets/sfx/${name}-${i}.mp3`)
+        .then(r => r.arrayBuffer())
+        .then(b => AC.decodeAudioData(b))
+        .then(buf => { sfxBuffers[name][i] = buf; })
+        .catch(() => { /* SFX mai bloccanti */ });
+    }
+  }
+}
 const lastSfxAt = {};
 function sfxGate(name, minMs) {
   const now = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -196,46 +221,30 @@ function sfxGate(name, minMs) {
   lastSfxAt[name] = now;
   return true;
 }
-function toneUnsafe(f, dur, type = "sine", vol = .2, slide = 0, delay = 0) {
+function playSfx(name, vol = .9) {
   if (!AC || audioState.muted || gameSuspended || hiddenSuspended) return;
-  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + delay;
-  o.type = type; o.frequency.setValueAtTime(f, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur);
+  const variants = (sfxBuffers[name] || []).filter(Boolean);
+  if (!variants.length) return;
+  try {
+    const src = AC.createBufferSource();
+    src.buffer = variants[Math.floor(Math.random() * variants.length)];
+    const g = AC.createGain(); g.gain.value = vol;
+    src.connect(g); g.connect(master); src.start();
+  } catch (e) { /* SFX mai bloccanti */ }
 }
-function noiseUnsafe(dur, vol = .2, freq = 900) {
-  if (!AC || audioState.muted || gameSuspended || hiddenSuspended) return;
-  if (!noiseBuf) {
-    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-  const f = AC.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq;
-  const g = AC.createGain();
-  g.gain.setValueAtTime(vol, AC.currentTime);
-  g.gain.exponentialRampToValueAtTime(.001, AC.currentTime + dur);
-  src.connect(f); f.connect(g); g.connect(master);
-  src.start(); src.stop(AC.currentTime + dur);
-}
-function tone(...args) { try { toneUnsafe(...args); } catch (e) { /* SFX mai bloccanti */ } }
-function noise(...args) { try { noiseUnsafe(...args); } catch (e) { /* SFX mai bloccanti */ } }
 export const sfx = {
-  swing: () => { if (sfxGate("swing", 60)) noise(.12, .12, 1400); },
-  swingHeavy: () => { if (sfxGate("swingHeavy", 60)) noise(.18, .16, 800); },
-  hit: () => { if (sfxGate("hit", 45)) { noise(.12, .3, 1100); tone(140, .12, "triangle", .3, -70); } },
-  kick: () => { if (sfxGate("kick", 45)) { noise(.17, .36, 900); tone(105, .2, "triangle", .4, -58); } },
-  sweep: () => { if (sfxGate("sweep", 45)) { noise(.2, .3, 650); tone(88, .24, "triangle", .34, -45); } },
-  block: () => { if (sfxGate("block", 60)) { tone(320, .08, "square", .12, -80); noise(.06, .12, 2400); } },
-  parry: () => { if (sfxGate("parry", 120)) { tone(880, .22, "sine", .25, 660); tone(1320, .3, "sine", .15, 440); } },
-  special: () => { if (sfxGate("special", 120)) { tone(520, .3, "sawtooth", .1, 640); noise(.28, .1, 2200); } },
-  super: () => { if (sfxGate("super", 200)) { tone(220, .6, "sawtooth", .16, 880); noise(.5, .14, 1600); } },
-  jump: () => { if (sfxGate("jump", 80)) tone(300, .14, "sine", .08, 240); },
-  ko: () => { if (sfxGate("ko", 400)) { noise(.65, .42, 700); tone(68, .75, "triangle", .42, -34); } },
-  select: () => { if (sfxGate("select", 70)) tone(880, .07, "square", .07, 180); },
-  // Seconda nota schedulata su Web Audio (niente setTimeout che spara
-  // nella scena successiva) e gate lungo: una conferma = un suono.
-  confirm: () => { if (sfxGate("confirm", 280)) { tone(660, .09, "square", .09); tone(990, .15, "square", .1, 0, .08); } },
-  back: () => { if (sfxGate("back", 180)) tone(440, .09, "square", .08, -160); },
+  swing: () => { if (sfxGate("swing", 60)) playSfx("swing", .55); },
+  swingHeavy: () => { if (sfxGate("swingHeavy", 60)) playSfx("swingHeavy", .7); },
+  hit: () => { if (sfxGate("hit", 45)) playSfx("hit", .95); },
+  kick: () => { if (sfxGate("kick", 45)) playSfx("kick", 1); },
+  sweep: () => { if (sfxGate("sweep", 45)) playSfx("sweep", .95); },
+  block: () => { if (sfxGate("block", 60)) playSfx("block", .8); },
+  parry: () => { if (sfxGate("parry", 120)) playSfx("parry", .85); },
+  special: () => { if (sfxGate("special", 120)) playSfx("special", .8); },
+  super: () => { if (sfxGate("super", 200)) playSfx("super", 1); },
+  jump: () => { if (sfxGate("jump", 80)) playSfx("jump", .5); },
+  ko: () => { if (sfxGate("ko", 400)) playSfx("ko", 1); },
+  select: () => { if (sfxGate("select", 70)) playSfx("select", .6); },
+  confirm: () => { if (sfxGate("confirm", 280)) playSfx("confirm", .75); },
+  back: () => { if (sfxGate("back", 180)) playSfx("back", .65); },
 };

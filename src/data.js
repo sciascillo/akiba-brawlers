@@ -91,9 +91,8 @@ export function arcadeOrderFor(idx, rng = Math.random) {
 }
 
 export const STAGES = [
-  // Akihabara Old: codice/asset conservati ma NASCOSTA e irraggiungibile
-  // per decisione di Francesco. Mai in StageSelect/Arcade/random/fallback.
-  { id:"akihabara-old", unlocked:false, hidden:true, playable:false, name:"Akihabara Old", sub:"秋葉原 • TOKYO", desc:"Vecchia Akihabara nascosta.", file:"assets/stages/akihabara.jpg", video:"assets/stages/akihabara-3d-loop.mp4", rain:0, tint:0xffffff },
+  // Akihabara Old: sbloccata come tutti gli stage (v1.3.9-alpha).
+  { id:"akihabara-old", unlocked:true, hidden:false, playable:true, name:"Akihabara Old", sub:"秋葉原 • TOKYO", desc:"Vecchia Akihabara nascosta.", file:"assets/stages/akihabara-new-poster.jpg", rain:0, tint:0xffffff },
   // Nuova Akihabara attiva: video-loop fornito da Francesco (maid
   // piccole a figura intera alla palizzata ai lati, centro libero,
   // treno Yamanote, passanti sullo sfondo, luci/schermi anime), senza
@@ -104,11 +103,11 @@ export const STAGES = [
   // bambino matsuri in basso a destra). frameScale/focusX tengono il
   // bambino visibile nel canvas 1280x720 senza deformare la scena.
   { id:"sensoji", unlocked:true, playable:true, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.05, focusX:1, rain:0, tint:0xffffff },
-  { id:"dotonbori", unlocked:false, name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
-  { id:"kabukicho", unlocked:false, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
-  { id:"denden", unlocked:false, name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
-  { id:"mitaka", unlocked:false, name:"Mitaka", sub:"三鷹 • TOKYO", desc:"La via delle lanterne al tramonto.", file:"assets/stages/mitaka.jpg", rain:0, tint:0xffe8c8 },
-  { id:"odaiba", unlocked:false, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-new-2.jpg", rain:0, tint:0xffffff },
+  { id:"dotonbori", unlocked:true, name:"Dotonbori Ponte", sub:"道頓堀 • OSAKA", desc:"Il canale e le insegne di Osaka.", file:"assets/stages/dotonbori-ponte.jpg", rain:.5, tint:0xcfe6ff },
+  { id:"kabukicho", unlocked:true, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
+  { id:"denden", unlocked:true, name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
+  { id:"mitaka", unlocked:true, name:"Mitaka", sub:"三鷹 • TOKYO", desc:"La via delle lanterne al tramonto.", file:"assets/stages/mitaka.jpg", rain:0, tint:0xffe8c8 },
+  { id:"odaiba", unlocked:true, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", rain:0, tint:0xffffff },
   // Training Room attiva: video fornito da Francesco (palestra bianca,
   // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
   // Selezionabile normalmente in StageSelect, ma obbligatoria e
@@ -116,10 +115,7 @@ export const STAGES = [
   { id:"training-room", unlocked:true, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", rain:0, tint:0xffffff },
 ];
 
-// Livelli sbloccati uno alla volta. Ora sono giocabili Akihabara,
-// Sensōji e Training Room: Akihabara Old è nascosta/irraggiungibile.
-// Mai usare la Old come fallback: resolve/random scelgono solo tra
-// gli sbloccati visibili.
+// v1.3.9-alpha: tutti gli stage sbloccati e selezionabili (Jameson).
 export const isStageHidden = i => !!STAGES[i]?.hidden;
 export const isStageUnlocked = i => !!STAGES[i]?.unlocked && !STAGES[i]?.hidden;
 export const visibleStageIndexes = () =>

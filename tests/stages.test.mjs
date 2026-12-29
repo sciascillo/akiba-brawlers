@@ -1,4 +1,4 @@
-// Regressione: Akihabara + Sensōji + Training Room sbloccati (v1.2.7).
+// v1.3.9-alpha: tutti gli stage sbloccati e selezionabili.
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,
@@ -11,11 +11,10 @@ const read = p => readFileSync(new URL(p, root), "utf8");
 let n = 0;
 const check = (name, cond) => { assert.ok(cond, name); console.log("OK  " + name); n++; };
 
-check("9 stage codificati: Old nascosta + Akihabara + Sensōji + 5 bloccati + Training Room", STAGES.length === 9);
-check("Akihabara Old nascosta, bloccata, non giocabile, asset conservati",
-  STAGES[0].id === "akihabara-old" && STAGES[0].name === "Akihabara Old" &&
-  STAGES[0].hidden === true && STAGES[0].unlocked === false &&
-  STAGES[0].playable === false && !!STAGES[0].file && !!STAGES[0].video);
+check("9 stage codificati, tutti sbloccati", STAGES.length === 9 && STAGES.every(st => st.unlocked && !st.hidden));
+check("Akihabara Old sbloccata e selezionabile",
+  STAGES[0].id === "akihabara-old" && STAGES[0].unlocked === true &&
+  !STAGES[0].hidden && !!STAGES[0].file);
 check("nuova Akihabara attiva: video/poster Francesco, tint neutro, niente comingSoon",
   STAGES[1].id === "akihabara" && STAGES[1].name === "Akihabara" &&
   STAGES[1].hidden === false && STAGES[1].unlocked === true &&
@@ -36,28 +35,27 @@ check("Training Room attiva e selezionabile: video/poster Francesco, tint neutro
   STAGES[8].file === "assets/stages/training-room-poster.jpg" &&
   STAGES[8].video === "assets/stages/training-room-loop.mp4" &&
   STAGES[8].tint === 0xffffff && trainingStageIdx() === 8 &&
-  JSON.stringify(unlockedStageIndexes()) === "[1,2,8]" &&
-  STAGES.filter(st => st.unlocked).map(st => st.id).join() === "akihabara,sensoji,training-room");
-check("StageSelect vede 8 stage (Training inclusa) e mai Akihabara Old",
-  JSON.stringify(visibleStageIndexes()) === "[1,2,3,4,5,6,7,8]" && isStageHidden(0));
-check("isStageUnlocked vero solo per Akihabara, Sensōji e Training Room",
-  STAGES.every((_, i) => isStageUnlocked(i) === (i === 1 || i === 2 || i === 8)) &&
+  JSON.stringify(unlockedStageIndexes()) === "[0,1,2,3,4,5,6,7,8]" &&
+  STAGES.filter(st => st.unlocked).length === 9);
+check("StageSelect vede tutti i 9 stage",
+  JSON.stringify(visibleStageIndexes()) === "[0,1,2,3,4,5,6,7,8]" && !isStageHidden(0));
+check("isStageUnlocked vero per tutti gli stage",
+  STAGES.every((_, i) => isStageUnlocked(i)) &&
   !isStageUnlocked(-1) && !isStageUnlocked(undefined));
-check("resolveStageIdx mai Old/bloccati: fallback Akihabara nuova, id validi",
-  [0, 3, 4, 5, 6, 7, undefined, null, 99, "x",
-   "akihabara-old"].every(i => resolveStageIdx(i) === 1) &&
+check("resolveStageIdx: tutti validi, fallback solo per invalidi",
+  [undefined, null, 99, "x"].every(i => resolveStageIdx(i) === 0) &&
+  resolveStageIdx(0) === 0 && resolveStageIdx(3) === 3 &&
+  resolveStageIdx("akihabara-old") === 0 &&
   resolveStageIdx(1) === 1 && resolveStageIdx(2) === 2 && resolveStageIdx(8) === 8 &&
   resolveStageIdx("akihabara") === 1 &&
   resolveStageIdx("sensoji") === 2 && resolveStageIdx("training-room") === 8);
-check("randomUnlockedStageIdx solo Akihabara/Sensōji/Training, mai Old/bloccati",
-  [0, .2, .32].every(r => randomUnlockedStageIdx(() => r) === 1) &&
-  [.34, .5, .65].every(r => randomUnlockedStageIdx(() => r) === 2) &&
-  [.67, .9, .99, 1].every(r => randomUnlockedStageIdx(() => r) === 8));
+check("randomUnlockedStageIdx tra tutti i 9 stage",
+  randomUnlockedStageIdx(() => 0) === 0 && randomUnlockedStageIdx(() => .99) === 8);
 check("Training forza Training Room, altre modalità rispettano la scelta",
   [0, 1, 2, 3, 8, undefined, "sensoji"].every(i => stageIdxForMode("training", i) === 8) &&
   stageIdxForMode("cpu", 8) === 8 && stageIdxForMode("cpu", 2) === 2 &&
   stageIdxForMode("cpu", 1) === 1 &&
-  stageIdxForMode("arcade", 0) === 1 && stageIdxForMode("2p", 8) === 8);
+  stageIdxForMode("arcade", 0) === 0 && stageIdxForMode("2p", 8) === 8);
 
 const menu = read("src/scenes/MenuScenes.js");
 const fight = read("src/scenes/FightScene.js");
