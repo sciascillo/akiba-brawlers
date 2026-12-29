@@ -99,7 +99,7 @@ const queueMenu = (scene, names) =>
 const queueHero = (scene, idx) => {
   // Hero di tutti i personaggi (roster completo sbloccato).
   const c = CHARS[idx] || CHARS[0];
-  return queueImage(scene, "hero-" + c.id, `assets/hero/${c.id}.webp`);
+  return queueImage(scene, "hero-" + c.id, c.hero || `assets/hero/${c.id}.webp`);
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
