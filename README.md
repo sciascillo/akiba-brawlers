@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.3.4-alpha
+# 🥊 Akiba Brawlers Alpha — v1.3.5-alpha
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,7 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.3.5-alpha — Ritratto sciascillo corretto e nuovo tema Enigmimmo**: ritratto e occhi di sciascillo aggiornati ai file v9 esistenti (niente più riquadro nero in selezione/HUD); tema di Enigmimmo sostituito con `assets/tema-enigmimmo-v2.mp3` (nome nuovo anti-cache).
 - **v1.3.4-alpha — Animazioni sciascillo A-D integrate**: nuovi frame
   idle/taunt/win/walk/walkback/dash/backdash/jump/land/crouch/pugni dalle
   clip approvate in `assets/clips/sciascillo/` (sheet + mirror rigenerati;

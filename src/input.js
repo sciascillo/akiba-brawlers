@@ -1,5 +1,5 @@
 // Input unificato: tastiera, gamepad PlayStation, touch (stato condiviso).
-import { audioInit } from "./audio.js?v=1.3.4-alpha";
+import { audioInit } from "./audio.js?v=1.3.5-alpha";
 
 export const P1 = { left:"KeyA", right:"KeyD", jump:"KeyW", crouch:"KeyS", punch:"KeyF", kick:"KeyG",
   special:"KeyH", super:"KeyU", throw:"KeyJ", dash:"ShiftLeft", taunt:"KeyT" };
