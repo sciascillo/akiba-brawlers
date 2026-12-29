@@ -105,6 +105,7 @@ class Obj {
     if (key.startsWith("stage-")) { this.width = 1493; this.height = 640; }
     if (key.startsWith("menu-")) { this.width = 880; this.height = 360; }
     if (key.startsWith("hero-")) { this.width = 430; this.height = 880; }
+    if (key === "logo-brawlers") { this.width = 880; this.height = 434; }
   }
   setOrigin() { return this; } setDepth() { return this; }
   setAlpha(a) { this.alpha = a; return this; }
@@ -112,6 +113,7 @@ class Obj {
   setScale(x, y = x) { this.scale = x; this.scaleX = x; this.scaleY = y; return this; }
   setDisplaySize(w, h) { this.displayWidth = w; this.displayHeight = h; return this; }
   setFlipX() { return this; } setTint() { return this; } clearTint() { return this; }
+  setAngle(a) { this.angle = a; return this; } setTintFill() { return this; }
   setStrokeStyle() { return this; } setFillStyle() { return this; }
   setInteractive() { return this; } setColor() { return this; }
   setText(t) { this.text = t; this.width = t.length * 10; return this; }
@@ -135,9 +137,9 @@ class SceneStub {
     this.time = { delayedCall: () => ({}) };
     this.input = { on() {} };
     this.events = { once() {} };
-    this.textures = { exists: k => k !== "logo-alpha",
-      get: k => ({ key: k === "logo-alpha" ? "__MISSING" : k, has: () => true,
-        add() {}, getSourceImage: () => ({ width: 600, height: 680 }) }) };
+    this.textures = { exists: () => true,
+      get: k => ({ key: k, has: () => true,
+        add() {}, getSourceImage: () => ({ width: 880, height: 434 }) }) };
     this.scale = { toggleFullscreen() { this.full = true; } };
     this.scene = { start: (k, data) => { this.started = k; this.startedData = data; } };
   }

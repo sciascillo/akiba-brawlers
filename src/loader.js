@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.2.8): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.2.9): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,7 +13,7 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, stage bloccati mai in
 // partita, legacy solo se una sheet manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.8";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.2.9";
 
 export const LOAD_WATCHDOG_MS = 8000;
 export const BOOT_DEADLINE_MS = 7000;
@@ -103,9 +103,9 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.2.8): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.2.9): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
-// logo e poster stage NON bloccano più il primo menu: fallback a codice
+// poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
 export const BOOT_MENU = ["menu-bg", "btn-main-arcade", "btn-main-versus-cpu",
   "btn-main-training", "btn-main-2-giocatori", "btn-main-cpu-vs-cpu",
@@ -114,9 +114,12 @@ export const BOOT_MENU = ["menu-bg", "btn-main-arcade", "btn-main-versus-cpu",
 
 export function queueBootAssets(scene) {
   let n = 0;
-  // Intro WebP leggera (49 KB invece di 385 KB PNG). Niente logo-alpha:
-  // assente in locale e non deve mai tenere in ostaggio il menu.
+  // Intro WebP leggera (49 KB invece di 385 KB PNG).
   n += queueImage(scene, "intro", "assets/intro-aislop-v2.webp");
+  // Logo AKIBA BRAWLERS trasparente (WebP alpha 880px, ~196 KB): la
+  // title screen lo anima in Phaser (slam/bagliore/pulsazione), niente
+  // GIF/WebM pesanti e niente problemi di alpha video su Safari.
+  n += queueImage(scene, "logo-brawlers", "assets/menu/logo-brawlers.webp");
   n += queueMenu(scene, BOOT_MENU);
   // Hero a figura intera ai lati del menu principale (sciascillo/Bass).
   for (const ci of [0, 1]) n += queueHero(scene, ci);

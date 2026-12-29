@@ -35,7 +35,9 @@ check("ombra solo in aria ancorata al suolo",
 check("stelle stordimento senza fillStar (assente in Phaser 3.60)", fight.includes("fillPoints(pts, true)") && !fight.includes("g.fillStar"));
 check("annuncio testo svanisce", fight.includes("targets: this.announceText, alpha: 0"));
 check("titolo campione con fit", menu.includes("winT.width > 1180"));
-check("logo con vincolo altezza", menu.includes("196 / img.height"));
+check("logo title animato con vincolo altezza", menu.includes("214 / 434") &&
+  menu.includes('"logo-brawlers"') && menu.includes("Back.easeOut") &&
+  loader.includes("assets/menu/logo-brawlers.webp"));
 check("canvas non forzato 100%x100%", !index.includes("#game canvas{width:100%;height:100%"));
 check("niente treno/TV/glow Akihabara disegnati a codice (video-sfondo)", !fight.includes("drawTrain") && !fight.includes("extra.tv") && !fight.includes("akibaGlows"));
 check("Akihabara usa video-sfondo 3D in loop", fight.includes("st.video") && fight.includes("pendingStageVideo") && fight.includes("vid.loop = true") && fight.includes("playStageVideo"));

@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.2.8: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.2.9: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -39,13 +39,14 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 14);
+  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 15);
   check(`Boot essenziale <1 MB (misurati ${(total / 1048576).toFixed(2)} MB, prima ~2,4 MB)`,
     total > 400_000 && total < 800_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
     !keys(s).some(k => /^(sheet-|sprites|atlas|hud-|ann-|spec-|eyes-)/.test(k)));
-  check("Boot niente stage/logo/decorazioni che bloccano il menu",
-    !keys(s).some(k => k.startsWith("stage-")) && !keys(s).includes("logo-alpha") &&
+  check("Boot niente stage/decorazioni che bloccano il menu, logo title incluso",
+    !keys(s).some(k => k.startsWith("stage-")) && keys(s).includes("logo-brawlers") &&
+    s.queued.some(([k, u]) => k === "logo-brawlers" && u === "assets/menu/logo-brawlers.webp") &&
     !keys(s).includes("maids") && !keys(s).includes("odaiba-sheet"));
   check("Boot hero solo sciascillo/Bass (lati menu), niente ritratti",
     keys(s).filter(k => k.startsWith("hero-")).sort().join() ===
@@ -215,11 +216,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.2.8 ovunque",
-    JSON.parse(read("package.json")).version === "1.2.8" &&
-    index.includes("v1.2.8") && !index.includes("v1.2.7") &&
-    index.includes("lib/phaser.min.js?v=1.2.8") &&
-    index.includes("src/main.js?v=1.2.8"));
+  check("versione 1.2.9 ovunque",
+    JSON.parse(read("package.json")).version === "1.2.9" &&
+    index.includes("v1.2.9") && !index.includes("v1.2.8") &&
+    index.includes("lib/phaser.min.js?v=1.2.9") &&
+    index.includes("src/main.js?v=1.2.9"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

@@ -60,6 +60,7 @@ class Obj {
   setPosition(x, y) { this.x = x; this.y = y; return this; }
   setRotation(r) { this.rotation = r; return this; }
   setFlipX() { return this; } setTint() { return this; } clearTint() { return this; } setBlendMode() { return this; }
+  setAngle(a) { this.angle = a; return this; } setTintFill() { return this; }
   setStrokeStyle() { return this; } setFillStyle() { return this; }
   setInteractive() { return this; } setText(t) { this.text = t; return this; }
   setColor() { return this; }
@@ -135,7 +136,7 @@ globalThis.Phaser = { Scene, BlendModes: { ADD: 1 },
 
 const menu = await import("../src/scenes/MenuScenes.js");
 const fightMod = await import("../src/scenes/FightScene.js");
-const data = await import("../src/data.js?v=1.2.8");
+const data = await import("../src/data.js?v=1.2.9");
 const tick = () => new Promise(r => setTimeout(r, 10));
 
 // 0) Intro -> Title robusta: input DOM, watchdog reale/update, asset esplosi.
@@ -237,7 +238,7 @@ check("data condivisa: Akihabara, Sensōji e Training Room sbloccati",
   await tick();
   check("video DOM differito muto loop playsInline",
     !!fight.stageVideo && fight.stageVideo.muted && fight.stageVideo.loop &&
-    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.2.8"));
+    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.2.9"));
   check("video DOM playing: opaco, poster/cielo nascosti",
     fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible && !fight.stageSky.visible);
   check("video DOM posizionato su area stage", !!fight.stageVideo.style.width && !!fight.stageVideo.style.left);

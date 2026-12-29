@@ -1,4 +1,4 @@
-// Scene menu v1.2.8 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.2.9 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
@@ -7,12 +7,12 @@
 // Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.8";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.8";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.8";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.2.9";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.2.9";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.2.9";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.8";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.2.9";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {
@@ -146,13 +146,32 @@ export function posterBg(scene, idx, opts = {}) {
 }
 
 export function logoOrText(scene, x, y, width) {
-  if (hasTex(scene, "logo-alpha")) {
-    const img = scene.add.image(x, y, "logo-alpha");
-    const base = Math.min(width / img.width, 196 / img.height); // mai sopra il menu
-    img.setScale(base);
-    // Logo che respira: scala/bob sottili e continui.
-    scene.tweens.add({ targets: img, scale: base * 1.018, y: y - 4,
-      duration: 2100, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
+  if (hasTex(scene, "logo-brawlers")) {
+    // Logo trasparente animato in-engine: slam d'ingresso con overshoot,
+    // scossa d'impatto, bagliore rosso, lampi di luce e pulsazione idle.
+    // Solo il logo, nessuna frase aggiunta.
+    const base = Math.min(width / 880, 214 / 434); // mai sopra il menu
+    const glow = scene.add.image(x, y, "logo-brawlers")
+      .setTint(0xff1a1a).setAlpha(0).setScale(base * 1.035).setDepth(29);
+    const img = scene.add.image(x, y, "logo-brawlers")
+      .setAlpha(0).setScale(base * 2.05).setAngle(-4).setDepth(30);
+    const flash = scene.add.image(x, y, "logo-brawlers")
+      .setTintFill(0xffffff).setAlpha(0).setScale(base).setDepth(31);
+    scene.tweens.add({ targets: img, alpha: 1, scale: base, angle: 0,
+      duration: 420, ease: "Back.easeOut",
+      onComplete: () => scene.cameras?.main?.shake?.(140, 0.004) });
+    scene.tweens.add({ targets: glow, alpha: .5, delay: 300, duration: 160,
+      ease: "Sine.easeOut",
+      onComplete: () => scene.tweens.add({ targets: glow, alpha: .14,
+        duration: 1400, ease: "Sine.easeInOut", yoyo: true, repeat: -1 }) });
+    for (const delay of [680, 2050])
+      scene.tweens.add({ targets: flash, alpha: .32, delay, duration: 110,
+        ease: "Sine.easeInOut", yoyo: true });
+    // Pulsazione idle dopo lo slam: scala/bob sottili e continui.
+    scene.tweens.add({ targets: [img, flash], scale: base * 1.018, y: y - 4,
+      delay: 480, duration: 2100, ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
+    scene.tweens.add({ targets: glow, y: y - 4, delay: 480, duration: 2100,
+      ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     return img;
   }
   // Titolo ricreato come nel mockup approvato (niente attesa logo).
@@ -438,7 +457,7 @@ export class TitleScene extends Phaser.Scene {
       this.add.text(1095, 30, "PLAYER 1: PRESS START", { fontFamily: FONT,
         fontSize: "16px", color: "#ffffff" }).setOrigin(.5);
     });
-    safe("logo Title", () => logoOrText(this, W/2, 104, 560));
+    safe("logo Title", () => logoOrText(this, W/2, 108, 440));
     this.descText = safe("descrizione Title", () =>
       plateText(this, W/2, 652, 760, 36, "",
         { font: "Arial, sans-serif", fontSize: 18, color: "#dce8f5" }).text) ||
