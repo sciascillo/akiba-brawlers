@@ -1,5 +1,5 @@
 // Regressione video-stage: Akihabara + Sensōji + Training Room attivi
-// in loop senza audio (v1.2.7), Akihabara Old nascosta, fallback poster,
+// in loop senza audio (v1.3.0-alpha), Akihabara Old nascosta, fallback poster,
 // pausa/blur/visibility, destroy senza leak, menu non bloccato.
 import assert from "node:assert";
 import { readFileSync, existsSync, statSync } from "node:fs";

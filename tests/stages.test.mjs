@@ -1,4 +1,4 @@
-// Regressione: Akihabara + Sensōji + Training Room sbloccati (v1.2.7).
+// Regressione: Akihabara + Sensōji + Training Room sbloccati (v1.3.0-alpha).
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,
