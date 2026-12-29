@@ -84,7 +84,7 @@ check("glow con isteresi di visibilita'",
 check("build_sheets.py riproducibile presente",
   existsSync(new URL("tools/build_sheets.py", root)) &&
   read("tools/build_sheets.py").includes("SEQUENCES"));
-check("build_sheets stabilizza le ancore (centroide costante, v1.3.0-alpha)",
+check("build_sheets stabilizza le ancore (centroide costante, v1.3.1-alpha)",
   read("tools/build_sheets.py").includes("stabilize_anchors") &&
   read("tools/build_sheets.py").includes("STABILIZE_ANIMS"));
 // Ancore stabilizzate negli atlas: ax Zechs walk/walkback corretti

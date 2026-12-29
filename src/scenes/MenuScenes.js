@@ -9,12 +9,12 @@
 // Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.0-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.0-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.0-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.1-alpha";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.1-alpha";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.1-alpha";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.0-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.1-alpha";
 
 const FONT = "Arial Black, Arial, sans-serif";
 // Lettering condensato italic stile MvC3 (font di sistema, nessun asset).

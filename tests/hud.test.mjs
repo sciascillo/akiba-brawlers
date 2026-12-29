@@ -88,8 +88,8 @@ check("piastra nome copre PLAYER 1/2 stampato e ombra",
 check("nome reale centrato su piastra con shrink nomi lunghi",
   fight.includes("i === 0 ? 176 : W - 176, 32") &&
   fight.includes("if (t.width > 154 && t.setFontSize)"));
-check("versione 1.3.0-alpha coerente", read("package.json").includes('"1.3.0-alpha"') &&
-  read("index.html").includes("v1.3.0-alpha") && fight.includes("?v=1.3.0-alpha"));
+check("versione 1.3.1-alpha coerente", read("package.json").includes('"1.3.1-alpha"') &&
+  read("index.html").includes("v1.3.1-alpha") && fight.includes("?v=1.3.1-alpha"));
 check("Training: mosse e combo a schermo con speciale/ultra del personaggio",
   fight.includes("trainingMovesText") && fight.includes("MOSSE —") &&
   fight.includes("COMBO") && fight.includes("F→F→G") &&

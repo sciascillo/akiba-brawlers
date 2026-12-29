@@ -203,17 +203,19 @@ check("Select Training step1 -> Versus diretto, stage Training Room forzato",
   selT.started === "Versus" && selT.registry.get("stageIdx") === 8);
 
 const stage = new scenes.StageSelectScene(); stage.create();
-check("StageSelect: 8 card, Old assente, Akihabara+Sensōji+Training attivi",
+check("StageSelect: 8 card, Old assente, Akihabara+Sensōji+Odaiba+Training attivi",
   stage.cards.length === 8 &&
   stage.cards.map(c => c.stageIdx).join() === "1,2,3,4,5,6,7,8" &&
-  stage.cards.map(c => c.locked).join() === "false,false,true,true,true,true,true,false" &&
+  stage.cards.map(c => c.locked).join() === "false,false,true,true,true,true,false,false" &&
   stage.cursor === 1 && stage.cursorPos === 0);
 stage.cursorPos = 2; stage.cursor = 3; stage.refresh(); stage.confirm();
 check("stage bloccato non confermabile, messaggio chiaro",
   !stage.started && !stage.confirmed &&
   stage.lockMsg.text.includes("bloccato, in arrivo"));
 stage.cursorPos = 6; stage.cursor = 7; stage.refresh(); stage.confirm();
-check("altri stage bloccati non confermabili", !stage.started && !stage.confirmed);
+check("Odaiba confermabile in StageSelect -> Versus", stage.started === "Versus" &&
+  stage.confirmed && stage.registry.get("stageIdx") === 7);
+stage.started = null; stage.confirmed = false;
 stage.cursorPos = 7; stage.cursor = 8; stage.refresh(); stage.confirm();
 check("Training Room selezionabile in StageSelect -> Versus", stage.started === "Versus" &&
   stage.confirmed && stage.registry.get("stageIdx") === 8);

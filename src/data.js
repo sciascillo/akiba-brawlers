@@ -104,7 +104,11 @@ export const STAGES = [
   { id:"kabukicho", unlocked:false, name:"Kabukicho Gate", sub:"歌舞伎町 • SHINJUKU", desc:"Sotto l'arco rosso di Kabukicho.", file:"assets/stages/kabukicho-gate.jpg", rain:.25, tint:0xffd7d7 },
   { id:"denden", unlocked:false, name:"Den Den Town", sub:"日本橋 • OSAKA", desc:"La torre LED sopra Nipponbashi.", file:"assets/stages/den-den-town.jpg", rain:0, tint:0xd8f4ff },
   { id:"mitaka", unlocked:false, name:"Mitaka", sub:"三鷹 • TOKYO", desc:"La via delle lanterne al tramonto.", file:"assets/stages/mitaka.jpg", rain:0, tint:0xffe8c8 },
-  { id:"odaiba", unlocked:false, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-new-2.jpg", rain:0, tint:0xffffff },
+  // Odaiba attiva: video-loop definitivo fornito da Ivanelle (Gundam
+  // Unicorn che si chiude e si ritrasforma in Destroy Mode, folla ai
+  // piedi, arena in primo piano libera), senza audio. 21:9: cover
+  // centrata di default (focusX .5), Gundam al centro del canvas.
+  { id:"odaiba", unlocked:true, playable:true, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-poster.jpg", video:"assets/stages/odaiba-loop.mp4", focusX:.5, rain:0, tint:0xffffff },
   // Training Room attiva: video fornito da Francesco (palestra bianca,
   // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
   // Selezionabile normalmente in StageSelect, ma obbligatoria e
@@ -113,7 +117,7 @@ export const STAGES = [
 ];
 
 // Livelli sbloccati uno alla volta. Ora sono giocabili Akihabara,
-// Sensōji e Training Room: Akihabara Old è nascosta/irraggiungibile.
+// Sensōji, Odaiba e Training Room: Akihabara Old è nascosta/irraggiungibile.
 // Mai usare la Old come fallback: resolve/random scelgono solo tra
 // gli sbloccati visibili.
 export const isStageHidden = i => !!STAGES[i]?.hidden;
