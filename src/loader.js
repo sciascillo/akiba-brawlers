@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.35): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.36): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.35";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.36";
 
-// Fix cache v1.35: sheet/ritratti/hero/occhi/speciali caricati con
+// Fix cache v1.36: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=1.35";
+export const ASSET_V = "?v=1.36";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -110,7 +110,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.35): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.36): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -332,8 +332,14 @@ export function registerPortraitFrames(scene, charIdx) {
     por.add("hud", 0, 0, Math.min(24, s.height - hh), s.width, hh);
   }
   if (!por.has("menu-thumb")) {
-    const ch = Math.min(s.height, s.width / (148 / 132));
-    por.add("menu-thumb", 0, 0, Math.min(30, s.height - ch), s.width, ch);
+    // Card selezione v1.36: primo piano del volto (crop per personaggio
+    // in data.js faceCrop), niente mezzo busto.
+    const f = c.faceCrop;
+    if (f) por.add("menu-thumb", 0, f.x, f.y, f.w, f.h);
+    else {
+      const ch = Math.min(s.height, s.width / (148 / 132));
+      por.add("menu-thumb", 0, 0, Math.min(30, s.height - ch), s.width, ch);
+    }
   }
 }
 

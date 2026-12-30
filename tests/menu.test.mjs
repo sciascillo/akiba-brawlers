@@ -98,6 +98,9 @@ check("online/challenges bloccati nel menu principale centrale",
 check("selezione: pannelli P1/P2, griglia e passo avversario",
   menu.includes("sidePanel(178") && menu.includes("sidePanel(1102") &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
+check("card selezione primo piano volto faceCrop v1.36",
+  (read("src/data.js").match(/faceCrop:\{x:/g) || []).length === 6 &&
+  loader.includes("c.faceCrop") && menu.includes("c.faceCrop"));
 check("voce scegli-eroe solo step0", menu.includes('if (this.step === 0) voice("scegli-eroe")'));
 check("Versus: timer/watchdog/skip intatti",
   menu.includes("this.time.delayedCall(2600, go)") &&

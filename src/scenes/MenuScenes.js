@@ -1,18 +1,18 @@
-// Scene menu v1.35 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.36 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
 // Personaggi: roster completo sbloccato (mirror inclusi).
-// Stage: solo i 4 reali con video-loop (v1.35), tutti giocabili.
+// Stage: solo i 4 reali con video-loop (v1.36), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.35";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.35";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.35";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.36";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.36";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.36";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.35";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.36";
 
 const FONT = "Bangers, 'Archivo Black', sans-serif";
 const FONT_UI = "Rajdhani, sans-serif";
@@ -36,7 +36,7 @@ function safe(label, fn, fallback = null) {
 const safeAudio = () => safe("audioInit", () => audioInit());
 
 
-/** Pannello vetro diagonale next-gen (mockup v1.35). */
+/** Pannello vetro diagonale next-gen (mockup v1.36). */
 export function glassPanel(scene,x,y,w,h,accent=0xff2233,alpha=.97){
  const s=Math.min(28,h*.45), pts=[{x:x-w/2+s,y:y-h/2},{x:x+w/2,y:y-h/2},{x:x+w/2-s,y:y+h/2},{x:x-w/2,y:y+h/2}];
  try{
@@ -235,7 +235,7 @@ export class MenuList {
         scene.tweens.add({ targets: glow, alpha: .38, duration: 560,
           ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
       }
-      // Title v1.35: voci come testo Bangers su placche quasi opache,
+      // Title v1.36: voci come testo Bangers su placche quasi opache,
       // niente immagini bottone vecchie scure/illeggibili sul vetro.
       let plate = opts.textOnly ? null :
         it.asset ? fitImage(scene, cx, cy, it.asset, w, Math.max(ph, rowH + 18)) : null;
@@ -752,13 +752,17 @@ export class SelectScene extends Phaser.Scene {
       const locked = !isCharUnlocked(i);
       const x = 640 + (i - (CHARS.length - 1) / 2) * 126;
       const y = 330;
-      // Frame thumb 148x132 ritagliato dal ritratto (solo frame texture,
-      // asset sprite/atlas intatti): facce piene nella griglia centrale.
+      // Frame thumb ritagliato sul volto (v1.36, faceCrop in data.js):
+      // primo piano nelle card, niente mezzo busto.
       const tex = this.textures.get("portrait-" + c.id);
       if (tex.key !== "__MISSING" && !tex.has("menu-thumb")) {
-        const s = tex.getSourceImage(), ratio = 148 / 132;
-        const ch = Math.min(s.height, s.width / ratio);
-        tex.add("menu-thumb", 0, 0, Math.min(30, s.height - ch), s.width, ch);
+        const s = tex.getSourceImage(), f = c.faceCrop;
+        if (f) tex.add("menu-thumb", 0, f.x, f.y, f.w, f.h);
+        else {
+          const ratio = 148 / 132;
+          const ch = Math.min(s.height, s.width / ratio);
+          tex.add("menu-thumb", 0, 0, Math.min(30, s.height - ch), s.width, ch);
+        }
       }
       const glow = menuImage(this, x, y, "menu-btn-glow", 150, 176);
       if (glow) glow.setAlpha(.85).setVisible(false);
@@ -898,7 +902,7 @@ export class SelectScene extends Phaser.Scene {
   }
 }
 
-// StageSelect v1.35: 4 card grandi in fila (una per stage
+// StageSelect v1.36: 4 card grandi in fila (una per stage
 // reale), centrate nel canvas 1280x720. Navigazione con wrap:
 // sinistra/su = precedente, destra/giu' = successivo (tastiera
 // frecce/WASD e gamepad D-pad/analogico via pollPads), mouse/touch

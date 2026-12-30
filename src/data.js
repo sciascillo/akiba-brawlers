@@ -27,27 +27,27 @@ export const CHARS = [
   { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
     accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
-    portrait:"assets/portraits/sciascillo-v9.png", eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v3.mp3", },
+    portrait:"assets/portraits/sciascillo-v9.png", faceCrop:{x:118,y:18,w:270,h:244}, eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v3.mp3", },
   { id:"bass", unlocked:true, name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
     accent:0xff2233, accentCss:"#ff2233", scale:0.91, speed:1.13, power:.96, jump:1.09, maxHp:96,
-    portrait:"assets/portraits/bass-v5.png", eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass-v2.mp3", },
+    portrait:"assets/portraits/bass-v5.png", faceCrop:{x:157,y:18,w:270,h:244}, eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass-v2.mp3", },
   { id:"zechs", unlocked:true, name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
     special:"La cometa rossa", super:"Impatto della colonia", quote:"Brucia. Come i tuoi piani.",
     accent:0xff6a2e, accentCss:"#ff6a2e", scale:0.89, speed:1.0, power:1.09, jump:1.0, maxHp:106,
-    portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs-v135.mp3", },
+    portrait:"assets/portraits/zechs-v5.png", faceCrop:{x:186,y:8,w:270,h:244}, eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs-v135.mp3", },
   { id:"momo", unlocked:true, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:0.89, speed:1.02, power:1.05, jump:1.0, maxHp:104,
-    portrait:"assets/portraits/momo-v7.png", eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3", },
+    portrait:"assets/portraits/momo-v7.png", faceCrop:{x:195,y:14,w:270,h:244}, eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3", },
   { id:"enigmimmo", unlocked:true, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
     accent:0xb44dff, accentCss:"#b44dff", scale:0.89, speed:1.05, power:1.0, jump:1.05, maxHp:100,
-    portrait:"assets/portraits/enigmimmo-v7.png", eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo-v2.mp3", },
+    portrait:"assets/portraits/enigmimmo-v7.png", faceCrop:{x:161,y:12,w:270,h:244}, eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo-v2.mp3", },
   { id:"ciel", unlocked:true, name:"Ciel", title:"La segreta", desc:"Capelli blu, fiamme viola e un gattone.",
     special:"Nobu!", super:"Nobu, pensaci tu", quote:"Nobu, pensaci tu.",
     accent:0x7a5cff, accentCss:"#7a5cff", scale:0.91, speed:1.08, power:1.02, jump:1.06, maxHp:102,
-    portrait:"assets/portraits/ciel-v1.png", eyes:"assets/eyes/ciel-v1.jpg", theme:"assets/tema-ciel.mp3", },
+    portrait:"assets/portraits/ciel-v1.png", faceCrop:{x:232,y:16,w:270,h:244}, eyes:"assets/eyes/ciel-v1.jpg", theme:"assets/tema-ciel.mp3", },
 ];
 
 // Tutti i personaggi condividono le sequenze semantiche delle nuove sheet;
@@ -82,7 +82,7 @@ export function arcadeOrderFor(idx, rng = Math.random) {
   return [...others, me];
 }
 
-// Stage reali (v1.35): solo i 4 sfondi rifatti con video-loop
+// Stage reali (v1.36): solo i 4 sfondi rifatti con video-loop
 // funzionante e poster coerente. Niente doppioni statici ne' poster
 // generati di riempimento: ogni stage qui e' visibile, sbloccato e
 // giocabile in StageSelect, Arcade/random e Versus.

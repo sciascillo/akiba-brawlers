@@ -1,4 +1,4 @@
-// v1.35: pulizia stage, solo i 4 reali con video-loop.
+// v1.36: pulizia stage, solo i 4 reali con video-loop.
 import assert from "node:assert";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,

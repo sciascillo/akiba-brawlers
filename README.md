@@ -2,7 +2,7 @@
   <img src="assets/menu/logo-animato.gif" alt="Akiba Brawlers" width="760">
 </p>
 
-<h1 align="center">🥊 Akiba Brawlers — v1.35</h1>
+<h1 align="center">🥊 Akiba Brawlers — v1.36</h1>
 
 <p align="center">
   <img src="assets/menu/social-preview.png" alt="Akiba Brawlers — locandina" width="100%">
@@ -74,7 +74,9 @@ Parata perfetta con un tocco indietro al momento giusto.
 
 ## Changelog
 
-- **v1.35 — Gioco in alto e menu scoperto**: pagina con hero compatta e
+- **v1.36 — Primi piani volti nella selezione**: card di selezione personaggio con ritratti ravvicinati sul volto per tutti e 6 i lottatori, niente più mezzo busto nelle card.
+- **v1.35 — Barriere e musiche**: barriere di parata personalizzate per personaggio, nuova musica start menu, Select Your Hero e tema Zechs.
+- **v1.34 — Gioco in alto e menu scoperto**: pagina con hero compatta e
   sezione gioco subito sotto, a larghezza piena; su mobile niente più gioco
   piccolo in fondo, pulsante schermo intero evidente. Corretto il pannello
   menu Title che copriva le voci (rettangolo nero): voci ora sopra il
