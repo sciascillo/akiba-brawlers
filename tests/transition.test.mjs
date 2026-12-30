@@ -97,7 +97,7 @@ class Scene {
     this.add = {
       image: (x, y, k, f) => {
         if (failAnnVs && k === "ann-vs") throw new Error("ann-vs esploso");
-        if (failMenuAssets && (k === "intro" || k.startsWith("menu-") || k.startsWith("hero-")))
+        if (failMenuAssets && (k.startsWith("menu-") || k.startsWith("hero-")))
           throw new Error("asset menu esploso " + k);
         return new Obj("image", x, y, k, f);
       },
@@ -136,33 +136,13 @@ globalThis.Phaser = { Scene, BlendModes: { ADD: 1 },
 
 const menu = await import("../src/scenes/MenuScenes.js");
 const fightMod = await import("../src/scenes/FightScene.js");
-const data = await import("../src/data.js?v=1.3.11-alpha");
+const data = await import("../src/data.js?v=1.31-alpha");
 const tick = () => new Promise(r => setTimeout(r, 10));
 
-// 0) Intro -> Title robusta: input DOM, watchdog reale/update, asset esplosi.
-{
-  const intro = new menu.IntroScene();
-  intro.create();
-  check("Intro arma watchdog reale e listener DOM", !!intro.introWatchdog &&
-    !!windowHandlers.keydown && !!windowHandlers.pointerdown);
-  windowHandlers.keydown({ code: "Enter" });
-  check("Intro Invio DOM -> Title, listener rimossi", intro.started === "Title" &&
-    !windowHandlers.keydown && !windowHandlers.pointerdown);
-}
-{
-  const intro = new menu.IntroScene();
-  intro.create();
-  windowHandlers.pointerdown();
-  check("Intro pointer/touch DOM -> Title", intro.started === "Title");
-}
+// 0) Niente schermata Intro slop: Boot va diretto a Title.
+check("IntroScene rimossa dal menu", !("IntroScene" in menu));
 {
   failMenuAssets = true;
-  const intro = new menu.IntroScene();
-  intro.create(); // intro/START esplodono: fallback testo + watchdog
-  check("Intro asset esplosi: watchdog resta armato", !!intro.introWatchdog && !intro.started);
-  intro.introStartedAt = Date.now() - 4000;
-  intro.update();
-  check("Intro asset esplosi + clock fermo: update/watchdog -> Title", intro.started === "Title");
   const title = new menu.TitleScene();
   title.create(); // sfondo/hero/bottoni esplodono: menu testuale essenziale
   failMenuAssets = false;
@@ -238,7 +218,7 @@ check("data condivisa: 4 stage reali, tutti sbloccati",
   await tick();
   check("video DOM differito muto loop playsInline",
     !!fight.stageVideo && fight.stageVideo.muted && fight.stageVideo.loop &&
-    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.3.11-alpha"));
+    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.31-alpha"));
   check("video DOM playing: opaco, poster/cielo nascosti",
     fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible && !fight.stageSky.visible);
   check("video DOM posizionato su area stage", !!fight.stageVideo.style.width && !!fight.stageVideo.style.left);

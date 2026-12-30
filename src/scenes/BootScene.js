@@ -1,11 +1,11 @@
-// Boot essenziale (v1.3.11-alpha): intro WebP + sfondo menu + 9 bottoni
+// Boot essenziale (v1.31-alpha): sfondo menu + 9 bottoni
 // centrali + hero sciascillo/Bass (<1 MB). Scadenza dura 7s: se un
 // asset si appende, si entra nel menu con fallback a codice invece di
 // restare su canvas blu vuoto. Il resto si carica per schermata.
-import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=1.3.11-alpha";
-import { installKeyboard } from "../input.js?v=1.3.11-alpha";
+import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=1.31-alpha";
+import { installKeyboard } from "../input.js?v=1.31-alpha";
 import { beginSceneLoad, queueBootAssets, ensureGeneratedTextures,
-  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=1.3.11-alpha";
+  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=1.31-alpha";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -66,7 +66,7 @@ export class BootScene extends Phaser.Scene {
   }
   create() {
     // Se la scadenza aveva già mandato al menu, il complete tardivo del
-    // loader non deve riaprire Intro sopra il menu.
-    this.leaveBoot("Intro");
+    // loader non deve riaprire Title sopra il menu.
+    this.leaveBoot("Title");
   }
 }

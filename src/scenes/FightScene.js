@@ -1,17 +1,17 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, LEGACY_ANIM_ALIAS, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.3.11-alpha";
-import { Match } from "../game/match.js?v=1.3.11-alpha";
-import { aiInput } from "../game/ai.js?v=1.3.11-alpha";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.3.11-alpha";
-import { audioInit, sfx, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.3.11-alpha";
-import { pingpongIndex, breath } from "../game/anim.js?v=1.3.11-alpha";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.31-alpha";
+import { Match } from "../game/match.js?v=1.31-alpha";
+import { aiInput } from "../game/ai.js?v=1.31-alpha";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.31-alpha";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.31-alpha";
+import { pingpongIndex, breath } from "../game/anim.js?v=1.31-alpha";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
-  registerLegacyFrames, registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.3.11-alpha";
+  registerPortraitFrames,
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.31-alpha";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
-  momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2] };
+  momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
 
 const FONT = "Arial Black, Arial, sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -67,13 +67,9 @@ export class FightScene extends Phaser.Scene {
     // Frame sheet/legacy/ritratti del match scelto.
     registerSheetFrames(this, this.chosen[0], false);
     registerSheetFrames(this, this.chosen[1], this.chosen[0] === this.chosen[1]);
-    registerLegacyFrames(this, false);
-    registerLegacyFrames(this, true);
     this.chosen.forEach(ci => registerPortraitFrames(this, ci));
     this.paused = false;
     this.showHitbox = false;
-    this.timeMs = 0;
-    this.akibaIdx = 0; this.akibaNext = 0;
     this.specialBanner = null;
 
     this.buildStage();
@@ -88,6 +84,9 @@ export class FightScene extends Phaser.Scene {
       hooks: {
         sparks: (x, y, color, n, power) => this.sparks(x, y, color, n, power),
         ring: (x, y, color, r) => this.ring(x, y, color, r),
+        impact: (x, y, color, heavy) => this.impact(x, y, color, heavy),
+        parryFx: (x, y) => this.parryFx(x, y),
+        shockwave: (x, y, color, big) => this.shockwave(x, y, color, big),
         floater: (x, y, text, color, size) => this.floater(x, y, text, color, size),
         rgbSplit: f => { this.afterimage(f, 0xff2233, .5, -9); this.afterimage(f, 0x33ddff, .5, 9); },
         afterimage: (f, tint, alpha) => this.afterimage(f, tint, alpha, 0),
@@ -96,7 +95,7 @@ export class FightScene extends Phaser.Scene {
         announce: txt => this.announce(txt),
         counter: side => this.showCounter(side),
         projectileSpawn: (p, f) => this.spawnProjectileView(p, f),
-        projectileDestroy: p => { if (p.sprite) { p.sprite.destroy(); p.sprite = null; } },
+        projectileDestroy: p => { if (p.sprite) { p.sprite.destroy(); p.sprite = null; } if (p.shadowSprite) { p.shadowSprite.destroy(); p.shadowSprite = null; } },
         clearProjectiles: () => this.projLayer.removeAll(true),
       },
     });
@@ -153,10 +152,15 @@ export class FightScene extends Phaser.Scene {
     const cover = st.frameScale
       ? (W / img.width) * st.frameScale
       : Math.max(W / img.width, H / img.height);
-    const bw = img.width * cover, bh = img.height * cover;
+    const bw = img.width * cover * 1.06, bh = img.height * cover * 1.06; // margine parallax
     img.setDisplaySize(bw, bh);
     img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2);
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
+    this.stageBaseX = img.x; this.parallaxX = 0;
+    this.groundOffset = (st.groundY ?? GROUND) - GROUND;
+    this.stageFg = this.textures.exists("stage-fg-" + st.id)
+      ? this.add.image(-32, 0, "stage-fg-" + st.id).setOrigin(0, 0).setDepth(35).setAlpha(.9)
+      : null;
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
     // NON avviare qui il video: in Phaser 3.60 load.start() processa il
@@ -193,17 +197,20 @@ export class FightScene extends Phaser.Scene {
     const hasSheet = this.textures.exists(texKey) &&
       this.textures.get(texKey).key !== "__MISSING" &&
       this.textures.get(texKey).has("idle_0");
-    const glow = this.add.image(0, 0, hasSheet ? texKey : "sprites",
+    const glow = this.add.image(0, 0, hasSheet ? texKey : "dot",
       hasSheet ? "idle_0" : undefined)
       .setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setVisible(false);
-    const sprite = this.add.image(0, 0, hasSheet ? texKey : "sprites",
+    const sprite = this.add.image(0, 0, hasSheet ? texKey : "dot",
       hasSheet ? "idle_0" : undefined);
     const shield = this.add.graphics();
+    const shieldImg = this.textures.exists("fx-block-shield")
+      ? this.add.image(0, -190, "fx-block-shield").setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+      : null;
     // Depth fissa per lato (mai riordinata per x): quando i lottatori si
     // incrociano/sovrappongono l'ordine di disegno non si inverte a
     // frame alterni, niente lampeggiamento da z-order.
-    const root = this.add.container(side === 0 ? 340 : 940, GROUND, [shadow, glow, sprite, shield]).setDepth(20 + side);
-    return { root, sprite, glow, shadow, shield };
+    const root = this.add.container(side === 0 ? 340 : 940, GROUND, shieldImg ? [shadow, glow, sprite, shieldImg, shield] : [shadow, glow, sprite, shield]).setDepth(20 + side);
+    return { root, sprite, glow, shadow, shield, shieldImg };
   }
   // Frame semantico dalle nuove sheet: ogni stato/attacco/combo ha la sua
   // sequenza dedicata (walkback, super, dizzy, ko a terra, combo...).
@@ -242,29 +249,6 @@ export class FightScene extends Phaser.Scene {
     const rate = (BREATH[f.c.id] || [2.2])[0];
     return A.idle[pingpongIndex(t * rate * 1.15 + f.side * 2, A.idle.length)];
   }
-  // Fallback atlas originale (indici numerici) se la sheet manca.
-  legacyFrameFor(f) {
-    const A = f.c.animLegacy, t = this.match.time;
-    if (f.ko) return f.c.id === "sciascillo" ? A.ko[0] : A.hurt[A.hurt.length - 1];
-    if (f.winPose) return A.win[0];
-    if (f.hurtT > 0 || f.dizzyT > 0) return A.hurt[f.hurtT > .12 ? 0 : A.hurt.length - 1];
-    if (f.attack) {
-      const frames = A[LEGACY_ANIM_ALIAS[f.attack] || f.attack] || A.punch;
-      const a = ATK[f.attack];
-      let idx = clamp(Math.floor(f.attackT / a.dur * frames.length), 0, frames.length - 1);
-      if (["punch2","cpunch2","retreatpunch"].includes(f.attack)) idx = frames.length - 1 - idx;
-      return frames[idx];
-    }
-    if (f.y < GROUND - 1) return A.jump.length === 1 ? A.jump[0] : (f.vy < 0 ? A.jump[0] : A.jump[A.jump.length - 1]);
-    if (f.blockPose || f.blockT > 0) return A.block[0];
-    if (f.crouch && f.y >= GROUND - 1)
-      return A.crouch[pingpongIndex(t * 2.2 + f.side, A.crouch.length)];
-    if (f.tauntT > 0) return A.taunt[0];
-    if (f.state === "walk" || f.state === "walkback" || f.dashT > 0)
-      return A.walk[pingpongIndex(f.walkPhase, A.walk.length)];
-    const rate = (BREATH[f.c.id] || [2.2])[0];
-    return A.idle[pingpongIndex(t * rate * 1.15 + f.side * 2, A.idle.length)];
-  }
   drawFighter(f, view, dt = 1/60) {
     const mirror = f.side === 1 && this.match.fighters[0] && this.match.fighters[0].charIdx === f.charIdx;
     const sheet = this.sheetFor(f, mirror);
@@ -275,12 +259,8 @@ export class FightScene extends Phaser.Scene {
       fr = sheet.atlas[frameName] || sheet.atlas.idle_0;
       if (!sheet.atlas[frameName]) frameName = "idle_0";
     } else {
-      // Fallback: atlas originale del principale.
-      texKey = mirror ? "sprites-mirror" : "sprites";
-      const atlas = this.cache.json.get(mirror ? "atlas-mirror" : "atlas") || {};
-      const frame = this.legacyFrameFor(f);
-      frameName = (mirror ? "fm-" : "f-") + `${f.c.id}_${frame}`;
-      fr = atlas[`${f.c.id}_${frame}`] || atlas[`${f.c.id}_0`] || [0, 0, 100, 160, 50];
+      // Sheet mancante: placeholder trasparente, niente atlas legacy rotto.
+      texKey = "dot"; frameName = undefined; fr = [0, 0, 100, 160, 50];
     }
     const [x, y, w, h, ax] = fr;
     const grounded = f.y >= GROUND - 1;
@@ -341,21 +321,27 @@ export class FightScene extends Phaser.Scene {
     // ADD non poppa/oscilla quando i lottatori sono vicini.
     view.glow.alpha += (glowTarget - view.glow.alpha) * Math.min(1, dt * 14);
     view.glow.setVisible(glowTarget > 0 || view.glow.alpha > .02);
-    view.root.setPosition(f.x, f.y);
+    view.root.setPosition(f.x, f.y + (this.groundOffset || 0));
     // Ombra solo in aria (a terra la sprite ha già la sua) e ancorata al
     // suolo, non incollata sotto il lottatore che salta.
     const air = GROUND - f.y;
-    view.shadow.setVisible(air > 10);
+    view.shadow.setVisible(true); // ombra a terra sempre: niente piedi galleggianti
     view.shadow.setPosition(0, air + 14);
-    view.shadow.setAlpha(clamp(.4 - air / 1100, .1, .4));
+    view.shadow.setAlpha(air > 10 ? clamp(.4 - air / 1100, .1, .4) : .5);
     const shScale = clamp(1 - air / 700, .4, 1);
     view.shadow.setDisplaySize(172 * shScale, 28);
     const g = view.shield; g.clear();
-    if ((f.blockPose || f.blockT > 0) && !f.ko) {
-      g.lineStyle(6, f.blockT > 0 ? 0x7cfc98 : 0x54d8ff, .9);
-      g.beginPath();
-      g.arc(f.facing * 30, -190, 104, f.facing > 0 ? -.95 : Math.PI - .95, f.facing > 0 ? .95 : Math.PI + .95, false);
-      g.strokePath();
+    if (view.shieldImg) {
+      const on = (f.blockPose || f.blockT > 0) && !f.ko;
+      view.shieldImg.setVisible(on);
+      if (on) {
+        const pop = f.blockT > 0 ? 1 + f.blockT * .8 : 1;
+        view.shieldImg.setPosition(f.facing * 82, -190);
+        view.shieldImg.setDisplaySize(150 * pop, 300 * pop);
+        view.shieldImg.setFlipX(f.facing < 0);
+        view.shieldImg.setTint(f.blockT > 0 ? 0x7cfc98 : 0x54d8ff);
+        view.shieldImg.setAlpha(f.blockT > 0 ? 1 : .55);
+      }
     }
     if (f.confuseT > 0 && !f.ko) {
       // Lettera Minatoria attiva: spirale viola sopra la testa finche'
@@ -386,7 +372,7 @@ export class FightScene extends Phaser.Scene {
   sparks(x, y, color, n = 16, power = 520) {
     for (let i = 0; i < n; i++) {
       const s = this.add.image(x, y, "dot").setTint(color).setBlendMode(Phaser.BlendModes.ADD).setDepth(45);
-      s.setScale(Phaser.Math.FloatBetween(.04, .12));
+      s.setScale(Phaser.Math.FloatBetween(.16, .3), .035); s.setRotation(Math.random() * Math.PI * 2);
       const a = Math.random() * Math.PI * 2, sp = Phaser.Math.FloatBetween(90, power);
       this.tweens.add({
         targets: s, x: x + Math.cos(a) * sp * .35, y: y + (Math.sin(a) * sp - 80) * .35 + 60,
@@ -401,9 +387,47 @@ export class FightScene extends Phaser.Scene {
     const state = { r: 14, alpha: .85 };
     this.tweens.add({
       targets: state, r: 14 + maxR, alpha: 0, duration: 380, ease: "Cubic.easeOut",
-      onUpdate: () => { g.clear().lineStyle(6, color, state.alpha).strokeCircle(x, y, state.r); },
+      onUpdate: () => { g.clear().lineStyle(7, color, state.alpha).strokeCircle(x, y, state.r).lineStyle(3, 0xffffff, state.alpha * .8).strokeCircle(x, y, state.r * .78); },
       onComplete: () => g.destroy(),
     });
+  }
+  impact(x, y, color, heavy) {
+    if (this.textures.exists("fx-hit-spark")) {
+      const s = this.add.image(x, y, "fx-hit-spark").setTint(color)
+        .setBlendMode(Phaser.BlendModes.ADD).setDepth(46)
+        .setRotation(Math.random() * Math.PI).setScale(heavy ? .16 : .1);
+      this.tweens.add({ targets: s, scaleX: heavy ? .62 : .4, scaleY: heavy ? .62 : .4,
+        alpha: 0, duration: heavy ? 200 : 150, ease: "Cubic.easeOut",
+        onComplete: () => s.destroy() });
+    }
+    if (heavy && this.textures.exists("fx-slash")) {
+      const s = this.add.image(x, y, "fx-slash").setTint(color)
+        .setBlendMode(Phaser.BlendModes.ADD).setDepth(45).setScale(.3);
+      this.tweens.add({ targets: s, scaleX: .85, scaleY: .85, alpha: 0,
+        duration: 220, ease: "Cubic.easeOut", onComplete: () => s.destroy() });
+    }
+  }
+  parryFx(x, y) {
+    if (!this.textures.exists("fx-parry-flash")) return;
+    const s = this.add.image(x, y, "fx-parry-flash")
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(47).setScale(.18);
+    this.tweens.add({ targets: s, scaleX: .75, scaleY: .75, alpha: 0, rotation: .5,
+      duration: 300, ease: "Cubic.easeOut", onComplete: () => s.destroy() });
+  }
+  shockwave(x, y, color, big) {
+    if (!this.textures.exists("fx-shockwave")) return;
+    const s = this.add.image(x, y + (this.groundOffset || 0), "fx-shockwave").setTint(color)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(18).setScale(.25);
+    this.tweens.add({ targets: s, scaleX: big ? 1.5 : .9, scaleY: big ? 1.5 : .9,
+      alpha: 0, duration: big ? 480 : 340, ease: "Cubic.easeOut",
+      onComplete: () => s.destroy() });
+  }
+  dust(x, y, color) {
+    if (!this.textures.exists("fx-dust-puff")) return;
+    const s = this.add.image(x, y + (this.groundOffset || 0), "fx-dust-puff").setTint(color)
+      .setDepth(17).setAlpha(.75).setScale(.35);
+    this.tweens.add({ targets: s, scaleX: .95, scaleY: .95, alpha: 0, y: s.y - 18,
+      duration: 420, ease: "Sine.easeOut", onComplete: () => s.destroy() });
   }
   floater(x, y, text, color = "#ffffff", size = 30) {
     x = clamp(x, 110, W - 110); y = Math.max(96, y);
@@ -475,8 +499,9 @@ export class FightScene extends Phaser.Scene {
       spr.setRotation(Math.atan2(p.vy, p.vx));
     } else if (p.img && this.hudTex("spec-" + p.img)) {
       spr = this.add.image(p.x, p.y, "spec-" + p.img);
-      const dispH = Math.min(p.size, 350); spr.setDisplaySize(dispH * spr.width / spr.height, dispH);
-      if (p.vx < 0 && !p.spin) spr.setFlipX(true);
+      const dispH = Math.min(p.size, p.kind === "colonia" ? 470 : 350); spr.setDisplaySize(dispH * spr.width / spr.height, dispH);
+      if (p.kind === "colonia" && p.vx < 0) spr.setFlipX(true); // frame caduta down-right
+      else if (p.vx < 0 && !p.spin) spr.setFlipX(true);
     } else {
       spr = this.add.image(p.x, p.y, "dot").setTint(0xffb020).setBlendMode(Phaser.BlendModes.ADD);
       spr.setScale(.55);
@@ -487,15 +512,41 @@ export class FightScene extends Phaser.Scene {
     const cont = this.add.container(0, 0, [glow, spr]);
     this.projLayer.add(cont);
     p.sprite = cont; p.spriteImg = spr; p.spriteGlow = glow;
-    cont.setVisible(p.delay <= 0);
+    cont.setVisible(p.delay <= 0 && !(p.warn > 0));
+    if (p.kind === "colonia" && p.targetX != null) {
+      // Ombra/avviso a terra dove cadrà la colonia: cresce e si scurisce.
+      const sh = this.add.image(p.targetX, GROUND + (this.groundOffset || 0) - 6, "dot")
+        .setTint(0x000000).setAlpha(.35);
+      sh.setScale(2.2, .38); this.projLayer.add(sh); p.shadowSprite = sh;
+    }
   }
   syncProjectiles(dt = 1/60) {
     for (const p of this.match.projectiles) {
       if (!p.sprite) continue;
-      p.sprite.setVisible(p.delay <= 0);
+      p.sprite.setVisible(p.delay <= 0 && !(p.warn > 0));
+      if (p.kind === "colonia" && p.shadowSprite) {
+        const k = Math.max(0, Math.min(1, (p.y + 300) / (GROUND + 130)));
+        p.shadowSprite.setAlpha(.3 + .45 * k); p.shadowSprite.setScale(2.2 + 2.6 * k, .38 + .3 * k);
+      }
       p.spriteImg.setPosition(p.x, p.y);
       p.spriteGlow.setPosition(p.x, p.y);
       if (p.spin) p.spriteImg.rotation += p.spin * dt;
+      if (p.kind === "colonia") {
+        // Colonia animata: 4 frame di rientro realistico (plasma/fumo/detriti
+        // crescenti) scelti dall'avanzamento della caduta, rotazione lenta
+        // del corpo, scala crescente in avvicinamento, vibrazione termica.
+        const prog = Math.max(0, Math.min(1, (p.y + 300) / (GROUND + 130)));
+        const fr = Math.min(3, Math.floor(prog * 4)), key = "spec-colonia-" + fr;
+        if (this.hudTex(key) && p.spriteImg.texture.key !== key) {
+          p.spriteImg.setTexture(key);
+          if (p.vx < 0) p.spriteImg.setFlipX(true);
+        }
+        const dispH = 330 + 170 * prog; // 330 -> 500px avvicinandosi
+        p.spriteImg.setDisplaySize(dispH, dispH);
+        const dir = p.vx < 0 ? -1 : 1;
+        p.spriteImg.setRotation(dir * (-.10 + .28 * prog) + Math.sin(p.t * 31) * .012);
+        p.spriteImg.setPosition(p.x + Math.sin(p.t * 47) * 2.2 * prog, p.y);
+      }
       if (p.kind === "nobu") { // Nobu animato: ciclo corsa 6 frame
         const fr = Math.floor(p.t * 12) % 6, key = "spec-nobu-" + fr;
         if (this.hudTex(key) && p.spriteImg.texture.key !== key) {
@@ -944,7 +995,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.3.11-alpha";
+      vid.src = (src || this.stage?.video || "") + "?v=1.31-alpha";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
@@ -1051,6 +1102,19 @@ Ultima mossa: ${this.match.lastMove}
     if (on) { pauseBgm(); this.tweens.pauseAll(); this.pauseStageVideo(); }
     else { resumeBgm(); this.tweens.resumeAll(); this.resumeStageVideo(); }
   }
+  updateParallax(dt) {
+    if (!this.match || !this.stageImg) return;
+    const [a, b] = this.match.fighters;
+    const mid = (a.x + b.x) / 2;
+    const target = clamp((mid - W / 2) / (W / 2), -1, 1) * -24;
+    this.parallaxX += (target - this.parallaxX) * Math.min(1, dt * 4);
+    this.stageImg.x = this.stageBaseX + this.parallaxX;
+    if (this.stageVideoBox) {
+      this.stageVideoBox.imgX = this.stageBaseX + this.parallaxX;
+      this.syncStageVideoPosition();
+    }
+    if (this.stageFg) this.stageFg.x = -32 - this.parallaxX * 1.6;
+  }
   getInputs(dt) {
     const m = this.match;
     let inp0, inp1;
@@ -1096,6 +1160,7 @@ Ultima mossa: ${this.match.lastMove}
     for (const k in touchState) if (k.endsWith("P")) touchState[k] = false;
     clearPressed();
 
+    this.updateParallax(dt);
     this.match.fighters.forEach((f, i) => this.drawFighter(f, this.fighterViews[i], dt));
     this.syncProjectiles(dt);
     this.drawHud(dt);

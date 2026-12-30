@@ -21,8 +21,9 @@ check("niente maschere geometriche sulle card stage",
 check("card stage usa frame card", menu.includes('"stage-" + st.id, "card"'));
 check("frame card stage registrato lazy (loader)",
   loader.includes('tex.add("card"') && menu.includes("registerStageCard"));
-check("leaving resettato in Intro e Versus (scene riusate)",
-  (menu.match(/this\.leaving = false/g) || []).length >= 2);
+check("niente schermata Intro slop (Boot va diretto a Title)",
+  !menu.includes("IntroScene") && !menu.includes("intro-aislop") &&
+  !loader.includes("intro-aislop"));
 check("guardia doppia conferma Select/StageSelect",
   (menu.match(/if \(this\.confirmed\) return/g) || []).length >= 2 &&
   (menu.match(/this\.confirmed = false/g) || []).length >= 2);
@@ -141,7 +142,7 @@ class SceneStub {
       get: k => ({ key: k, has: () => true,
         add() {}, getSourceImage: () => ({ width: 880, height: 434 }) }) };
     this.scale = { toggleFullscreen() { this.full = true; } };
-    this.scene = { start: (k, data) => { this.started = k; this.startedData = data; } };
+    this.scene = { start: (k, data) => { this.started = k; this.startedData = data; }, restart: () => { this.restarted = true; } };
   }
 }
 globalThis.Phaser = { Scene: SceneStub };
@@ -172,7 +173,7 @@ title2.optCursor = 1; title2.confirmOption(); title2.closeOptions();
 check("OPTIONS chiudibile (audio/difficoltà/schermo intero presenti)",
   !title2.optionsOpen && title2.optRows.length === 4);
 title2.menu.setCursor(8); title2.menu.confirm();
-check("EXIT GAME torna all'intro", title2.started === "Intro");
+check("EXIT GAME riavvia il menu principale (niente Intro)", title2.restarted === true && !title2.started);
 
 const sel = new scenes.SelectScene(); sel.init({ step: 0 }); sel.create();
 check("Select step0: 6 card, tutte sbloccate",

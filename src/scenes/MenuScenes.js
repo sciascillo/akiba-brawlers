@@ -1,18 +1,18 @@
-// Scene menu v1.3.11-alpha fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.31-alpha fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
 // Personaggi: roster completo sbloccato (mirror inclusi).
-// Stage: solo i 4 reali con video-loop (v1.3.11-alpha), tutti giocabili.
+// Stage: solo i 4 reali con video-loop (v1.31-alpha), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.11-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.11-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.11-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.31-alpha";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.31-alpha";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.31-alpha";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.11-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.31-alpha";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {
@@ -302,98 +302,6 @@ export class MenuList {
   }
 }
 
-export class IntroScene extends Phaser.Scene {
-  constructor() { super("Intro"); }
-  create() {
-    hideLoading();
-    this.leaving = false;
-    this.introStartedAt = Date.now();
-    // Transizione armata PRIMA di immagini/tween/audio: watchdog reale,
-    // listener DOM tastiera/pointer indipendenti da update/input Phaser.
-    // Se Clock/tween/RAF restano fermi (bug v1.2.1: splash -> blu vuoto
-    // con solo START), il menu arriva comunque entro pochi secondi.
-    const cleanup = () => {
-      if (this.introWatchdog) { clearTimeout(this.introWatchdog); this.introWatchdog = null; }
-      if (typeof window !== "undefined" && window.removeEventListener) {
-        if (this.introKeyHandler) window.removeEventListener("keydown", this.introKeyHandler);
-        if (this.introPointerHandler) window.removeEventListener("pointerdown", this.introPointerHandler);
-      }
-      this.introKeyHandler = null; this.introPointerHandler = null;
-    };
-    this.cleanupIntro = cleanup;
-    const go = () => {
-      if (this.leaving) return;
-      this.leaving = true;
-      cleanup();
-      console.info("[ABA] Intro -> Title");
-      try { this.scene.start("Title"); }
-      catch (e) {
-        console.warn("[ABA] Intro -> Title fallita, riprovo:", e);
-        this.leaving = false;
-        this.introWatchdog = setTimeout(go, 250);
-      }
-    };
-    this.goTitle = go;
-    this.introWatchdog = setTimeout(go, 3600);
-    this.introKeyHandler = e => {
-      if (["Enter", "Space", "Escape"].includes(e?.code)) { safeAudio(); go(); }
-    };
-    this.introPointerHandler = () => { safeAudio(); go(); };
-    if (typeof window !== "undefined" && window.addEventListener) {
-      window.addEventListener("keydown", this.introKeyHandler);
-      window.addEventListener("pointerdown", this.introPointerHandler);
-    }
-    safe("shutdown Intro", () => this.events.once("shutdown", cleanup));
-    safe("input Intro", () => this.input.on("pointerdown", () => { safeAudio(); go(); }));
-    safe("timer Intro", () => this.time.delayedCall(3600, go));
-    // Grafica splash: qualsiasi eccezione asset lascia START + watchdog.
-    safe("splash Intro", () => {
-      this.cameras.main.setBackgroundColor(0x0d0630);
-      const img = hasTex(this, "intro") ? this.add.image(W/2, H/2, "intro")
-        : this.add.text(W/2, H/2, "AKIBA BRAWLERS ALPHA", { fontFamily: FONT,
-            fontSize: "54px", fontStyle: "italic", color: "#ffffff",
-            stroke: "#8f0a18", strokeThickness: 9 }).setOrigin(.5);
-      if (img.width > 0 && img.height > 0)
-        img.setScale(Math.min(W / img.width, H / img.height));
-      img.setAlpha(0);
-      this.tweens.add({ targets: img, alpha: 1, duration: 650, ease: "Sine.easeInOut",
-        yoyo: true, hold: 2200, onComplete: go });
-    }, () => safe("splash fallback", () => {
-      this.cameras.main.setBackgroundColor(0x0d0630);
-      this.add.text(W/2, H/2, "AKIBA BRAWLERS ALPHA", { fontFamily: FONT,
-        fontSize: "54px", fontStyle: "italic", color: "#ffffff",
-        stroke: "#8f0a18", strokeThickness: 9 }).setOrigin(.5);
-    }));
-    const start = fitImage(this, W/2, 652, "menu-btn-start", 250, 64) ||
-      safe("START fallback", () => {
-        const bg = this.add.rectangle(W/2, 652, 250, 64, 0x8f0a18, .95)
-          .setStrokeStyle(3, 0xffd21f);
-        this.add.text(W/2, 652, "START", { fontFamily: FONT, fontSize: "34px",
-          fontStyle: "italic", color: "#ffffff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
-        return bg;
-      });
-    if (start) {
-      safe("START interattivo", () => {
-        start.setInteractive({ useHandCursor: true });
-        start.on("pointerdown", () => { safeAudio(); go(); });
-        this.tweens.add({ targets: start, alpha: .45, duration: 620,
-          ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
-      });
-    }
-    this.add.text(W/2, 700, "Premi START / Invio o tocca per il menu",
-      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#c9d2e0" }).setOrigin(.5);
-  }
-  update() {
-    if (!this.leaving && this.introStartedAt && Date.now() - this.introStartedAt > 3600) {
-      this.goTitle(); return;
-    }
-    safe("pollPads Intro", () => pollPads());
-    if (wasPressed("KeyM")) { safeAudio(); safe("mute Intro", () => toggleMute()); }
-    if (wasPressed("Enter") || wasPressed("Space") || wasPressed("Escape")) { safeAudio(); this.goTitle(); }
-    clearPressed();
-  }
-}
-
 // Menu principale mockup approvato: una colonna centrale verticale,
 // bottoni forniti/migliorati, ONLINE/CHALLENGES bloccate IN ARRIVO.
 export const TITLE_MODES = [
@@ -414,7 +322,7 @@ export const TITLE_MODES = [
   { mode:"options", label:"OPTIONS", asset:"menu-btn-main-options",
     desc:"Difficoltà, audio e schermo intero" },
   { mode:"exit", label:"EXIT GAME", asset:"menu-btn-main-exit",
-    desc:"Torna alla schermata introduttiva" },
+    desc:"Torna al menu principale" },
 ];
 
 export const VERSUS_MODES = [
@@ -474,7 +382,7 @@ export class TitleScene extends Phaser.Scene {
       label: m.label, desc: m.desc, asset: m.asset, locked: !!m.locked,
       action: () => {
         if (m.mode === "options") { this.menu.confirmed = false; this.openOptions(); return; }
-        if (m.mode === "exit") { stopVoices(); this.scene.start("Intro"); return; }
+        if (m.mode === "exit") { stopVoices(); this.scene.restart(); return; }
         this.registry.set("mode", m.mode);
         this.registry.set("arcade", null);
         if (m.mode === "arcade") voice("arcade");
@@ -658,7 +566,7 @@ export class TitleScene extends Phaser.Scene {
     if (wasPressed("KeyQ")) this.cycleDifficulty(-1);
     if (wasPressed("KeyE")) this.cycleDifficulty(1);
     if (wasPressed("KeyF")) this.scale.toggleFullscreen();
-    if (wasPressed("Escape")) { safe("uscita Title", () => { stopVoices(); sfx.back(); }); this.scene.start("Intro"); clearPressed(); return; }
+    if (wasPressed("Escape")) { clearPressed(); return; } // già al menu principale: niente schermata introduttiva
     if (this.menu) this.menu.update(); else clearPressed();
   }
 }
@@ -906,7 +814,7 @@ export class SelectScene extends Phaser.Scene {
   }
 }
 
-// StageSelect v1.3.11-alpha: 4 card grandi in fila (una per stage
+// StageSelect v1.31-alpha: 4 card grandi in fila (una per stage
 // reale), centrate nel canvas 1280x720. Navigazione con wrap:
 // sinistra/su = precedente, destra/giu' = successivo (tastiera
 // frecce/WASD e gamepad D-pad/analogico via pollPads), mouse/touch

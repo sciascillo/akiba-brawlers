@@ -27,38 +27,30 @@ export const CHARS = [
   { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
     accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
-    portrait:"assets/portraits/sciascillo-v9.png", eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v3.mp3",
-    animLegacy:{idle:[0,1,2,3],walk:[8,0,9,1],crouch:[12,13],jump:[14],punch:[17,15,16],cpunch:[18],kick:[19,20,21],sweep:[19],special:[23,24],block:[26],hurt:[27],ko:[28],win:[5],taunt:[5]} },
+    portrait:"assets/portraits/sciascillo-v9.png", eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v3.mp3", },
   { id:"bass", unlocked:true, name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
     accent:0xff2233, accentCss:"#ff2233", scale:0.91, speed:1.13, power:.96, jump:1.09, maxHp:96,
-    portrait:"assets/portraits/bass-v5.png", eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass-v2.mp3",
-    animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
+    portrait:"assets/portraits/bass-v5.png", eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass-v2.mp3", },
   { id:"zechs", unlocked:true, name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
-    special:"La cometa rossa", super:"Impatto della cometa", quote:"Brucia. Come i tuoi piani.",
+    special:"La cometa rossa", super:"Impatto della colonia", quote:"Brucia. Come i tuoi piani.",
     accent:0xff6a2e, accentCss:"#ff6a2e", scale:0.89, speed:1.0, power:1.09, jump:1.0, maxHp:106,
-    portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs.mp3",
-    animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,13,11],crouch:[14,15],jump:[19,20,21],punch:[22,23,24],cpunch:[25],kick:[27,28,29],sweep:[26],special:[30,31,32],block:[33],hurt:[34,35],ko:[37],win:[30],taunt:[30]} },
+    portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs.mp3", },
   { id:"momo", unlocked:true, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:0.89, speed:1.02, power:1.05, jump:1.0, maxHp:104,
-    portrait:"assets/portraits/momo-v7.png", eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3",
-    animLegacy:{idle:[0,1,2,3,4,5,6],walk:[7,0,8,1],crouch:[9,10],jump:[11,12],punch:[14,15],cpunch:[16],kick:[17,18,19],sweep:[13],special:[20],block:[21,22],hurt:[23,24],ko:[25],win:[20],taunt:[20]} },
+    portrait:"assets/portraits/momo-v7.png", eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3", },
   { id:"enigmimmo", unlocked:true, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
     accent:0xb44dff, accentCss:"#b44dff", scale:0.89, speed:1.05, power:1.0, jump:1.05, maxHp:100,
-    portrait:"assets/portraits/enigmimmo-v7.png", eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo-v2.mp3",
-    animLegacy:{idle:[0,1,2,3],walk:[8,9,10,11,12,10],crouch:[13,14],jump:[17,18],punch:[19,20],cpunch:[21,22],kick:[23,24,25,26],sweep:[29],special:[27,28],block:[31],hurt:[32,33],ko:[34],win:[27],taunt:[27]} },
+    portrait:"assets/portraits/enigmimmo-v7.png", eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo-v2.mp3", },
   { id:"ciel", unlocked:true, name:"Ciel", title:"La segreta", desc:"Capelli blu, fiamme viola e un gattone.",
     special:"Nobu!", super:"Nobu, pensaci tu", quote:"Nobu, pensaci tu.",
     accent:0x7a5cff, accentCss:"#7a5cff", scale:0.91, speed:1.08, power:1.02, jump:1.06, maxHp:102,
-    portrait:"assets/portraits/ciel-v1.png", eyes:"assets/eyes/ciel-v1.jpg", theme:"assets/tema-ciel.mp3",
-    animLegacy:{idle:[0,1,2],walk:[3,4,0],crouch:[5],jump:[7],punch:[8,9],cpunch:[10],kick:[11,13],sweep:[10],special:[14],block:[6],hurt:[16,17],ko:[19],win:[22],taunt:[23]} },
+    portrait:"assets/portraits/ciel-v1.png", eyes:"assets/eyes/ciel-v1.jpg", theme:"assets/tema-ciel.mp3", },
 ];
 
 // Tutti i personaggi condividono le sequenze semantiche delle nuove sheet;
-// animLegacy (indici atlas originale) resta solo come fallback se una sheet
-// per-personaggio manca o non si carica.
 for (const c of CHARS) c.anim = ANIM_SEQUENCES;
 
 // Roster completo sbloccato (v1.2.7, ordine di Francesco): tutti e 6
@@ -90,7 +82,7 @@ export function arcadeOrderFor(idx, rng = Math.random) {
   return [...others, me];
 }
 
-// Stage reali (v1.3.11-alpha): solo i 4 sfondi rifatti con video-loop
+// Stage reali (v1.31-alpha): solo i 4 sfondi rifatti con video-loop
 // funzionante e poster coerente. Niente doppioni statici ne' poster
 // generati di riempimento: ogni stage qui e' visibile, sbloccato e
 // giocabile in StageSelect, Arcade/random e Versus.
@@ -98,20 +90,20 @@ export const STAGES = [
   // Akihabara: video-loop fornito da Francesco (maid piccole a figura
   // intera alla palizzata ai lati, centro libero, treno Yamanote,
   // passanti sullo sfondo, luci/schermi anime), senza audio.
-  { id:"akihabara", unlocked:true, hidden:false, playable:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, maid alla palizzata e treno Yamanote sul ponte.", file:"assets/stages/akihabara-new-poster.jpg", video:"assets/stages/akihabara-new-loop.mp4", rain:0, tint:0xffffff },
+  { id:"akihabara", unlocked:true, hidden:false, playable:true, name:"Akihabara", sub:"秋葉原 • TOKYO", desc:"Neon, maid alla palizzata e treno Yamanote sul ponte.", file:"assets/stages/akihabara-new-poster.jpg", video:"assets/stages/akihabara-new-loop.mp4", groundY:628, fg:"assets/stages/akihabara-fg.png", rain:0, tint:0xffffff },
   // Sensōji: video-sfondo 3D in loop senza audio approvato da
   // Francesco (braciere/fumo, ciliegi/petali, gente alle bancarelle,
   // bambino matsuri in basso a destra). frameScale/focusX tengono il
   // bambino visibile nel canvas 1280x720 senza deformare la scena.
-  { id:"sensoji", unlocked:true, hidden:false, playable:true, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.05, focusX:1, rain:0, tint:0xffffff },
+  { id:"sensoji", unlocked:true, hidden:false, playable:true, name:"Tempio Sensoji", sub:"浅草 • ASAKUSA", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.18, groundY:628, fg:"assets/stages/sensoji-fg.png", focusX:1, rain:0, tint:0xffffff },
   // Odaiba - Diver City: video-loop con folla e Gundam che si
   // trasforma davanti al Diver City, senza audio.
-  { id:"odaiba", unlocked:true, hidden:false, playable:true, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", rain:0, tint:0xffffff },
+  { id:"odaiba", unlocked:true, hidden:false, playable:true, name:"Odaiba - Diver City", sub:"お台場 • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", groundY:646, fg:"assets/stages/odaiba-fg.png", rain:0, tint:0xffffff },
   // Training Room: video fornito da Francesco (palestra bianca,
   // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
   // Selezionabile normalmente in StageSelect, ma obbligatoria e
   // automatica in modalità Training (niente scelta del livello).
-  { id:"training-room", unlocked:true, hidden:false, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", rain:0, tint:0xffffff },
+  { id:"training-room", unlocked:true, hidden:false, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", groundY:628, fg:"assets/stages/training-room-fg.png", rain:0, tint:0xffffff },
 ];
 
 // I 4 stage reali sono tutti visibili, sbloccati e selezionabili.
@@ -173,13 +165,6 @@ export const ATK = {
 
 // Niente alias nelle nuove sheet: ogni attacco/combo ha la sua sequenza
 // dedicata in ANIM_SEQUENCES. L'alias resta solo per il fallback legacy.
-export const ANIM_ALIAS = {};
-export const LEGACY_ANIM_ALIAS = {
-  punch2:"punch", punch3:"punch", cpunch2:"cpunch", kick2:"kick",
-  finisher:"kick", dashkick:"kick", lowfinisher:"sweep", retreatpunch:"punch",
-  airpunch:"punch", airkick:"kick", throw:"punch", super:"special",
-  walkback:"walk", dizzy:"hurt", dash:"walk", backdash:"walk", land:"crouch",
-};
 
 export const DIFFICULTY = {
   facile:   { label:"Facile",   react:.30, chain:.18, aggression:.45, dmgTaken:1.1, dmgDealt:.75, maxChain:1 },

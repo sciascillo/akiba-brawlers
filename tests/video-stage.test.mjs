@@ -35,7 +35,7 @@ check("data Sensōji sbloccato con video/poster e tint neutro",
   data.includes('id:"sensoji", unlocked:true, hidden:false, playable:true') &&
   data.includes('file:"assets/stages/sensoji-3d-poster.jpg"') &&
   data.includes('video:"assets/stages/sensoji-3d-loop.mp4"') &&
-  data.includes("frameScale:1.05, focusX:1") && data.includes("tint:0xffffff"));
+  data.includes("frameScale:1.18") && data.includes("tint:0xffffff"));
 { // MP4 Sensōji: solo traccia video, niente audio (richiesta Francesco).
   const buf = readFileSync(new URL("assets/stages/sensoji-3d-loop.mp4", root));
   check("MP4 Sensōji senza traccia audio (niente mp4a/soun, sì avc1)",

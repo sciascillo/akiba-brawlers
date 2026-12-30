@@ -1,11 +1,11 @@
-// Caricamento a gruppi (v1.3.11-alpha): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.31-alpha): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
 // bloccati (Odaiba da sola 3,7 MB), HUD, menu, ritratti, occhi e
 // speciali di tutti. Al primo accesso il canvas restava vuoto circa un
 // minuto. Ora ogni schermata carica solo ciò che le serve:
-//   Boot        intro + menu principale + ritratti sciascillo/Bass
+//   Boot        menu principale + ritratti sciascillo/Bass
 //   Select      titolo, pulsanti, ritratti e hero di tutti e 5
 //   StageSelect card dei 4 stage reali (poster; video solo in Fight)
 //   Versus      ann-vs + asset del match scelto (sheet/HUD/speciali)
@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.3.11-alpha";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.31-alpha";
 
-// Fix cache v1.3.11-alpha: sheet/ritratti/hero/occhi/speciali caricati con
+// Fix cache v1.31-alpha: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=1.3.11-alpha";
+export const ASSET_V = "?v=1.31-alpha";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -110,7 +110,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.3.11-alpha): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.31-alpha): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -121,8 +121,6 @@ export const BOOT_MENU = ["menu-bg", "btn-main-arcade", "btn-main-versus-cpu",
 
 export function queueBootAssets(scene) {
   let n = 0;
-  // Intro WebP leggera (49 KB invece di 385 KB PNG).
-  n += queueImage(scene, "intro", "assets/intro-aislop-v2.webp");
   // Logo AKIBA BRAWLERS trasparente (WebP alpha 880px, ~196 KB): la
   // title screen lo anima in Phaser (slam/bagliore/pulsazione), niente
   // GIF/WebM pesanti e niente problemi di alpha video su Safari.
@@ -162,7 +160,7 @@ export const FIGHT_HUD = ["health-p1", "health-p2", "timer-frame", "medal", "sta
 
 const SPECIALS = {
   sciascillo: ["cart-0", "cart-1", "cart-2", "cart-3", "cart-4", "cart-5"],
-  bass: ["emil"], zechs: ["zaku"], momo: ["renault-ft"], enigmimmo: ["lettera"], ciel: ["nobu-0", "nobu-1", "nobu-2", "nobu-3", "nobu-4", "nobu-5"],
+  bass: ["emil"], zechs: ["zaku", "colonia-0", "colonia-1", "colonia-2", "colonia-3"], momo: ["renault-ft"], enigmimmo: ["lettera"], ciel: ["nobu-0", "nobu-1", "nobu-2", "nobu-3", "nobu-4", "nobu-5"],
 };
 
 export function queueSheet(scene, charIdx, mirror = false) {
@@ -170,13 +168,6 @@ export function queueSheet(scene, charIdx, mirror = false) {
   const suffix = mirror ? "-mirror" : "";
   return queueImage(scene, "sheet-" + c.id + suffix, versioned(`assets/sheets/${c.id}${suffix}.webp`)) +
     queueJson(scene, "sheet-" + c.id + suffix + "-atlas", versioned(`assets/sheets/${c.id}${suffix}.json`));
-}
-
-/** Legacy SOLO come fallback se una sheet manca: mai in preload normale. */
-export function queueLegacy(scene, mirror = false) {
-  const suffix = mirror ? "-mirror" : "";
-  return queueImage(scene, "sprites" + suffix, `assets/sprites${suffix}.webp`) +
-    queueJson(scene, "atlas" + suffix, `assets/atlas${suffix}.json`);
 }
 
 export function queueFightAssets(scene, chosen, stageIdx) {
@@ -194,6 +185,9 @@ export function queueFightAssets(scene, chosen, stageIdx) {
       n += queueImage(scene, "spec-" + id, versioned(`assets/specials/${id}.png`));
   }
   if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
+  if (st?.fg) n += queueImage(scene, "stage-fg-" + st.id, versioned(st.fg));
+  for (const fx of ["hit-spark","block-shield","parry-flash","shockwave","slash","dust-puff"])
+    n += queueImage(scene, "fx-" + fx, versioned(`assets/fx/${fx}.png`));
   // Solo poster+video dello stage scelto: niente extra/NPC a codice,
   // gli elementi animati sono gia' nel video-loop.
   return n;
@@ -254,11 +248,6 @@ export function beginSceneLoad(scene, label, queueFn, onProgress, opts = {}) {
   const loaderror = file => {
     if (!file?.key) return;
     console.warn(`[ABA load] errore ${file.key} ${file.src || ""} dopo ${Date.now() - started}ms`);
-    // Sheet/atlas mancante -> fallback legacy mirato, accodato subito:
-    // il loader lo processa prima del complete, la partita non si blocca.
-    if (file.key.startsWith("sheet-")) {
-      try { queueLegacy(scene, file.key.includes("-mirror")); } catch (e) { /* fallback testuale */ }
-    }
   };
   const complete = () => {
     if (done) return;
@@ -311,18 +300,6 @@ export function registerSheetFrames(scene, charIdx, mirror = false) {
   return !!atlas.idle_0;
 }
 
-export function registerLegacyFrames(scene, mirror = false) {
-  const texKey = mirror ? "sprites-mirror" : "sprites";
-  if (!hasTex(scene, texKey)) return false;
-  const tex = scene.textures.get(texKey);
-  const atlas = scene.cache.json.get(mirror ? "atlas-mirror" : "atlas") || {};
-  const prefix = mirror ? "fm-" : "f-";
-  for (const name in atlas) {
-    const [x, y, w, h] = atlas[name];
-    if (!tex.has(prefix + name)) tex.add(prefix + name, 0, x, y, w, h);
-  }
-  return true;
-}
 
 export function registerStageCard(scene, stageIdx) {
   const st = STAGES[stageIdx];

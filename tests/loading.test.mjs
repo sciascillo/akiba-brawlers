@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.3.11-alpha: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.31-alpha: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -39,7 +39,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 15);
+  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 14 && !keys(s).includes("intro"));
   check(`Boot essenziale <1 MB (misurati ${(total / 1048576).toFixed(2)} MB, prima ~2,4 MB)`,
     total > 400_000 && total < 800_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
@@ -106,8 +106,8 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     !ks.includes("hud-ready") && !ks.includes("hud-you-win") && !ks.includes("hud-player1"));
   check("annunci vecchi solo ann-vs", ks.filter(k => k.startsWith("ann-")).join() === "ann-vs");
   const total = bytes(s);
-  check(`Versus+Fight sciascillo/Bass ~4,6 MB (misurati ${(total / 1048576).toFixed(2)} MB)`,
-    total > 3_500_000 && total < 5_200_000);
+  check(`Versus+Fight sciascillo/Bass ~8,0 MB con fx+fg parallax (misurati ${(total / 1048576).toFixed(2)} MB)`,
+    total > 7_500_000 && total < 8_700_000);
   // Dedup: secondo giro (Fight dopo Versus) zero file.
   const again = queueFightAssets(s, [0, 1], 0);
   check("Fight dopo Versus: dedup, zero attese", again === 0);
@@ -187,9 +187,8 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("progress percentuale inoltrata", seen.join() === "0.5");
   const before = keys(s).length;
   s.handlers.loaderror({ key: "sheet-bass", src: "assets/sheets/bass.webp" });
-  check("errore sheet accoda fallback legacy mirato",
-    keys(s).length > before && keys(s).includes("sprites") && keys(s).includes("atlas") &&
-    !keys(s).includes("sprites-mirror"));
+  check("errore sheet non accoda legacy",
+    keys(s).length === before && !keys(s).includes("sprites"));
   s.handlers.complete();
   check("complete sgancia i listener", !s.handlers.progress && !s.handlers.complete);
   const empty = stubScene(keys(s));
@@ -222,11 +221,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.3.11-alpha ovunque",
-    JSON.parse(read("package.json")).version === "1.3.11-alpha" &&
-    index.includes("v1.3.11-alpha") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=1.3.11-alpha") &&
-    index.includes("src/main.js?v=1.3.11-alpha"));
+  check("versione 1.31-alpha ovunque",
+    JSON.parse(read("package.json")).version === "1.31-alpha" &&
+    index.includes("v1.31-alpha") && !index.includes("v1.2.8") &&
+    index.includes("lib/phaser.min.js?v=1.31-alpha") &&
+    index.includes("src/main.js?v=1.31-alpha"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

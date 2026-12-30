@@ -79,6 +79,13 @@ check("SFX deduplicati per nome", audio.includes("sfxGate") &&
 check("SFX reali CC0 da file, niente sintesi",
   audio.includes("SFX_FILES") && audio.includes("assets/sfx/") &&
   !audio.includes("createOscillator"));
+check("special/super ad hoc per personaggio (file + codice)",
+  audio.includes("CHAR_SFX") &&
+  CHARS.every(c => existsSync(new URL(`assets/sfx/${c.id}-special.mp3`, root)) &&
+    existsSync(new URL(`assets/sfx/${c.id}-super.mp3`, root))));
+check("niente special/super generici Kenney residui",
+  !existsSync(new URL("assets/sfx/special-0.mp3", root)) &&
+  !existsSync(new URL("assets/sfx/super-0.mp3", root)));
 check("fallback percorso temi root/assets (niente silenzio da 404)",
   audio.includes("newDeck.onerror") && audio.includes('src.slice("assets/".length)'));
 check("audioInit non riaccende musica in pausa",

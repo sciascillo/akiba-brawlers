@@ -159,8 +159,9 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
     const hp0 = m.fighters[1].hp;
     run(m, .1, () => [press({}, kind), emptyInput()]);
     run(m, 3.5, idle);
-    check(`${m.fighters[0].c.id} ${kind}: spawn ${expected[m.fighters[0].c.id]} e danno`,
-      kinds[0] === expected[m.fighters[0].c.id] && m.fighters[1].hp < hp0);
+    const expKind = (m.fighters[0].c.id === "zechs" && kind === "super") ? "colonia" : expected[m.fighters[0].c.id];
+    check(`${m.fighters[0].c.id} ${kind}: spawn ${expKind} e danno`,
+      kinds[0] === expKind && m.fighters[1].hp < hp0);
   }
 }
 // Zechs walkback: stato, spostamento e fase coerenti (indietreggia
@@ -205,7 +206,7 @@ function press(inp, action) { const o = { ...emptyInput(), ...inp }; o[action + 
   check("fascia speciale+super senza cut-in occhi",
     JSON.stringify(banners) === JSON.stringify([[0, false], [1, true]]));
   check("super mantiene flash/rallentamento/nome floater",
-    m.flash >= .5 && m.slow >= .35 && floaters.some(a => String(a[2]).includes("IMPATTO DELLA COMETA")));
+    m.flash >= .5 && m.slow >= .35 && floaters.some(a => String(a[2]).includes("IMPATTO DELLA COLONIA")));
 }
 // Allenamento: avversario fermo, niente KO, vita ricarica a zero,
 // ultra sempre 100% (anche dopo speciale/ultra).

@@ -1,4 +1,4 @@
-// v1.3.11-alpha: pulizia stage, solo i 4 reali con video-loop.
+// v1.31-alpha: pulizia stage, solo i 4 reali con video-loop.
 import assert from "node:assert";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,
@@ -20,9 +20,9 @@ check("tutti visibili, sbloccati, giocabili, con poster+video-loop",
 check("poster e video dei 4 stage esistono su disco",
   STAGES.every(st => existsSync(new URL(st.file, root)) &&
     existsSync(new URL(st.video, root))));
-check("assets/stages contiene solo poster+video dei 4 stage reali",
+check("assets/stages contiene solo poster+video+fg parallax dei 4 stage reali",
   readdirSync(new URL("assets/stages/", root)).sort().join() ===
-  STAGES.flatMap(st => [st.file, st.video].map(p => p.split("/").pop())).sort().join());
+  STAGES.flatMap(st => [st.file, st.video, st.fg].map(p => p.split("/").pop())).sort().join());
 check("Akihabara: video/poster, tint neutro",
   STAGES[0].name === "Akihabara" &&
   STAGES[0].file === "assets/stages/akihabara-new-poster.jpg" &&
@@ -31,7 +31,7 @@ check("Sensōji: video/poster, framing col bambino matsuri",
   STAGES[1].name === "Tempio Sensoji" &&
   STAGES[1].file === "assets/stages/sensoji-3d-poster.jpg" &&
   STAGES[1].video === "assets/stages/sensoji-3d-loop.mp4" &&
-  STAGES[1].frameScale === 1.05 && STAGES[1].focusX === 1 && hasPlayableStage());
+  STAGES[1].frameScale === 1.18 && STAGES[1].focusX === 1 && hasPlayableStage());
 check("Odaiba - Diver City: video/poster crowd, tint neutro",
   STAGES[2].name === "Odaiba - Diver City" &&
   STAGES[2].file === "assets/stages/odaiba-crowd-poster.jpg" &&

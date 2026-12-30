@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.3.11-alpha";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.3.11-alpha";
-import { sfx, voice } from "../audio.js?v=1.3.11-alpha";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.31-alpha";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.31-alpha";
+import { sfx, voice } from "../audio.js?v=1.31-alpha";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -84,7 +84,7 @@ export class Match {
         this.slow = Math.max(this.slow, .3); this.flash = Math.max(this.flash, .35);
         this.fx("floater", def.x, def.y - 380, "PARATA PERFETTA!", "#7cfc98", 34);
         this.fx("ring", def.x + def.facing * 70, def.y - 220, 0x7cfc98, 150);
-        this.fx("sparks", hitX, hitY, 0x7cfc98, 26, 620); sfx.parry();
+        this.fx("sparks", hitX, hitY, 0x7cfc98, 26, 620); this.fx("parryFx", hitX, hitY); sfx.parry();
         return false;
       }
       def.hp = this.mode === "training"
@@ -137,6 +137,7 @@ export class Match {
     const ai = att.side;
     this.combo[ai] = this.comboT[ai] > 0 ? this.combo[ai] + 1 : 1; this.comboT[ai] = 1.1;
     this.fx("sparks", hitX, hitY, proj ? att.c.accent : 0xffffff, isHeavy(kind) ? 22 : 14, isHeavy(kind) ? 680 : 520);
+      this.fx("impact", hitX, hitY, proj ? att.c.accent : 0xffffff, isHeavy(kind));
     if (isHeavy(kind)) { this.fx("ring", hitX, hitY, att.c.accent, 130); this.fx("rgbSplit", def); }
     this.fx("floater", def.x, def.y - 340, "-" + real, "#ffffff", 28);
     this.shake = Math.max(this.shake, isHeavy(kind) ? 10 : 6);
@@ -163,7 +164,7 @@ export class Match {
     this.perfect = ko && winnerSide >= 0 && this.fighters[winnerSide].hp >= this.fighters[winnerSide].c.maxHp;
     this.fx("announce", ko ? "K.O.!" : winnerSide < 0 ? "DOUBLE K.O." : "TEMPO!");
     voice(ko ? "ko" : "tempo");
-    if (ko) { const loser = this.fighters[1 - winnerSide]; sfx.ko(); this.fx("ring", loser.x, loser.y - 200, 0xff2233, 260); this.fx("sparks", loser.x, loser.y - 190, 0xffffff, 44, 760); }
+    if (ko) { const loser = this.fighters[1 - winnerSide]; sfx.ko(); this.fx("shockwave", loser.x, GROUND, 0xff2233, true); this.fx("impact", loser.x, loser.y - 190, 0xffffff, true); this.fx("ring", loser.x, loser.y - 200, 0xff2233, 260); this.fx("sparks", loser.x, loser.y - 190, 0xffffff, 44, 760); }
   }
 
   startAttack(f, kind, opts = {}) {
@@ -189,9 +190,9 @@ export class Match {
     this.lastMove = `${f.c.name}: ${kind} (startup ${Math.round(a.from * 60)}f, attivo ${Math.round((a.to - a.from) * 60)}f, totale ${Math.round(a.dur * 60)}f, danno ${a.dmg})`;
     if (kind === "special" || kind === "super") this.fx("specialBanner", f, kind === "super");
     if (kind === "super") {
-      sfx.super(); this.flash = Math.max(this.flash, .5); this.slow = Math.max(this.slow, .35);
+      sfx.super(f.c.id); this.flash = Math.max(this.flash, .5); this.slow = Math.max(this.slow, .35);
       this.fx("floater", f.x + f.facing * 160, f.y - 400, f.c.super.toUpperCase() + "!", f.c.accentCss, 38);
-    } else if (kind === "special") sfx.special();
+    } else if (kind === "special") sfx.special(f.c.id);
     else if (isHeavy(kind)) sfx.swingHeavy();
     else sfx.swing();
     return true;
@@ -222,6 +223,7 @@ export class Match {
       const p = { kind, img, x, y, vx, vy, owner: f.side, dmg: dmg * dmgMul, size: size * mul,
         scale: f.comboScale, spin: extra.spin || 0, delay: extra.delay || 0,
         shots: 0, maxShots: extra.maxShots || 1, shellDmg: extra.shellDmg || 10,
+        warn: extra.warn || 0, targetX: extra.targetX ?? null,
         shotT: .35, t: 0, dead: false, sprite: null };
       this.projectiles.push(p);
       this.fx("projectileSpawn", p, f);
@@ -233,6 +235,14 @@ export class Match {
       add("tank", "renault-ft", 210, f.x - f.facing * 240, GROUND - 105, f.facing * 430, 0, 2,
         { maxShots: isSuper ? 2 : 1, shellDmg: isSuper ? 12 : 10 });
       this.fx("floater", f.x + f.facing * 200, f.y - 390, "RENAULT FT!", "#ffb020", 30);
+    } else if (f.c.id === "zechs" && isSuper) {
+      // Impatto della colonia: avviso/ombra sulla posizione dell'avversario,
+      // poi la colonia cade in diagonale dal cielo e schiaccia l'area.
+      const opp = this.fighters[1 - f.side];
+      const tx = Math.max(180, Math.min(W - 180, opp ? opp.x : f.x + f.facing * 420));
+      add("colonia", "colonia-0", 300, tx - f.facing * 300, -300, f.facing * 430, 560, 16,
+        { warn: .55, targetX: tx });
+      this.fx("floater", f.x + f.facing * 210, f.y - 390, "IMPATTO DELLA COLONIA", "#ff5b6a", 30);
     } else if (f.c.id === "zechs") {
       add("zaku", "zaku", 300, f.x + f.facing * 150, f.y - 250, f.facing * 620, 26, 15);
       this.fx("floater", f.x + f.facing * 210, f.y - 390, "LA COMETA ROSSA", "#ff5b6a", 30);
@@ -250,7 +260,7 @@ export class Match {
           isSuper ? 2 : 3, { spin: f.facing * 9, delay: i * .09 });
       this.fx("floater", f.x + f.facing * 190, f.y - 380, "RESTAURO DEL RETROGAME", "#ffd21f", 28);
     }
-    if (isSuper) this.fx("ring", f.x + f.facing * 140, f.y - 220, f.c.accent, 240);
+    if (isSuper) { this.fx("ring", f.x + f.facing * 140, f.y - 220, f.c.accent, 240); this.fx("shockwave", f.x, GROUND, f.c.accent, true); }
   }
 
   updateFighter(f, opp, inp, dt) {
@@ -422,7 +432,10 @@ export class Match {
           else { p.x = a0.x + Math.sign(p.vx) * 120; p.y = a0.y - 215; } }
         continue;
       }
-      p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.kind === "colonia" && p.warn > 0) { p.warn -= dt; continue; }
+      p.t += dt;
+      if (p.kind === "colonia") p.vy += 1500 * dt; // caduta accelerata, rientro atmosferico
+      p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.kind === "tank" && p.shots < (p.maxShots || 1) &&
           this.fighters[p.owner] && this.fighters[p.owner].hurtT <= 0 && !this.fighters[p.owner].ko) {
         p.shotT -= dt;
@@ -436,9 +449,18 @@ export class Match {
           this.fx("sparks", p.x + Math.sign(p.vx) * 200, p.y - 52, 0xffb020, 14, 420); sfx.kick();
         }
       }
-      if (Math.random() < dt * 16) this.fx("sparks", p.x, p.y, this.fighters[p.owner].c.accent, 1, 90);
+      if (p.kind !== "colonia" && Math.random() < dt * 16) this.fx("sparks", p.x, p.y, this.fighters[p.owner].c.accent, 1, 90);
       const def = this.fighters[1 - p.owner], att = this.fighters[p.owner];
-      if (!p.dead && def && !def.ko && Math.abs(p.x - def.x) < p.size * .42) {
+      if (p.kind === "colonia" && !p.dead && p.y >= GROUND - 170) {
+        // Impatto a terra: danno ad area, shockwave, polvere, shake.
+        p.dead = true; this.shake = Math.max(this.shake, 18);
+        this.fx("shockwave", p.x, GROUND, 0xff7a30, true);
+        this.fx("sparks", p.x, GROUND - 40, 0xffb020, 40, 620);
+        this.fx("ring", p.x, GROUND - 120, 0xff5b6a, 260); sfx.ko();
+        if (def && !def.ko && Math.abs(p.x - def.x) < 250)
+          this.applyHit(att, def, p.dmg * (p.scale || 1), "special", p.x, GROUND - 160);
+      }
+      if (p.kind !== "colonia" && !p.dead && def && !def.ko && Math.abs(p.x - def.x) < p.size * .42) {
         const top = def.y - (def.crouch ? 195 : 308);
         if (p.y > top && p.y < def.y - 10) {
           p.dead = true;

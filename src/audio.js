@@ -1,4 +1,4 @@
-// Audio: musiche e voci di Francesco (HTMLAudio) + effetti reali CC0 Kenney (Web Audio).
+// Audio: musiche e voci di Francesco (HTMLAudio) + effetti reali scelti da Jameson (Web Audio).
 //
 // Regole anti-accavallamento (segnalazione Francesco, v1.0.9):
 // - UNA sola musica alla volta: due "deck" HTMLAudio usati solo per il
@@ -189,15 +189,16 @@ export function toggleMute() {
   return audioState.muted;
 }
 
-/* ---------- SFX reali CC0 (Kenney), deduplicati per nome ---------- */
-// Effetti registrati da librerie CC0 Kenney (Impact/Interface/RPG/Sci-fi),
-// file in assets/sfx/<evento>-<variante>.mp3, precaricati e decodificati
-// in buffer Web Audio al primo audioInit (v1.3.11-alpha). Fonti in docs/SOUNDS.md.
+/* ---------- SFX scelti uno a uno da Jameson, deduplicati per nome ---------- */
+// Effetti reali CC0/liberi scelti da Jameson (v1.31-alpha): generici in
+// assets/sfx/<evento>-0.mp3, special/super ad hoc per personaggio in
+// assets/sfx/<id>-special.mp3 e <id>-super.mp3. Precaricati e decodificati
+// in buffer Web Audio al primo audioInit. Fonti in docs/SOUNDS.md.
 const SFX_FILES = {
-  swing: 2, swingHeavy: 2, hit: 2, kick: 3, sweep: 2, block: 2,
-  parry: 2, special: 2, super: 1, jump: 1, ko: 1,
-  select: 1, confirm: 1, back: 1,
+  swing: 1, swingHeavy: 1, hit: 1, kick: 1, sweep: 1, block: 1,
+  parry: 1, jump: 1, ko: 1, select: 1, confirm: 1, back: 1,
 };
+const CHAR_SFX = ["sciascillo", "bass", "zechs", "momo", "enigmimmo", "ciel"];
 const sfxBuffers = {};
 let sfxLoading = false;
 function loadSfx() {
@@ -212,6 +213,15 @@ function loadSfx() {
         .then(buf => { sfxBuffers[name][i] = buf; })
         .catch(() => { /* SFX mai bloccanti */ });
     }
+  }
+  for (const id of CHAR_SFX) for (const kind of ["special", "super"]) {
+    const name = `${id}-${kind}`;
+    sfxBuffers[name] = [];
+    fetch(`assets/sfx/${name}.mp3`)
+      .then(r => r.arrayBuffer())
+      .then(b => AC.decodeAudioData(b))
+      .then(buf => { sfxBuffers[name][0] = buf; })
+      .catch(() => { /* SFX mai bloccanti */ });
   }
 }
 const lastSfxAt = {};
@@ -240,8 +250,8 @@ export const sfx = {
   sweep: () => { if (sfxGate("sweep", 45)) playSfx("sweep", .95); },
   block: () => { if (sfxGate("block", 60)) playSfx("block", .8); },
   parry: () => { if (sfxGate("parry", 120)) playSfx("parry", .85); },
-  special: () => { if (sfxGate("special", 120)) playSfx("special", .8); },
-  super: () => { if (sfxGate("super", 200)) playSfx("super", 1); },
+  special: id => { if (CHAR_SFX.includes(id) && sfxGate(`special-${id}`, 250)) playSfx(`${id}-special`, .9); },
+  super: id => { if (CHAR_SFX.includes(id) && sfxGate(`super-${id}`, 400)) playSfx(`${id}-super`, 1); },
   jump: () => { if (sfxGate("jump", 80)) playSfx("jump", .5); },
   ko: () => { if (sfxGate("ko", 400)) playSfx("ko", 1); },
   select: () => { if (sfxGate("select", 70)) playSfx("select", .6); },

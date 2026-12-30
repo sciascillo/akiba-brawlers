@@ -30,8 +30,8 @@ check("MatchEnd occhi vincitore sopra VINCE",
   menu.indexOf('"eyes-" + w.id, "end"') < menu.indexOf("VINCE!"));
 check("niente tint stage", !fight.includes("setTint(st.tint)"));
 check("niente glow/NPC a codice sugli stage video", !fight.includes("this.lights") && !fight.includes("this.maids") && !fight.includes("this.lanterns"));
-check("ombra solo in aria ancorata al suolo",
-  fight.includes("view.shadow.setVisible(air > 10)") && fight.includes("view.shadow.setPosition(0, air + 14)"));
+check("ombra a terra sempre, ancorata al suolo",
+  fight.includes("view.shadow.setVisible(true)") && fight.includes("view.shadow.setPosition(0, air + 14)"));
 check("stelle stordimento senza fillStar (assente in Phaser 3.60)", fight.includes("fillPoints(pts, true)") && !fight.includes("g.fillStar"));
 check("annuncio testo svanisce", fight.includes("targets: this.announceText, alpha: 0"));
 check("titolo campione con fit", menu.includes("winT.width > 1180"));
