@@ -1,8 +1,65 @@
-# 🥊 Akiba Brawlers Alpha — v1.32-alpha
+<p align="center">
+  <img src="assets/menu/logo-animato.gif" alt="Akiba Brawlers" width="760">
+</p>
 
-Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
-L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
-resta il gioco stabile; qui si sperimenta con sistemi di combattimento più complessi.
+<h1 align="center">🥊 Akiba Brawlers — v1.33</h1>
+
+<p align="center">
+  <img src="assets/menu/social-preview.png" alt="Akiba Brawlers — locandina" width="100%">
+</p>
+
+**Akiba Brawlers** è un picchiaduro 2D giocabile direttamente nel browser,
+senza installazione: **6 lottatori** con special e super ad hoc, **4 stage
+animati** di Tokyo con parallax, combo, parata perfetta, dash, presa,
+stordimento e IA a 3 difficoltà. Arcade, Versus CPU, 2 giocatori sulla stessa
+tastiera, CPU contro CPU e Training. Motore **Phaser 3** (MIT, gratuito),
+sprite/stage/musiche/voci originali: progetto fan-made non commerciale.
+
+## ▶️ Gioca ora
+
+**[https://sciascillo.github.io/akiba-brawlers-alpha/](https://sciascillo.github.io/akiba-brawlers-alpha/)**
+
+> Con la **v1.33 siamo usciti dall'Alpha**: il nome del gioco è Akiba Brawlers.
+> Lo slug della repo resta `akiba-brawlers-alpha`, quindi l'URL non cambia.
+
+## I lottatori (6)
+
+| Lottatore | Titolo | Special | Super |
+|---|---|---|---|
+| sciascillo | Guardia pesante | Restauro del retrogame | Referto chiuso |
+| Bass | Passo leggero | Non indugiamo oltre | Tempo rubato |
+| Zechs | Pugni rossi | La cometa rossa | Impatto della colonia |
+| Momo Gunplagirl | Gunpla e artiglieria | Renault FT | Sbarramento totale |
+| Enigmimmo | L'ombra enigmatica | Lettera Minatoria | Ultima lettera |
+| Ciel | La segreta | Nobu! | Nobu, pensaci tu |
+
+## Gli stage (4)
+
+- **Akihabara** — neon, maid alla palizzata e treno Yamanote sul ponte.
+- **Tempio Sensoji** (Asakusa) — il tempio al tramonto, tra ciliegi e incenso.
+- **Odaiba - Diver City** — il Gundam si trasforma davanti alla folla.
+- **Training Room** — la palestra bianca, centro libero per allenarsi.
+
+Tutti e 4 con sfondo animato in video-loop e parallax.
+
+## Comandi
+
+| Azione | Giocatore 1 | Giocatore 2 |
+|---|---|---|
+| Muoviti / parata | A / D (indietro = parata) | ← / → |
+| Salto / accovacciato | W / S | ↑ / ↓ |
+| Pugno / Calcio | F / G | , / . |
+| Special (25 energia) | H | / |
+| Super (50 energia) | U | ' |
+| Presa | J | K |
+| Dash | Shift sinistro + direzione | Shift destro + direzione |
+| Provocazione | T | L |
+
+**P** pausa • **M** audio • **Q** menu • **B** hitbox in allenamento.
+Controller PlayStation: ○ conferma/salto, ✕ annulla, □ pugno, △ calcio,
+R1 special, R2 super, L1 provocazione, L2 dash, L3 presa, Start pausa.
+Combo: F→F→G · F→F→F · F→G · G→F · S+F→S+F→S+G, cancel in special/super.
+Parata perfetta con un tocco indietro al momento giusto.
 
 ## Motore: Phaser 3 — gratuito, browser, nessuna dipendenza a pagamento
 
@@ -14,6 +71,18 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+
+## Changelog
+
+- **v1.33 — Akiba Brawlers, fuori dall'Alpha**: il gioco lascia ufficialmente
+  la fase Alpha e si chiama **Akiba Brawlers** ovunque (sito, gioco, titoli,
+  meta, footer e README); versione `1.33` senza suffisso `-alpha` in
+  `package.json`, import `?v=1.33`, `ASSET_V`, commenti e test. Nuovo logo
+  animato in testa a questa pagina (`assets/menu/logo-animato.gif`) e nuova
+  locandina social (`assets/menu/social-preview.png`, usata anche come
+  `og:image` del sito). Lo slug della repo resta `akiba-brawlers-alpha` e
+  l'URL di gioco non cambia. Title corretta: pannello menu quasi opaco, voci Bangers chiare su placche solide (niente bottoni vecchi scuri), selezione rossa evidente, descrizione e istruzioni complete non tagliate. Le voci di changelog qui sotto sono storiche e
+  citano ancora le versioni Alpha: **siamo usciti dall'Alpha con la v1.33**.
 - **v1.32-alpha — Grafica nuova generazione e sito ridisegnato**: mockup approvato da Jameson implementato in gioco e pagina, stessa identità visiva. Logo Akiba Brawlers in ogni schermata, niente font di sistema: Bangers per titoli/nomi, Rajdhani per testi, Archivo Black per badge (`assets/fonts/`, licenza OFL in `docs/FONTS.md`). Title con eroi sfumati a rotazione (coppia casuale a ogni avvio, crossfade ~6s tra tutti e 6, glow rosso/ciano), selezione personaggio con hero grande/statistiche/griglia ritratti, Versus con split diagonale rosso/ciano, VS dorato, quote e card stage; stile vetro diagonale neon esteso a caricamento, opzioni, selezione stage, pausa, HUD e vittoria. Sito completamente ridisegnato: landing con logo grande ed eroi sfumati a rotazione, gioco incorporato prominente con pulsante gioca/schermo intero, sezioni lottatori (special/super corrette), stage reali e comandi, responsive mobile, caricamento elegante con logo. Odaiba: stage alzato ancora (offset -46, zoom 1.07) e ground 672, i personaggi stanno più in basso, quasi al bordo inferiore, sul selciato in primo piano e non più troppo in alto davanti alle siepi.
 - **v1.31-alpha — Parallax, ground per stage, effetti nuovi, pulizia legacy** (nuova numerazione decisa da Jameson: da ora 1.31, 1.32, 1.33…; questo rilascio sarebbe stato la 1.3.12): camera parallax sui 4 stage (sfondo video/poster scalato che segue il punto medio dei lottatori + layer foreground sfocato in contro-movimento), pavimento corretto per stage (Odaiba groundY 646, Sensoji reframe, ombra a terra sempre visibile), effetti rifatti (scudo esagonale block, hit-spark/slash, parry flash, shockwave, dust, sparks a scia), rimosso fallback atlas legacy rotto e codice treno/maid morto, rimossa schermata Intro con logo AiSlop (Boot va diretto al menu principale, asset eliminato), suite test intera verde. Ultimate Zechs rinominata "Impatto della colonia": colonia spaziale dalla reference di Jameson, animata in 4 frame con fiamme di rientro realistiche (plasma, fumo, detriti), che cade in diagonale sull'avversario con ombra di avviso e impatto ad area (special "La cometa rossa" invariata). Suoni nuovi scelti uno ad uno da Jameson: generici reali CC0/liberi (pugno cinematografico con sub, calcio profondo, swing secco, block guantone, schivata d'aria, salto leggero, KO caduta enorme, UI blip/moneta/percussione) e special/super ad hoc per ogni personaggio, inclusa la voce vera di Bass "Ma non indugiamo oltre" sopra il disco rotante e il carro T-26 reale per Momo (fonti in `docs/SOUNDS.md`); vecchi SFX Kenney rimossi.
 - **v1.3.11-alpha — Pulizia stage: solo i 4 reali**: restano solo gli stage rifatti con sfondo animato in video-loop funzionante e poster coerente — Akihabara, Tempio Sensoji, Odaiba - Diver City e Training Room, tutti visibili, sbloccati e giocabili (StageSelect ridisegnata con 4 card grandi in fila, Arcade/random solo tra questi, Training Room sempre obbligatoria in Training). Rimossi il doppione statico Akihabara Old e gli stage con solo poster statico generato (Dotonbori Ponte, Kabukicho Gate, Den Den Town, Mitaka), insieme agli asset orfani della vecchia Odaiba (`odaiba-loop.mp4`, `odaiba-poster.jpg`) e ai 4 poster generati; ripulito anche il codice FX/NPC morto di quegli stage. Nessun nuovo stage finché non è rifatto davvero con video-loop.
@@ -216,7 +285,7 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   sciascillo blu con mirror nera, occhi solo del vincitore sopra VINCE
   (mai durante speciale/super).
 
-## Sistemi Alpha
+## Sistemi di gioco
 
 - **Combo universali** con buffer generale e cancel solo a segno:
   F→F→G, F→F→F, F→G, G→F, S+F→S+F→S+G, cancel in speciale/super,

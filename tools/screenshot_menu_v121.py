@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT.parent / "your_files" / "akiba-alpha-menu-v121-screenshot.png"
+OUT = ROOT.parent / "your_files" / "akiba-brawlers-menu-v121-screenshot.png"
 FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-BoldItalic.ttf"
 SANS = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
 BUTTONS = ["arcade", "versus-cpu", "training", "2-giocatori", "cpu-vs-cpu",
@@ -27,9 +27,8 @@ def main() -> None:
     d.rounded_rectangle([945, 11, 1245, 49], 4, fill=(5, 5, 12, 225), outline=(58, 74, 99), width=2)
     d.text((1095, 30), "PLAYER 1: PRESS START", font=ImageFont.truetype(FONT, 16),
            anchor="mm", fill="white")
-    for txt, y, color, size in [("AKIBA", 46, (255, 106, 31), 62),
-                                ("BRAWLERS", 104, (255, 217, 217), 58),
-                                ("ALPHA", 158, (79, 195, 255), 52)]:
+    for txt, y, color, size in [("AKIBA", 62, (255, 106, 31), 62),
+                                ("BRAWLERS", 120, (255, 217, 217), 58)]:
         d.text((640, y), txt, font=ImageFont.truetype(FONT, size), anchor="mm",
                fill=color, stroke_width=8, stroke_fill=(22, 5, 16))
     for i, name in enumerate(BUTTONS):

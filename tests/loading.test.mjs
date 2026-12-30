@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.32-alpha: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.33: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -220,11 +220,19 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.32-alpha ovunque",
-    JSON.parse(read("package.json")).version === "1.32-alpha" &&
-    index.includes("v1.32-alpha") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=1.32-alpha") &&
-    index.includes("src/main.js?v=1.32-alpha"));
+  check("versione 1.33 ovunque",
+    JSON.parse(read("package.json")).version === "1.33" &&
+    index.includes("v1.33") && !index.includes("v1.2.8") &&
+    index.includes("lib/phaser.min.js?v=1.33") &&
+    index.includes("src/main.js?v=1.33"));
+  check("nome senza Alpha e og:image social v1.33",
+    index.includes("<title>Akiba Brawlers — v1.33</title>") &&
+    !index.includes("Akiba Brawlers Alpha") && !index.includes(">ALPHA<") &&
+    index.includes("assets/menu/social-preview.png") &&
+    read("README.md").includes("assets/menu/logo-animato.gif") &&
+    read("README.md").includes("assets/menu/social-preview.png") &&
+    !read("src/scenes/BootScene.js").includes("AKIBA BRAWLERS ALPHA") &&
+    !read("src/scenes/MenuScenes.js").includes('"ALPHA"'));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

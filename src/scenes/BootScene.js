@@ -1,13 +1,13 @@
-// Boot essenziale (v1.32-alpha): sfondo menu + 9 bottoni
+// Boot essenziale (v1.33): sfondo menu + 9 bottoni
 // centrali + hero sciascillo/Bass (<1 MB). Scadenza dura 7s: se un
 // asset si appende, si entra nel menu con fallback a codice invece di
 // restare su canvas blu vuoto. Il resto si carica per schermata.
-import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=1.32-alpha";
+import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=1.33";
 const FONT = "Bangers, 'Archivo Black', sans-serif";
 const FONT_UI = "Rajdhani, sans-serif";
-import { installKeyboard } from "../input.js?v=1.32-alpha";
+import { installKeyboard } from "../input.js?v=1.33";
 import { beginSceneLoad, queueBootAssets, ensureGeneratedTextures,
-  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=1.32-alpha";
+  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=1.33";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -41,7 +41,7 @@ export class BootScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x0d0d14);
     // Barra canvas di riserva sotto l'overlay DOM (stessa percentuale):
     // se il DOM non fosse disponibile, niente canvas vuoto comunque.
-    const title = this.add.text(W/2, H/2 - 90, "AKIBA BRAWLERS ALPHA", {
+    const title = this.add.text(W/2, H/2 - 90, "AKIBA BRAWLERS", {
       fontFamily: FONT, fontSize: "44px", fontStyle: "italic", color: "#ffffff",
       stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
     this.add.text(W/2, H/2 - 38, "CARICAMENTO MENU…", {

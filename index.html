@@ -3,14 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Akiba Brawlers Alpha — v1.32-alpha</title>
+<title>Akiba Brawlers — v1.33</title>
 <link rel="icon" href="assets/favicon.png">
-<meta name="description" content="Akiba Brawlers Alpha: picchiaduro 2D giocabile nel browser. 6 lottatori, 4 stage animati, combo, parata perfetta, special e super.">
-<meta property="og:title" content="Akiba Brawlers Alpha">
+<meta name="description" content="Akiba Brawlers: picchiaduro 2D giocabile nel browser. 6 lottatori, 4 stage animati, combo, parata perfetta, special e super.">
+<meta property="og:title" content="Akiba Brawlers">
 <meta property="og:description" content="Picchiaduro 2D giocabile nel browser: 6 lottatori, 4 stage di Tokyo.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sciascillo.github.io/akiba-brawlers-alpha/">
-<meta property="og:image" content="assets/menu/logo-brawlers.webp">
+<meta property="og:image" content="https://sciascillo.github.io/akiba-brawlers-alpha/assets/menu/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Akiba Brawlers">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Akiba Brawlers">
+<meta name="twitter:description" content="Picchiaduro 2D giocabile nel browser: 6 lottatori, 4 stage di Tokyo.">
+<meta name="twitter:image" content="https://sciascillo.github.io/akiba-brawlers-alpha/assets/menu/social-preview.png">
 <style>
 @font-face{font-family:Bangers;src:url(assets/fonts/Bangers.ttf) format("truetype");font-display:swap}
 @font-face{font-family:Rajdhani;src:url(assets/fonts/Rajdhani-SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}
@@ -101,7 +108,7 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
 <body>
 <header class="topbar">
   <a class="home" href="#top" aria-label="Torna in alto">HOME</a>
-  <span class="version">v1.32-alpha</span>
+  <span class="version">v1.33</span>
   <nav><a href="#gioca">GIOCA</a><a href="#personaggi">LOTTATORI</a><a href="#stage">STAGE</a><a href="#comandi">COMANDI</a></nav>
 </header>
 
@@ -112,13 +119,13 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
     <img class="right" id="site-hero-right" src="assets/hero/ciel.webp" alt="">
   </div>
   <div class="hero-inner">
-    <img class="hero-logo" src="assets/menu/logo-brawlers.webp" alt="Akiba Brawlers Alpha">
+    <img class="hero-logo" src="assets/menu/logo-brawlers.webp" alt="Akiba Brawlers">
     <div class="tagline">TOKYO SI PICCHIA <b>NEI VICOLI DI AKIHABARA</b></div>
     <p>Picchiaduro 2D nel browser: sei lottatori, quattro stage animati di Tokyo, combo, parata perfetta, special e super ad hoc. Nessuna installazione: premi e combatti.</p>
     <div class="cta"><a class="btn" href="#gioca">GIOCA ORA</a><a class="btn alt" href="#personaggi">SCEGLI IL LOTTATORE</a></div>
     <div class="stats">
       <div><b>6</b><span>LOTTATORI</span></div><div><b>4</b><span>STAGE ANIMATI</span></div>
-      <div><b>2P</b><span>STESSA TASTIERA</span></div><div><b>v1.32</b><span>ALPHA</span></div>
+      <div><b>2P</b><span>STESSA TASTIERA</span></div><div><b>v1.33</b><span>VERSIONE</span></div>
     </div>
   </div>
 </div>
@@ -195,7 +202,7 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
 
 <footer>
   <div class="footer-title">AKIBA BRAWLERS</div>
-  <p>Akiba Brawlers Alpha <b>v1.32-alpha</b> — motore Phaser 3, gira nel browser.<br>
+  <p>Akiba Brawlers <b>v1.33</b> — motore Phaser 3, gira nel browser.<br>
   Sprite, stage, musiche e voci forniti da Francesco. Progetto fan-made non commerciale.</p>
 </footer>
 
@@ -238,8 +245,8 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
     }, 1000);
   })();
 </script>
-<script src="lib/phaser.min.js?v=1.32-alpha"></script>
-<script type="module" src="src/main.js?v=1.32-alpha"></script>
+<script src="lib/phaser.min.js?v=1.33"></script>
+<script type="module" src="src/main.js?v=1.33"></script>
 <script>
   const press = code => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code }));

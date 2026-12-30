@@ -25,7 +25,7 @@ check("niente schermata Intro slop (Boot va diretto a Title)",
   !menu.includes("IntroScene") && !menu.includes("intro-aislop") &&
   !loader.includes("intro-aislop"));
 check("sito: logo unico nella hero, niente duplicato in topbar",
-  !index.includes('<header class="topbar">\n  <a href="#top" aria-label="Akiba Brawlers Alpha"><img') &&
+  !index.includes('<header class="topbar">\n  <a href="#top" aria-label="Akiba Brawlers"><img') &&
   (index.match(/class="hero-logo"/g) || []).length === 1 &&
   index.includes('<a class="home" href="#top"'));
 check("leggibilità: stage desc/sub/istruzioni grandi e contrastate",
@@ -172,8 +172,20 @@ check("VERSUS_MODES: cpu/2p/cpucpu reali",
   scenes.VERSUS_MODES.map(m => m.mode).join() === "cpu,2p,cpucpu");
 
 const title = new scenes.TitleScene(); title.create();
-check("Title crea menu centrale 9 pulsanti forniti + descrizione", title.menu.rows.length === 9 &&
-  title.descText.text.includes("mirror") && title.menu.rows.every((r, i) => r.cy === 252 + i * 43));
+check("Title crea menu centrale 9 voci testo + descrizione", title.menu.rows.length === 9 &&
+  title.descText.text.includes("mirror") && title.menu.rows.every((r, i) => r.cy === 240 + i * 41) &&
+  title.menu.rows.map(r => r.label?.text).join("|") ===
+  "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|ONLINE BATTLE|CHALLENGES|OPTIONS|EXIT GAME");
+check("Title pannello quasi opaco, voci Bangers leggibili, selezione evidente",
+  menu.includes("textOnly: true") && menu.includes("0x05070f, .98") &&
+  menu.includes("glassPanel(this, W/2, 404, 600, 412, 0xff2233, .98)") &&
+  menu.includes("on ? 0xc40f27") && menu.includes("0x0d1830, .98") &&
+  !menu.includes("glassPanel(this,W/2,430,560,430,0xff2233,.86)"));
+check("Title descrizione e istruzioni complete non tagliate",
+  menu.includes("this.add.rectangle(W/2, 634, 920, 40, 0x05070f, .98)") &&
+  menu.includes("wordWrap: { width: 880 }") &&
+  menu.includes("this.add.rectangle(W/2, 692, W, 56, 0x05050c, 1)") &&
+  menu.includes("Frecce scegli"));
 title.menu.setCursor(3); title.menu.confirm();
 check("2 GIOCATORI diretto -> Select", title.started === "Select" &&
   title.registry.get("mode") === "2p");

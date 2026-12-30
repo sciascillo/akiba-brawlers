@@ -82,7 +82,7 @@ export function arcadeOrderFor(idx, rng = Math.random) {
   return [...others, me];
 }
 
-// Stage reali (v1.32-alpha): solo i 4 sfondi rifatti con video-loop
+// Stage reali (v1.33): solo i 4 sfondi rifatti con video-loop
 // funzionante e poster coerente. Niente doppioni statici ne' poster
 // generati di riempimento: ogni stage qui e' visibile, sbloccato e
 // giocabile in StageSelect, Arcade/random e Versus.

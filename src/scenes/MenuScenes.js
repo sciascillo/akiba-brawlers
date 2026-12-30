@@ -1,18 +1,18 @@
-// Scene menu v1.32-alpha fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.33 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
 // Personaggi: roster completo sbloccato (mirror inclusi).
-// Stage: solo i 4 reali con video-loop (v1.32-alpha), tutti giocabili.
+// Stage: solo i 4 reali con video-loop (v1.33), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.32-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.32-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.32-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.33";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.33";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.33";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.32-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.33";
 
 const FONT = "Bangers, 'Archivo Black', sans-serif";
 const FONT_UI = "Rajdhani, sans-serif";
@@ -36,8 +36,8 @@ function safe(label, fn, fallback = null) {
 const safeAudio = () => safe("audioInit", () => audioInit());
 
 
-/** Pannello vetro diagonale next-gen (mockup v1.32). */
-export function glassPanel(scene,x,y,w,h,accent=0xff2233,alpha=.92){
+/** Pannello vetro diagonale next-gen (mockup v1.33). */
+export function glassPanel(scene,x,y,w,h,accent=0xff2233,alpha=.97){
  const s=Math.min(28,h*.45), pts=[{x:x-w/2+s,y:y-h/2},{x:x+w/2,y:y-h/2},{x:x+w/2-s,y:y+h/2},{x:x-w/2,y:y+h/2}];
  try{
   const g=scene.add.graphics(); g.fillStyle(0x070a16,alpha); g.fillPoints(pts,true);
@@ -82,6 +82,8 @@ function fitImage(scene, x, y, key, maxW, maxH) {
 /** Placchetta vuota + testo dinamico (opzioni, nomi, descrizioni). */
 function plateText(scene, x, y, w, h, label, opts = {}) {
   const parts = [];
+  // Fondo quasi opaco dietro ogni placchetta: mai testo su sfondo trasparente.
+  parts.push(scene.add.rectangle(x, y, w, h, 0x05070f, .97));
   let plate = menuImage(scene, x, y, opts.plate || "menu-plate-wide", w, h);
   if (!plate) plate = scene.add.rectangle(x, y, w, h, 0x14141c, .92)
     .setStrokeStyle(2, opts.stroke ?? 0x5a1a24);
@@ -202,8 +204,7 @@ export function logoOrText(scene, x, y, width) {
     return img;
   }
   // Titolo ricreato come nel mockup approvato (niente attesa logo).
-  const lines = [["AKIBA", -58, "#ff6a1f", 62], ["BRAWLERS", 0, "#ffd9d9", 58],
-    ["ALPHA", 54, "#4fc3ff", 52]];
+  const lines = [["AKIBA", -30, "#ff6a1f", 62], ["BRAWLERS", 28, "#ffd9d9", 58]];
   let first = null;
   for (const [txt, dy, color, size] of lines) {
     const t = scene.add.text(x, y + dy, txt, {
@@ -234,9 +235,22 @@ export class MenuList {
         scene.tweens.add({ targets: glow, alpha: .38, duration: 560,
           ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
       }
-      let plate = it.asset ? fitImage(scene, cx, cy, it.asset, w, Math.max(ph, rowH + 18)) : null;
+      // Title v1.33: voci come testo Bangers su placche quasi opache,
+      // niente immagini bottone vecchie scure/illeggibili sul vetro.
+      let plate = opts.textOnly ? null :
+        it.asset ? fitImage(scene, cx, cy, it.asset, w, Math.max(ph, rowH + 18)) : null;
       let label = null, desc = null;
-      if (!plate) {
+      if (opts.textOnly) {
+        plate = scene.add.rectangle(cx, cy, w, ph - 3,
+          it.locked ? 0x1a2233 : 0x0d1830, .98)
+          .setStrokeStyle(2, it.locked ? 0x8a93a3 : 0x35e6ff);
+        label = scene.add.text(cx, cy, it.label, {
+          fontFamily: FONT, fontSize: Math.min(28, rowH * .68) + "px",
+          fontStyle: "italic", color: it.locked ? "#c7d0df" : "#ffffff",
+          stroke: "#000000", strokeThickness: 5 }).setOrigin(.5);
+        label.setShadow?.(0, 3, "#000000", 4, true, true);
+        if (label.width > w - 80) label.setScale((w - 80) / label.width);
+      } else if (!plate) {
         plate = menuImage(scene, cx, cy, "menu-plate-main", w, ph) ||
           scene.add.rectangle(cx, cy, w, ph, 0x14141c, .92).setStrokeStyle(2, 0x5a1a24);
         label = scene.add.text(cx, cy - (it.desc && rowH >= 64 ? 13 : 0), it.label, {
@@ -246,7 +260,7 @@ export class MenuList {
         if (it.desc && rowH >= 64) desc = scene.add.text(cx, cy + 19, it.desc, {
           fontFamily: FONT_UI, fontSize: "17px", color: "#ffffff", stroke:"#000", strokeThickness:4 }).setOrigin(.5);
       }
-      if (it.locked && plate.setTint) plate.setTint(0xa8b0c2).setAlpha(.84);
+      if (it.locked && plate.setTint && !opts.textOnly) plate.setTint(0xa8b0c2).setAlpha(.84);
       const badge = it.locked
         ? fitImage(scene, cx + w / 2 - 6, cy - rowH / 2 + 4, "menu-badge-locked", 104, 30) ||
           scene.add.text(cx + w / 2 - 6, cy - rowH / 2 + 4, "LOCKED", {
@@ -285,8 +299,15 @@ export class MenuList {
       if (r.glow) r.glow.setVisible(on);
       if (r.arrowL) r.arrowL.setVisible(on);
       if (r.arrowR) r.arrowR.setVisible(on);
-      if (r.label) r.label.setColor(on ? "#ffffff" : "#c9d2e0");
-      if (r.plate.setStrokeStyle && !r.plate.texture)
+      if (r.label) r.label.setColor(on ? "#ffffff" :
+        this.items[i].locked ? "#c7d0df" : "#eef4ff");
+      if (this.opts.textOnly && r.plate.setFillStyle) {
+        // Selezione evidente: rosso pieno + bordo giallo; resto blu notte opaco.
+        r.plate.setFillStyle(on ? 0xc40f27 :
+          this.items[i].locked ? 0x1a2233 : 0x0d1830, .98);
+        r.plate.setStrokeStyle?.(on ? 3 : 2, on ? 0xffd21f :
+          this.items[i].locked ? 0x8a93a3 : 0x35e6ff);
+      } else if (r.plate.setStrokeStyle && !r.plate.texture)
         r.plate.setStrokeStyle(on ? 3 : 2, on ? 0xffd21f : 0x5a1a24);
     });
     if (this.cursor !== this.lastCursor) {
@@ -370,7 +391,7 @@ export class TitleScene extends Phaser.Scene {
     // Decorazioni isolate: sfondo/hero/logo/audio mancanti o eccezioni
     // non devono mai impedire la comparsa del menu essenziale.
     safe("sfondo Title", () => posterBg(this, randomUnlockedStageIdx(),
-      { bg: "menu-menu-bg", shade: .34 }), () => {
+      { bg: "menu-menu-bg", shade: .52 }), () => {
         this.cameras.main.setBackgroundColor(0x0d0630);
         this.add.rectangle(W/4, H/2, W/2, H, 0x2a0d16, 1);
         this.add.rectangle(3 * W/4, H/2, W/2, H, 0x0d1d3a, 1);
@@ -381,11 +402,11 @@ export class TitleScene extends Phaser.Scene {
       const order=[...CHARS.keys()].sort(()=>Math.random()-.5);
       this.titleHeroSlots=[185,1095].map((cx,side)=>{
         const glow=this.add.image(cx,430,"dot").setDisplaySize(520,640)
-          .setTint(side?0x00c8ff:0xff102e).setAlpha(.34).setDepth(1);
+          .setTint(side?0x00c8ff:0xff102e).setAlpha(.22).setDepth(1);
         const imgs=[0,1].map(k=>{
           const ci=order[(side+k*2)%order.length];
           const img=fitImage(this,cx,430,"hero-"+CHARS[ci].id,380,590);
-          if(img){img.setAlpha(k?0:.58).setDepth(2); if(side)img.setFlipX(true);}
+          if(img){img.setAlpha(k?0:.40).setDepth(2); if(side)img.setFlipX(true);}
           return img;
         }).filter(Boolean);
         // Sfumatura verso centro/bordi: veli gradienti a gradini.
@@ -406,7 +427,7 @@ export class TitleScene extends Phaser.Scene {
           img.setTexture("hero-"+CHARS[ci].id);
           const k=Math.min(380/img.width,590/img.height); img.setDisplaySize(img.width*k,img.height*k);
           img.setFlipX(!!side).setAlpha(0);
-          this.tweens.add({targets:img,alpha:.58,duration:1200,ease:"Sine.easeInOut"});
+          this.tweens.add({targets:img,alpha:.40,duration:1200,ease:"Sine.easeInOut"});
           this.tweens.add({targets:slot.imgs[slot.front],alpha:0,duration:1200,ease:"Sine.easeInOut"});
           slot.front=next;
         });
@@ -417,15 +438,25 @@ export class TitleScene extends Phaser.Scene {
       this.add.text(1095, 30, "PLAYER 1: PRESS START", { fontFamily: FONT,
         fontSize: "16px", color: "#ffffff" }).setOrigin(.5);
     });
-    safe("logo Title", () => logoOrText(this, W/2, 108, 520));
-    safe("vetro menu Title",()=>glassPanel(this,W/2,430,560,430,0xff2233,.86).setDepth(4));
-    this.descText = safe("descrizione Title", () =>
-      plateText(this, W/2, 652, 760, 36, "",
-        { font: FONT_UI, fontSize: 20, color: "#ffffff" }).text) ||
-      this.add.text(W/2, 652, "", { fontFamily: FONT_UI,
-        fontSize: "20px", color: "#ffffff", stroke:"#000", strokeThickness:4 }).setOrigin(.5);
-    this.lockMsg = this.add.text(W/2, 620, "",
-      { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
+    safe("logo Title", () => logoOrText(this, W/2, 100, 500));
+    safe("pannello menu Title", () => {
+      // Pannello quasi opaco (niente effetto trasparenza sul sito):
+      // fondo solido + vetro diagonale sopra, menu ben dentro i bordi.
+      this.add.rectangle(W/2, 404, 600, 412, 0x05070f, .98)
+        .setStrokeStyle(2, 0xff2233).setDepth(4);
+      glassPanel(this, W/2, 404, 600, 412, 0xff2233, .98).setDepth(5);
+    });
+    // Descrizione completa dentro una barra opaca, mai tagliata in basso.
+    this.add.rectangle(W/2, 634, 920, 40, 0x05070f, .98)
+      .setStrokeStyle(2, 0x35e6ff).setDepth(6);
+    this.descText = this.add.text(W/2, 634, "", { fontFamily: FONT_UI,
+      fontSize: "20px", fontStyle: "bold", color: "#ffffff", align: "center",
+      wordWrap: { width: 880 }, stroke:"#000", strokeThickness:4 })
+      .setOrigin(.5).setDepth(7);
+    this.lockMsg = this.add.text(W/2, 634, "",
+      { fontFamily: FONT, fontSize: "20px", color: "#ff8a96", stroke: "#000",
+        strokeThickness: 4, backgroundColor: "rgba(5,7,15,.98)",
+        padding: { x: 16, y: 7 } })
       .setOrigin(.5).setAlpha(0).setDepth(20);
     if (!hasPlayableStage()) {
       this.lockMsg.setText("Nessuno stage giocabile al momento.")
@@ -442,7 +473,7 @@ export class TitleScene extends Phaser.Scene {
         this.scene.start("Select", { step: 0 });
       },
     }));
-    this.menu = safe("menu Title", () => new MenuList(this, titleItems, W/2, 252, 440, 43, { columns: 1,
+    this.menu = safe("menu Title", () => new MenuList(this, titleItems, W/2, 240, 500, 41, { columns: 1, textOnly: true,
       onCursor: it => this.descText.setText(it.desc || ""),
       onDenied: it => {
         this.lockMsg.setText(`🔒 ${it.label}: bloccato, IN ARRIVO più avanti.`);
@@ -453,13 +484,13 @@ export class TitleScene extends Phaser.Scene {
       onMute: () => this.refreshFooter(),
     })) || this.buildFallbackMenu(titleItems);
     safe("footer Title", () => {
-    this.add.rectangle(W/2, 698, W, 44, 0x05050c, .92);
-    this.diffText = this.add.text(24, 698, "",
+    this.add.rectangle(W/2, 692, W, 56, 0x05050c, 1).setDepth(8);
+    this.diffText = this.add.text(24, 692, "",
       { fontFamily: FONT_UI, fontSize: "18px", color: "#ffd21f", stroke:"#000", strokeThickness:3 })
-      .setOrigin(0, .5).setInteractive({ useHandCursor: true });
+      .setOrigin(0, .5).setDepth(9).setInteractive({ useHandCursor: true });
     this.diffText.on("pointerdown", () => { audioInit(); this.cycleDifficulty(1); });
-    this.add.text(1256, 698, "○/Invio conferma  •  frecce scegli  •  M audio  •  F schermo intero",
-      { fontFamily: FONT_UI, fontSize: "18px", color: "#ffffff", stroke:"#000", strokeThickness:3 }).setOrigin(1, .5);
+    this.add.text(1256, 692, "Frecce scegli  •  Invio conferma  •  M audio  •  F schermo intero",
+      { fontFamily: FONT_UI, fontSize: "18px", color: "#ffffff", stroke:"#000", strokeThickness:3 }).setOrigin(1, .5).setDepth(9);
     this.refreshFooter();
     });
     safe("opzioni Title", () => this.buildOptions());
@@ -495,12 +526,12 @@ export class TitleScene extends Phaser.Scene {
       },
     };
     items.forEach((it, i) => {
-      const y = 252 + i * 43;
-      const bg = this.add.rectangle(W/2, y, 440, 40, 0x14141c, .94)
+      const y = 240 + i * 41;
+      const bg = this.add.rectangle(W/2, y, 500, 38, 0x0d1830, .98)
         .setStrokeStyle(2, it.locked ? 0x55555f : 0xffb020)
         .setInteractive({ useHandCursor: true });
       const text = this.add.text(W/2, y, it.label, { fontFamily: FONT,
-        fontSize: "24px", fontStyle: "italic", color: "#ffffff",
+        fontSize: "26px", fontStyle: "italic", color: "#ffffff",
         stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
       bg.on("pointerover", () => menu.setCursor(i));
       bg.on("pointerdown", () => { safeAudio(); menu.setCursor(i); menu.confirm(); });
@@ -515,7 +546,7 @@ export class TitleScene extends Phaser.Scene {
       ? this.registry.get("difficulty") : "normale";
     this.registry.set("difficulty", diff);
     this.diffText.setText(
-      `Difficoltà: Q ◀ ${DIFFICULTY[diff].label} ▶ E   •   M audio ${audioState.muted ? "OFF" : "ON"}`);
+      `Difficoltà: Q/E ${DIFFICULTY[diff].label}   •   M audio ${audioState.muted ? "OFF" : "ON"}`);
   }
   cycleDifficulty(dir) {
     const keys = Object.keys(DIFFICULTY);
@@ -536,7 +567,7 @@ export class TitleScene extends Phaser.Scene {
     const shade = this.add.rectangle(W/2, H/2, W, H, 0x05050c, .74)
       .setDepth(50).setInteractive();
     shade.on("pointerdown", () => this.closeOptions());
-    const panel = glassPanel(this,W/2,368,620,450,0x00d8ff,.94).setDepth(51).setInteractive?.(globalThis.Phaser?.Geom ? new Phaser.Geom.Rectangle(W/2-310,143,620,450) : undefined, globalThis.Phaser?.Geom?.Rectangle?.Contains);
+    const panel = glassPanel(this,W/2,368,620,450,0x00d8ff,.98).setDepth(51).setInteractive?.(globalThis.Phaser?.Geom ? new Phaser.Geom.Rectangle(W/2-310,143,620,450) : undefined, globalThis.Phaser?.Geom?.Rectangle?.Contains);
     const title = screenTitle(this,W/2,206,"OPTIONS",48,"#7ee7ff");
     const titleParts = title ? [title.setDepth(52)]
       : plateText(this, W/2, 206, 320, 46, "OPTIONS", { fontSize: 26 }).parts
@@ -864,7 +895,7 @@ export class SelectScene extends Phaser.Scene {
   }
 }
 
-// StageSelect v1.32-alpha: 4 card grandi in fila (una per stage
+// StageSelect v1.33: 4 card grandi in fila (una per stage
 // reale), centrate nel canvas 1280x720. Navigazione con wrap:
 // sinistra/su = precedente, destra/giu' = successivo (tastiera
 // frecce/WASD e gamepad D-pad/analogico via pollPads), mouse/touch

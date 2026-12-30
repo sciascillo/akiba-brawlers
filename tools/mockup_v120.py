@@ -37,7 +37,6 @@ fit(im,f'{ROOT}/assets/menu/badge-live.webp',1128,30,92,34)
 text(im,'PLAYER 1: PRESS START',1018,30,17)
 text(im,'AKIBA',640,42,64,(255,150,50),stroke=7)
 text(im,'BRAWLERS',640,96,58,(255,235,235),stroke=7)
-text(im,'ALPHA',640,148,54,(90,205,255),stroke=7)
 items=['btn-arcade-mode','btn-versus-mode','btn-training','btn-online-battle',
        'btn-challenges','btn-gallery','btn-options','btn-exit-game']
 for i,name in enumerate(items):
@@ -52,7 +51,7 @@ for i,name in enumerate(items):
 text(im,'Scala gli avversari sbloccati, finale mirror',640,632,19,(220,232,245),stroke=3)
 text(im,'Difficoltà: ◀ Normale ▶   •   M audio ON   •   F schermo intero',640,672,17,(255,176,32),stroke=3)
 footer(im,[('A','SELECT',(40,180,80)),('B','BACK',(210,50,50)),('Y','OPTIONS',(230,190,40)),('X','ONLINE',(40,130,230))])
-im.convert('RGB').save(f'{OUT}/akiba-alpha-v120-menu.png')
+im.convert('RGB').save(f'{OUT}/akiba-brawlers-v120-menu.png')
 
 # SELECT
 im=Image.open(f'{ROOT}/assets/menu/select-bg.webp').convert('RGBA').resize((W,H))
@@ -94,5 +93,5 @@ fit(im,f'{ROOT}/assets/menu/btn-back.webp',452,640,210,58)
 fit(im,f'{ROOT}/assets/menu/btn-select.webp',640,640,150,48)
 fit(im,f'{ROOT}/assets/menu/btn-confirm.webp',828,640,230,58)
 footer(im,[('A','CONFIRM',(40,180,80)),('B','BACK',(210,50,50)),('X','RANDOM',(40,130,230)),('Y','COLOR',(230,190,40))])
-im.convert('RGB').save(f'{OUT}/akiba-alpha-v120-select.png')
+im.convert('RGB').save(f'{OUT}/akiba-brawlers-v120-select.png')
 print('ok')

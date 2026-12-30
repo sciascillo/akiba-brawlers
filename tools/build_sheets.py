@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ricostruisce le sheet complete dei personaggi di Akiba Brawlers Alpha.
+"""Ricostruisce le sheet complete dei personaggi di Akiba Brawlers.
 
 Sorgenti (frame veri di Francesco, palette normale + mirror):
     assets/sprites.webp        + assets/atlas.json

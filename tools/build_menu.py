@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera gli asset menu di Akiba Brawlers Alpha (assets/menu/*.png).
+"""Genera gli asset menu di Akiba Brawlers (assets/menu/*.png).
 
 Scelta documentata (richiesta Francesco: "ricordati di ricrearli tu
 stessa"): pulsanti, badge, frecce, fiamme, fulmini e titoli sono
@@ -473,7 +473,6 @@ def mockups(outdir):
         _paste(img, "plate-small", cx, 552, 248, 52)
         _text(img, (cx, 552), name, 27)
     _text(img, (640, 62), "AKIBA BRAWLERS", 58, path=FONT_BLACK_IT)
-    _text(img, (640, 118), "ALPHA", 44, color=(255, 176, 32), path=FONT_BLACK_IT)
     labels = ["btn-arcade-mode", "btn-versus-cpu", "btn-2-giocatori", "btn-training",
               "btn-cpu-vs-cpu", "btn-online-battle", "btn-challenges", "btn-options",
               "btn-exit"]
