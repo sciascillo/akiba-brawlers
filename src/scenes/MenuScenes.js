@@ -1,18 +1,18 @@
-// Scene menu v1.3.10-alpha fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.3.11-alpha fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
-// Personaggi: roster completo sbloccato (tutti e 5, mirror inclusi);
-// Akihabara Old nascosta/irraggiungibile, nuova Akihabara attiva.
+// Personaggi: roster completo sbloccato (mirror inclusi).
+// Stage: solo i 4 reali con video-loop (v1.3.11-alpha), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.10-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.10-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.10-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.3.11-alpha";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.3.11-alpha";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.3.11-alpha";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.10-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.3.11-alpha";
 
 const FONT = "Arial Black, Arial, sans-serif";
 const hasTex = (scene, key) => {
@@ -906,6 +906,20 @@ export class SelectScene extends Phaser.Scene {
   }
 }
 
+// StageSelect v1.3.11-alpha: 4 card grandi in fila (una per stage
+// reale), centrate nel canvas 1280x720. Navigazione con wrap:
+// sinistra/su = precedente, destra/giu' = successivo (tastiera
+// frecce/WASD e gamepad D-pad/analogico via pollPads), mouse/touch
+// su hover e click. La conferma ha priorita' sul movimento: il
+// pulsante ○ del pad mappa anche su "su" (salto), senza priorita'
+// confermerebbe lo stage sbagliato.
+export const STAGE_SELECT_LAYOUT = { columns: 4, cardW: 292, cardH: 320,
+  gapX: 308, centerY: 382, posterW: 268, posterH: 152 };
+export function moveStageCursor(pos, delta, total) {
+  if (!total) return 0;
+  return ((pos + delta) % total + total) % total;
+}
+
 export class StageSelectScene extends Phaser.Scene {
   constructor() { super("StageSelect"); }
   preload() {
@@ -924,64 +938,60 @@ export class StageSelectScene extends Phaser.Scene {
     plateText(this, W/2, 124, 520, 40,
       `${CHARS[chosen[0]].name} VS ${CHARS[chosen[1]].name}`,
       { fontSize: 20, color: "#ffb020" });
+    this.add.text(W/2, 170, "4 stage reali • sfondi animati in video-loop",
+      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#c9d2e0",
+        stroke: "#000", strokeThickness: 3 }).setOrigin(.5);
     this.confirmed = false;
-    this.visibleStages = visibleStageIndexes(); // v1.3.9: tutti gli stage sbloccati
+    this.visibleStages = visibleStageIndexes(); // i 4 stage reali
     const resolved = resolveStageIdx(this.registry.get("stageIdx"));
     this.cursorPos = resolved >= 0 ? this.visibleStages.indexOf(resolved) : 0;
+    if (this.cursorPos < 0) this.cursorPos = 0;
     this.cursor = this.visibleStages[this.cursorPos] ?? -1;
     this.cards = [];
+    const L = STAGE_SELECT_LAYOUT;
     this.visibleStages.forEach((i, pos) => {
       const st = STAGES[i];
       const locked = !isStageUnlocked(i);
-      const col = pos % 5, row = Math.floor(pos / 5);
-      const rowCount = Math.min(5, this.visibleStages.length - row * 5);
-      const x = W/2 + (col - (rowCount - 1) / 2) * 252;
-      const y = 262 + row * 212;
-      const glow = menuImage(this, x, y, "menu-btn-glow", 272, 216);
+      const x = W/2 + (pos - (this.visibleStages.length - 1) / 2) * L.gapX;
+      const y = L.centerY;
+      const glow = menuImage(this, x, y, "menu-btn-glow", L.cardW + 24, L.cardH + 24);
       if (glow) glow.setAlpha(.85).setVisible(false);
-      const bg = this.add.rectangle(x, y, 238, 196, 0x0d0d18, .94)
+      const bg = this.add.rectangle(x, y, L.cardW, L.cardH, 0x0d0d18, .94)
         .setStrokeStyle(2, locked ? 0x33333f : 0x5a1a24)
         .setInteractive({ useHandCursor: true });
-      // Frame "card" ritagliato in BootScene: niente maschere geometriche
+      // Frame "card" ritagliato in loader: niente maschere geometriche
       // (fragili e causa di blocco scena), immagine già in proporzione card.
       const hasCard = !!st.file && hasTex(this, "stage-" + st.id);
-      const img = hasCard ? this.add.image(x, y - 34, "stage-" + st.id, "card")
-        : this.add.rectangle(x, y - 34, 216, 136, st.comingSoon ? 0x1b1030 : 0x14141c, 1)
-            .setStrokeStyle(2, st.comingSoon ? 0x4fc3ff : 0x33333f);
-      if (hasCard) img.setDisplaySize(216, 136);
+      const img = hasCard ? this.add.image(x, y - 72, "stage-" + st.id, "card")
+        : this.add.rectangle(x, y - 72, L.posterW, L.posterH, 0x14141c, 1)
+            .setStrokeStyle(2, 0x33333f);
+      if (hasCard) img.setDisplaySize(L.posterW, L.posterH);
       const parts = [bg, img];
-      if (!hasCard) parts.push(this.add.text(x, y - 52, st.comingSoon ? "NUOVA\nAKIHABARA" : st.name,
+      if (!hasCard) parts.push(this.add.text(x, y - 72, st.name,
         { fontFamily: FONT, fontSize: "25px", fontStyle: "italic", align: "center",
           color: "#dce8f5", stroke: "#000", strokeThickness: 4 }).setOrigin(.5));
-      if (locked) {
-        // Livello in arrivo: card scura, lucchetto ed etichetta, non confermabile.
-        if (img.setTint) img.setTint(0x4a4a58);
-        img.setAlpha(.5);
-        parts.push(this.add.rectangle(x, y - 34, 216, 136, 0x05050c, .45));
-        const badge = fitImage(this, x, y - 34, "menu-badge-in-arrivo", 190, 47);
-        if (badge) parts.push(badge);
-        else parts.push(this.add.text(x, y - 34, "🔒 BLOCCATO • IN ARRIVO",
-          { fontFamily: FONT, fontSize: "16px", color: "#ffffff" }).setOrigin(.5));
-      }
-      const namePlate = plateText(this, x, y + 52, 220, 38, st.name,
-        { plate: "menu-plate-small", fontSize: 20,
+      const namePlate = plateText(this, x, y + 34, 272, 42, st.name,
+        { plate: "menu-plate-small", fontSize: 21,
           color: locked ? "#8a94a6" : "#ffffff" });
       parts.push(...namePlate.parts);
-      parts.push(this.add.text(x, y + 84, locked ? "BLOCCATO • IN ARRIVO" : st.sub,
-        { fontFamily: "Arial", fontSize: "14px", color: locked ? "#6d7688" : "#aebdd2" }).setOrigin(.5));
+      parts.push(this.add.text(x, y + 72, st.sub,
+        { fontFamily: "Arial", fontSize: "14px", color: "#aebdd2" }).setOrigin(.5));
+      parts.push(this.add.text(x, y + 112, st.desc,
+        { fontFamily: "Arial, sans-serif", fontSize: "13px", color: "#8fa0b8",
+          align: "center", wordWrap: { width: 258 } }).setOrigin(.5));
       bg.on("pointerover", () => { if (this.cursorPos !== pos) {
         this.cursorPos = pos; this.cursor = i; this.refresh(); } });
       bg.on("pointerdown", () => { safeAudio(); this.cursorPos = pos; this.cursor = i;
         this.refresh(); this.confirm(); });
-      this.cards.push({ bg, glow, parts, locked, shaking: false, stageIdx: i, pos });
+      this.cards.push({ bg, glow, parts, locked, shaking: false, stageIdx: i, pos, x, y });
     });
-    this.lockMsg = this.add.text(W/2, 606, "",
+    this.lockMsg = this.add.text(W/2, 576, "",
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
-    smallButton(this, 452, 676, "menu-btn-back", "BACK", () => this.back(), 210, 56);
-    smallButton(this, 828, 676, "menu-btn-confirm", "CONFIRM", () => this.confirm(), 230, 56);
-    this.add.text(W/2, 676, hasPlayableStage()
-      ? "○ conferma • ✕ indietro"
+    smallButton(this, 452, 640, "menu-btn-back", "BACK", () => this.back(), 210, 56);
+    smallButton(this, 828, 640, "menu-btn-confirm", "CONFIRM", () => this.confirm(), 230, 56);
+    this.add.text(W/2, 692, hasPlayableStage()
+      ? "◀ ▶ scegli • ○ conferma • ✕ indietro"
       : "Nessuno stage giocabile al momento",
       { fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#9fb0c3" }).setOrigin(.5);
     this.refresh();
@@ -989,18 +999,17 @@ export class StageSelectScene extends Phaser.Scene {
   refresh() {
     this.cards.forEach((card, pos) => {
       const on = pos === this.cursorPos;
-      card.bg.setStrokeStyle(on ? 5 : 2,
+      card.bg.setStrokeStyle(on ? 6 : 2,
         on ? (card.locked ? 0xff5b6a : 0xffd21f) : (card.locked ? 0x33333f : 0x5a1a24));
       if (card.glow) card.glow.setVisible(on);
     });
   }
   denied() {
-    // Feedback chiaro sul livello bloccato: suono, messaggio e card che trema.
+    // Guardia di sicurezza (i 4 stage reali sono tutti sbloccati):
+    // suono, messaggio e card che trema se uno stage fosse bloccato.
     sfx.back();
     const card = this.cards[this.cursorPos];
-    this.lockMsg.setText(hasPlayableStage()
-      ? `🔒 ${STAGES[this.cursor].name}: bloccato, in arrivo più avanti.`
-      : `🔒 ${STAGES[this.cursor].name}: bloccato, in arrivo più avanti.`);
+    this.lockMsg.setText(`🔒 ${STAGES[this.cursor].name}: bloccato, in arrivo più avanti.`);
     this.tweens.killTweensOf(this.lockMsg);
     this.lockMsg.setAlpha(1);
     this.tweens.add({ targets: this.lockMsg, alpha: 0, delay: 1600, duration: 500 });
@@ -1022,19 +1031,22 @@ export class StageSelectScene extends Phaser.Scene {
   back() { stopVoices(); sfx.back(); this.scene.start("Select", { step: 0 }); }
   update() {
     safe("pollPads StageSelect", () => pollPads());
-    let c = this.cursorPos;
-    const total = this.visibleStages.length;
-    if (wasPressed("ArrowLeft") || wasPressed("KeyA")) c = (c + total - 1) % total;
-    if (wasPressed("ArrowRight") || wasPressed("KeyD")) c = (c + 1) % total;
-    if (wasPressed("ArrowUp") || wasPressed("KeyW")) c = c >= 5 ? c - 5 : c;
-    if (wasPressed("ArrowDown") || wasPressed("KeyS")) c = c + 5 < total ? c + 5 : c;
-    if (c !== this.cursorPos) {
-      this.cursorPos = c; this.cursor = this.visibleStages[c];
+    // Conferma prima del movimento (○ pad = conferma + "su").
+    if (wasPressed("Enter") || wasPressed("Space")) {
+      audioInit(); this.confirm(); clearPressed(); return;
+    }
+    if (wasPressed("Escape")) { this.back(); clearPressed(); return; }
+    let delta = 0;
+    if (wasPressed("ArrowLeft") || wasPressed("KeyA") ||
+        wasPressed("ArrowUp") || wasPressed("KeyW")) delta -= 1;
+    if (wasPressed("ArrowRight") || wasPressed("KeyD") ||
+        wasPressed("ArrowDown") || wasPressed("KeyS")) delta += 1;
+    if (delta) {
+      this.cursorPos = moveStageCursor(this.cursorPos, delta, this.visibleStages.length);
+      this.cursor = this.visibleStages[this.cursorPos];
       safe("sfx StageSelect", () => sfx.select()); this.refresh();
     }
     if (wasPressed("KeyM")) { audioInit(); toggleMute(); }
-    if (wasPressed("Enter") || wasPressed("Space")) { audioInit(); this.confirm(); }
-    if (wasPressed("Escape")) this.back();
     clearPressed();
   }
 }
@@ -1087,7 +1099,6 @@ export class VersusScene extends Phaser.Scene {
     posterBg(this, stageIdx, { bg: "menu-menu-bg", shade: .28 });
     if (!st) {
       // Fallback senza stage giocabili: messaggio chiaro e ritorno al menu.
-      // Akihabara Old resta nascosta e irraggiungibile, mai fallback.
       this.noStage = true;
       this.add.rectangle(W/2, H/2, 900, 300, 0x080a14, .94).setStrokeStyle(3, 0xffb020);
       this.add.text(W/2, 292, "NESSUNO STAGE GIOCABILE", { fontFamily: FONT,
@@ -1182,7 +1193,7 @@ export class MatchEndScene extends Phaser.Scene {
         const ch = [...chosen]; ch[1] = resolveCharIdx(arcade.order[arcade.step]);
         this.registry.set("chosen", ch);
         this.registry.set("arcade", arcade);
-        this.registry.set("stageIdx", randomUnlockedStageIdx()); // Arcade: niente stage bloccati
+        this.registry.set("stageIdx", randomUnlockedStageIdx()); // Arcade: random tra i 4 stage reali
         this.scene.start("Versus");
       }});
     }

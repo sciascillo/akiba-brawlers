@@ -136,7 +136,7 @@ globalThis.Phaser = { Scene, BlendModes: { ADD: 1 },
 
 const menu = await import("../src/scenes/MenuScenes.js");
 const fightMod = await import("../src/scenes/FightScene.js");
-const data = await import("../src/data.js?v=1.3.10-alpha");
+const data = await import("../src/data.js?v=1.3.11-alpha");
 const tick = () => new Promise(r => setTimeout(r, 10));
 
 // 0) Intro -> Title robusta: input DOM, watchdog reale/update, asset esplosi.
@@ -176,33 +176,33 @@ const tick = () => new Promise(r => setTimeout(r, 10));
   check("Title normale: menu centrale 9 voci, nessun messaggio nessuno-stage",
     title.menu.rows.length === 9 && !title.lockMsg.text.includes("nessuno stage"));
 }
-// Training con stage forzato su Akihabara Old (registry=0):
-// Versus/Fight forzano la Training Room, mai la Old nascosta.
+// Training con stage su Akihabara (registry=0):
+// Versus/Fight forzano la Training Room.
 {
   const versus = new menu.VersusScene();
   versus.create();
   check("Versus Training: Training Room automatica, niente noStage",
-    !versus.noStage && versus.registry.get("stageIdx") === 8);
+    !versus.noStage && versus.registry.get("stageIdx") === 3);
   versus.goFight();
   check("Versus Training skip -> Fight", versus.started === "Fight");
   const fight = new fightMod.FightScene();
   fight.create();
-  check("Fight Training: match su Training Room, mai Old",
+  check("Fight Training: match su Training Room",
     !fight.noStage && !!fight.match && fight.stage?.id === "training-room" &&
     !!fight.trainingMovesText && fight.trainingMovesText.visible);
   fight.update(0, 16);
   check("Fight Training Room update sicuro", !!fight.match);
 }
-// Non-Training con Akihabara Old: sbloccata, resta scelta.
+// Non-Training con Akihabara: resta la scelta.
 {
   const versus = new menu.VersusScene();
   versus.registry.set("mode", "cpu"); versus.registry.set("stageIdx", 0);
   versus.create();
-  check("Versus CPU con Akihabara Old: stage valido e sbloccato",
+  check("Versus CPU con Akihabara: stage valido e sbloccato",
     !versus.noStage && versus.registry.get("stageIdx") === 0);
 }
-check("data condivisa: tutti gli stage sbloccati",
-  data.STAGES.every(st => st.unlocked && !st.hidden));
+check("data condivisa: 4 stage reali, tutti sbloccati",
+  data.STAGES.length === 4 && data.STAGES.every(st => st.unlocked && !st.hidden && st.video));
 
 // 1) Versus normale: timer 2,6s registrato, transizione a Fight.
 {
@@ -238,7 +238,7 @@ check("data condivisa: tutti gli stage sbloccati",
   await tick();
   check("video DOM differito muto loop playsInline",
     !!fight.stageVideo && fight.stageVideo.muted && fight.stageVideo.loop &&
-    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.3.10-alpha"));
+    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.3.11-alpha"));
   check("video DOM playing: opaco, poster/cielo nascosti",
     fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible && !fight.stageSky.visible);
   check("video DOM posizionato su area stage", !!fight.stageVideo.style.width && !!fight.stageVideo.style.left);

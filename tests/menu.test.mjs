@@ -196,37 +196,45 @@ check("Select step1 conferma -> StageSelect", sel2.started === "StageSelect");
 // Training: niente StageSelect, Training Room automatica -> Versus.
 const selT = new scenes.SelectScene(); selT.init({ step: 1 });
 selT.registry.set("mode", "training"); selT.registry.set("chosen", [0, 1]);
-selT.registry.set("stageIdx", 2); selT.create(); selT.confirm();
+selT.registry.set("stageIdx", 1); selT.create(); selT.confirm();
 check("Select Training step1 -> Versus diretto, stage Training Room forzato",
-  selT.started === "Versus" && selT.registry.get("stageIdx") === 8);
+  selT.started === "Versus" && selT.registry.get("stageIdx") === 3);
 
 const stage = new scenes.StageSelectScene(); stage.create();
-check("StageSelect: 9 card, tutti gli stage sbloccati",
-  stage.cards.length === 9 &&
-  stage.cards.map(c => c.stageIdx).join() === "0,1,2,3,4,5,6,7,8" &&
-  stage.cards.every(c => !c.locked));
-stage.cursorPos = 3; stage.cursor = 3; stage.refresh(); stage.confirm();
-check("Dotonbori sbloccato e confermabile -> Versus",
+check("StageSelect: 4 card grandi in fila, tutti gli stage reali sbloccati",
+  stage.cards.length === 4 &&
+  stage.cards.map(c => c.stageIdx).join() === "0,1,2,3" &&
+  stage.cards.every(c => !c.locked) &&
+  stage.cards.map(c => c.x).join() === "178,486,794,1102" &&
+  stage.cards.every(c => c.y === scenes.STAGE_SELECT_LAYOUT.centerY) &&
+  scenes.STAGE_SELECT_LAYOUT.columns === 4 &&
+  scenes.STAGE_SELECT_LAYOUT.cardW === 292);
+check("StageSelect default selezione valida (primo stage reale)",
+  stage.cursorPos === 0 && stage.cursor === 0);
+check("navigazione StageSelect con wrap ai bordi",
+  scenes.moveStageCursor(0, -1, 4) === 3 && scenes.moveStageCursor(3, 1, 4) === 0 &&
+  scenes.moveStageCursor(1, 1, 4) === 2 && scenes.moveStageCursor(2, -1, 4) === 1);
+stage.cursorPos = 2; stage.cursor = 2; stage.refresh(); stage.confirm();
+check("Odaiba - Diver City confermabile -> Versus",
   stage.started === "Versus" && stage.confirmed &&
-  stage.registry.get("stageIdx") === 3);
+  stage.registry.get("stageIdx") === 2);
 const stageT = new scenes.StageSelectScene(); stageT.create();
-stageT.cursorPos = 8; stageT.cursor = 8; stageT.refresh(); stageT.confirm();
-Object.assign(stage, stageT);
-check("Training Room selezionabile in StageSelect -> Versus", stage.started === "Versus" &&
-  stage.confirmed && stage.registry.get("stageIdx") === 8);
+stageT.cursorPos = 3; stageT.cursor = 3; stageT.refresh(); stageT.confirm();
+check("Training Room selezionabile in StageSelect -> Versus", stageT.started === "Versus" &&
+  stageT.confirmed && stageT.registry.get("stageIdx") === 3);
 const stage2 = new scenes.StageSelectScene(); stage2.create();
-stage2.cursorPos = 1; stage2.cursor = 2; stage2.refresh(); stage2.confirm();
+stage2.cursorPos = 1; stage2.cursor = 1; stage2.refresh(); stage2.confirm();
 check("Sensōji confermabile -> Versus", stage2.started === "Versus" &&
-  stage2.confirmed && stage2.registry.get("stageIdx") === 2);
+  stage2.confirmed && stage2.registry.get("stageIdx") === 1);
 const stage3 = new scenes.StageSelectScene(); stage3.create();
-stage3.cursorPos = 0; stage3.cursor = 1; stage3.refresh(); stage3.confirm();
-check("nuova Akihabara confermabile -> Versus", stage3.started === "Versus" &&
-  stage3.confirmed && stage3.registry.get("stageIdx") === 1);
+stage3.cursorPos = 0; stage3.cursor = 0; stage3.refresh(); stage3.confirm();
+check("Akihabara confermabile -> Versus", stage3.started === "Versus" &&
+  stage3.confirmed && stage3.registry.get("stageIdx") === 0);
 
 const versus = new scenes.VersusScene(); versus.create();
-check("Versus crea con watchdog armato su Sensōji", !!versus.versusWatchdog && !versus.noStage);
+check("Versus crea con watchdog armato su stage reale", !!versus.versusWatchdog && !versus.noStage);
 versus.goFight();
-check("Versus -> Fight su Sensōji, mai Old", versus.started === "Fight" && !versus.noStage);
+check("Versus -> Fight su stage reale", versus.started === "Fight" && !versus.noStage);
 const end = new scenes.MatchEndScene(); end.create();
 check("MatchEnd crea menu placche", end.menu.rows.length >= 3);
 

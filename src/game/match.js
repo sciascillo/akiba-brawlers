@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.3.10-alpha";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.3.10-alpha";
-import { sfx, voice } from "../audio.js?v=1.3.10-alpha";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=1.3.11-alpha";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=1.3.11-alpha";
+import { sfx, voice } from "../audio.js?v=1.3.11-alpha";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -42,7 +42,7 @@ export class Match {
     this.round = 1; this.wins = [0, 0]; this.timer = 60; this.winner = -1;
     this.combo = [0, 0]; this.comboT = [0, 0];
     this.hitstop = 0; this.slow = 0; this.shake = 0; this.flash = 0;
-    this.lastMove = "—"; this.fightAnnounced = false; this.maidExcite = 0;
+    this.lastMove = "—"; this.fightAnnounced = false;
     this.projectiles = [];
     this.fighters = [makeFighter(this.chosen[0], 0), makeFighter(this.chosen[1], 1)];
   }
@@ -140,7 +140,6 @@ export class Match {
     if (isHeavy(kind)) { this.fx("ring", hitX, hitY, att.c.accent, 130); this.fx("rgbSplit", def); }
     this.fx("floater", def.x, def.y - 340, "-" + real, "#ffffff", 28);
     this.shake = Math.max(this.shake, isHeavy(kind) ? 10 : 6);
-    if (isHeavy(kind)) this.maidExcite = Math.max(this.maidExcite, .7);
     this.hitstop = Math.max(this.hitstop, isHeavy(kind) ? .06 : .035);
     if (["kick","kick2","dashkick","finisher","airkick"].includes(kind)) sfx.kick();
     else if (kind === "sweep" || kind === "lowfinisher") sfx.sweep();
@@ -164,7 +163,6 @@ export class Match {
     this.perfect = ko && winnerSide >= 0 && this.fighters[winnerSide].hp >= this.fighters[winnerSide].c.maxHp;
     this.fx("announce", ko ? "K.O.!" : winnerSide < 0 ? "DOUBLE K.O." : "TEMPO!");
     voice(ko ? "ko" : "tempo");
-    this.maidExcite = 2.2;
     if (ko) { const loser = this.fighters[1 - winnerSide]; sfx.ko(); this.fx("ring", loser.x, loser.y - 200, 0xff2233, 260); this.fx("sparks", loser.x, loser.y - 190, 0xffffff, 44, 760); }
   }
 
@@ -470,7 +468,6 @@ export class Match {
     this.time += dt;
     this.shake = Math.max(0, this.shake - dtReal * 34);
     this.flash = Math.max(0, this.flash - dtReal * 1.6);
-    this.maidExcite = Math.max(0, this.maidExcite - dt);
     for (let i = 0; i < 2; i++) { this.comboT[i] -= dt; if (this.comboT[i] <= 0) this.combo[i] = 0; }
     this.phaseT += dt;
     if (this.phase === "intro") {

@@ -1,4 +1,4 @@
-# 🥊 Akiba Brawlers Alpha — v1.3.10-alpha
+# 🥊 Akiba Brawlers Alpha — v1.3.11-alpha
 
 Laboratorio sperimentale di **Akiba Brawlers**: stessa anima, motore da console.
 L'originale ([sciascillo/akiba-brawlers](https://github.com/sciascillo/akiba-brawlers))
@@ -14,6 +14,7 @@ resta il gioco stabile; qui si sperimenta con sistemi di combattimento più comp
   Intro, Title, selezione personaggio/stage, Versus, Fight, MatchEnd;
   Scale Manager FIT + schermo intero, tween, particelle, input
   tastiera/gamepad/touch unificati.
+- **v1.3.11-alpha — Pulizia stage: solo i 4 reali**: restano solo gli stage rifatti con sfondo animato in video-loop funzionante e poster coerente — Akihabara, Tempio Sensoji, Odaiba - Diver City e Training Room, tutti visibili, sbloccati e giocabili (StageSelect ridisegnata con 4 card grandi in fila, Arcade/random solo tra questi, Training Room sempre obbligatoria in Training). Rimossi il doppione statico Akihabara Old e gli stage con solo poster statico generato (Dotonbori Ponte, Kabukicho Gate, Den Den Town, Mitaka), insieme agli asset orfani della vecchia Odaiba (`odaiba-loop.mp4`, `odaiba-poster.jpg`) e ai 4 poster generati; ripulito anche il codice FX/NPC morto di quegli stage. Nessun nuovo stage finché non è rifatto davvero con video-loop.
 - **v1.3.10-alpha — Hero aggiornate**: hero, ritratti e occhi di tutti i personaggi rigenerati dai totalbody aggiornati di Jameson; Ciel con Nobu ai suoi piedi.
 - **v1.3.9-alpha — Stage tutti sbloccati, hero corrette, Nobu animato, suoni reali CC0**: tutti gli stage selezionabili con poster nuovi per Dotonbori, Kabukicho, Den Den Town e Mitaka; hero Ciel corretta (niente più sbiadita), hero sciascillo ricentrata; Nobu, la special di Ciel, ora corre animato in 6 frame dalla reference di Jameson; ripuliti riferimenti ad asset stage mancanti; tutti gli effetti sonori sintetizzati sostituiti da registrazioni reali Kenney in licenza CC0 (`assets/sfx/`, fonti in `docs/SOUNDS.md`), temi e voci invariati.
 - **v1.3.8-alpha — Ciel nel roster, sheet Enigmimmo, fix cache**: Ciel, "La segreta", entra come sesto personaggio con moveset, stats e special "Nobu!" importati dalla versione Classic (sheet in alta risoluzione sulle pose di sciascillo, ritratto/occhi/tema Classic, hero nuovo); nuova sheet in alta risoluzione anche per Enigmimmo; fix cache: le sheet (e ritratti/hero/occhi/speciali) sono caricate con query di versione, così il browser non riusa sheet vecchie con coordinate nuove.

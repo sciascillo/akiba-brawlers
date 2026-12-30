@@ -1,5 +1,5 @@
 // Regressione video-stage: stage con video in loop senza audio,
-// tutti gli stage sbloccati (v1.3.9), fallback poster,
+// solo i 4 stage reali (v1.3.11), fallback poster,
 // pausa/blur/visibility, destroy senza leak, menu non bloccato.
 import assert from "node:assert";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -20,7 +20,7 @@ check("video+poster nuova Akihabara presenti",
   existsSync(new URL("assets/stages/akihabara-new-loop.mp4", root)) &&
   existsSync(new URL("assets/stages/akihabara-new-poster.jpg", root)) &&
   statSync(new URL("assets/stages/akihabara-new-loop.mp4", root)).size > 2_000_000);
-check("data nuova Akihabara sbloccata con video/poster e tint neutro",
+check("data Akihabara sbloccata con video/poster e tint neutro",
   data.includes('id:"akihabara", unlocked:true, hidden:false, playable:true') &&
   data.includes('file:"assets/stages/akihabara-new-poster.jpg"') &&
   data.includes('video:"assets/stages/akihabara-new-loop.mp4"') &&
@@ -31,8 +31,8 @@ check("data nuova Akihabara sbloccata con video/poster e tint neutro",
     buf.includes(Buffer.from("avc1")) && !buf.includes(Buffer.from("mp4a")) &&
     !buf.includes(Buffer.from("soun")));
 }
-check("data Sensōji sbloccato con video/poster nuovi e tint neutro",
-  data.includes('id:"sensoji", unlocked:true, playable:true') &&
+check("data Sensōji sbloccato con video/poster e tint neutro",
+  data.includes('id:"sensoji", unlocked:true, hidden:false, playable:true') &&
   data.includes('file:"assets/stages/sensoji-3d-poster.jpg"') &&
   data.includes('video:"assets/stages/sensoji-3d-loop.mp4"') &&
   data.includes("frameScale:1.05, focusX:1") && data.includes("tint:0xffffff"));
@@ -47,7 +47,7 @@ check("video+poster Training Room presenti",
   existsSync(new URL("assets/stages/training-room-poster.jpg", root)) &&
   statSync(new URL("assets/stages/training-room-loop.mp4", root)).size > 3_000_000);
 check("data Training Room sbloccata/selezionabile con video/poster e tint neutro",
-  data.includes('id:"training-room", unlocked:true, playable:true') &&
+  data.includes('id:"training-room", unlocked:true, hidden:false, playable:true') &&
   data.includes('file:"assets/stages/training-room-poster.jpg"') &&
   data.includes('video:"assets/stages/training-room-loop.mp4"'));
 { // MP4 Training Room: solo video, niente audio (come Sensōji).
@@ -61,7 +61,8 @@ check("NESSUN preload video bloccante (bug VS v1.0.9): Fight precarica solo imma
   !loader.includes("akihabara-3d-loop.mp4") &&
   !boot.includes("akihabara-new-loop.mp4") && !loader.includes("akihabara-new-loop.mp4") &&
   !boot.includes("sensoji-3d-loop.mp4") && !loader.includes("sensoji-3d-loop.mp4") &&
-  !boot.includes("training-room-loop.mp4") && !loader.includes("training-room-loop.mp4"));
+  !boot.includes("training-room-loop.mp4") && !loader.includes("training-room-loop.mp4") &&
+  !boot.includes("odaiba-crowd-loop.mp4") && !loader.includes("odaiba-crowd-loop.mp4"));
 check("video DOM differito a fine create, niente Phaser Video/rVFC bloccante",
   fight.includes("this.pendingStageVideo = st.video") &&
   fight.includes("setTimeout(() => {") &&
@@ -113,7 +114,25 @@ check("destroy a shutdown e uscita menu, niente leak/doppioni",
   fight.includes("vid.remove?.()"));
 check("niente petali Sensōji a codice (duplicati del video)",
   !fight.includes("this.petals") && !fight.includes('st.id === "sensoji"'));
-check("altri stage invariati (denden/kabukicho/odaiba presenti)",
-  fight.includes('st.id === "denden"') && fight.includes('st.id === "kabukicho"') &&
-  fight.includes('st.id === "odaiba"'));
+check("video+poster Odaiba crowd presenti",
+  existsSync(new URL("assets/stages/odaiba-crowd-loop.mp4", root)) &&
+  existsSync(new URL("assets/stages/odaiba-crowd-poster.jpg", root)) &&
+  statSync(new URL("assets/stages/odaiba-crowd-loop.mp4", root)).size > 1_500_000);
+check("data Odaiba sbloccata con video/poster crowd e tint neutro",
+  data.includes('id:"odaiba", unlocked:true, hidden:false, playable:true') &&
+  data.includes('file:"assets/stages/odaiba-crowd-poster.jpg"') &&
+  data.includes('video:"assets/stages/odaiba-crowd-loop.mp4"'));
+{ // MP4 Odaiba: solo video, niente audio.
+  const buf = readFileSync(new URL("assets/stages/odaiba-crowd-loop.mp4", root));
+  check("MP4 Odaiba senza traccia audio (niente mp4a/soun, sì avc1)",
+    buf.includes(Buffer.from("avc1")) && !buf.includes(Buffer.from("mp4a")) &&
+    !buf.includes(Buffer.from("soun")));
+}
+check("asset stage eliminati assenti dal tree",
+  ["dotonbori-ponte.jpg", "kabukicho-gate.jpg", "den-den-town.jpg", "mitaka.jpg",
+   "odaiba-loop.mp4", "odaiba-poster.jpg"]
+    .every(f => !existsSync(new URL("assets/stages/" + f, root))));
+check("niente FX/NPC morti di stage rimossi (solo video-loop)",
+  !/dotonbori|kabukicho|denden|mitaka|akihabara-old|odaiba-sheet|odaiba-crowd"|registerStageExtras|updateStageFx/
+    .test(fight + loader + data));
 console.log(`\n${n} TEST VIDEO-STAGE SUPERATI`);

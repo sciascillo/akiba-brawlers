@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.3.10-alpha: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.3.11-alpha: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -47,7 +47,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("Boot niente stage/decorazioni che bloccano il menu, logo title incluso",
     !keys(s).some(k => k.startsWith("stage-")) && keys(s).includes("logo-brawlers") &&
     s.queued.some(([k, u]) => k === "logo-brawlers" && u === "assets/menu/logo-brawlers.webp") &&
-    !keys(s).includes("maids") && !keys(s).includes("odaiba-sheet"));
+    !keys(s).some(k => k.startsWith("stage-")));
   check("Boot hero solo sciascillo/Bass (lati menu), niente ritratti",
     keys(s).filter(k => k.startsWith("hero-")).sort().join() ===
     "hero-bass,hero-sciascillo" && !keys(s).some(k => k.startsWith("portrait-")));
@@ -69,26 +69,26 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     keys(s).includes("menu-select-bg"));
 }
 
-/* StageSelect: poster card tutti, extra bloccati mai. */
+/* StageSelect: poster card dei 4 stage reali, niente extra/video. */
 {
   const s = stubScene();
   queueStageSelectAssets(s);
-  check("StageSelect poster tutti i 9 stage sbloccati",
-    keys(s).filter(k => k.startsWith("stage-")).length === 9 &&
-    keys(s).includes("stage-akihabara") && keys(s).includes("stage-sensoji") &&
-    keys(s).includes("stage-training-room") &&
+  check("StageSelect poster dei 4 stage reali",
+    keys(s).filter(k => k.startsWith("stage-")).sort().join() ===
+      "stage-akihabara,stage-odaiba,stage-sensoji,stage-training-room" &&
     s.queued.some(([k, u]) => k === "stage-akihabara" && u === "assets/stages/akihabara-new-poster.jpg") &&
     s.queued.some(([k, u]) => k === "stage-sensoji" && u === "assets/stages/sensoji-3d-poster.jpg") &&
-    s.queued.some(([k, u]) => k === "stage-training-room" && u === "assets/stages/training-room-poster.jpg") &&
-    keys(s).includes("stage-akihabara-old"));
-  check("StageSelect niente extra/NPC/video bloccati",
-    !keys(s).some(k => ["torre", "npc", "kiryu", "majima", "odaiba-sheet", "odaiba-crowd", "maids"].includes(k)));
+    s.queued.some(([k, u]) => k === "stage-odaiba" && u === "assets/stages/odaiba-crowd-poster.jpg") &&
+    s.queued.some(([k, u]) => k === "stage-training-room" && u === "assets/stages/training-room-poster.jpg"));
+  check("StageSelect niente extra/NPC/video",
+    !keys(s).some(k => ["torre", "npc", "kiryu", "majima", "odaiba-sheet", "odaiba-crowd", "maids"].includes(k)) &&
+    !s.queued.some(([, u]) => u.endsWith(".mp4")));
 }
 
-/* Versus/Fight sciascillo vs Bass su Akihabara Old. */
+/* Versus/Fight sciascillo vs Bass su Akihabara. */
 {
   // Ritratti/poster/placche già in cache da Boot/Select/StageSelect.
-  const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara-old",
+  const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara",
     "menu-btn-start", "menu-plate-main", "menu-plate-wide", "menu-flame"]);
   queueVersusAssets(s, [0, 1], 0);
   const ks = keys(s);
@@ -100,8 +100,8 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("speciali solo dei scelti (cartucce+Emil, niente Zaku/carro/lettera)",
     ks.includes("spec-cart-0") && ks.includes("spec-emil") &&
     !ks.includes("spec-zaku") && !ks.includes("spec-renault-ft") && !ks.includes("spec-lettera"));
-  check("Versus Akihabara Old sbloccato, poster già in cache",
-    !ks.includes("stage-akihabara") && !ks.includes("stage-akihabara-old"));
+  check("Versus Akihabara, poster già in cache (dedup)",
+    !ks.includes("stage-akihabara"));
   check("HUD fight senza ready/you-win/player", ks.includes("hud-health-p1") &&
     !ks.includes("hud-ready") && !ks.includes("hud-you-win") && !ks.includes("hud-player1"));
   check("annunci vecchi solo ann-vs", ks.filter(k => k.startsWith("ann-")).join() === "ann-vs");
@@ -141,19 +141,27 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     keys(s3).filter(k => k.startsWith("eyes-")).join() === "eyes-enigmimmo");
 }
 
-/* Akihabara Old sbloccata in Fight. */
+/* Akihabara in Fight: poster accodato, niente extra. */
 {
   const s = stubScene();
-  queueFightAssets(s, [0, 1], 0); // Akihabara Old sbloccata
-  check("Fight Akihabara Old: poster accodato, niente extra mancanti",
-    keys(s).includes("stage-akihabara-old") &&
+  queueFightAssets(s, [0, 1], 0);
+  check("Fight Akihabara: poster accodato, niente extra mancanti",
+    keys(s).includes("stage-akihabara") &&
     !keys(s).includes("odaiba-sheet"));
+}
+/* Odaiba in Fight: poster crowd accodato. */
+{
+  const s = stubScene();
+  queueFightAssets(s, [0, 1], 2);
+  check("Fight Odaiba: poster crowd accodato",
+    keys(s).includes("stage-odaiba") &&
+    s.queued.some(([k, u]) => k === "stage-odaiba" && u === "assets/stages/odaiba-crowd-poster.jpg"));
 }
 
 /* Training Room scelta: poster accodato, niente extra. */
 {
   const s = stubScene();
-  queueFightAssets(s, [0, 1], 8);
+  queueFightAssets(s, [0, 1], 3);
   check("Fight Training Room: poster accodato",
     keys(s).includes("stage-training-room") &&
     s.queued.some(([k, u]) => k === "stage-training-room" && u === "assets/stages/training-room-poster.jpg"));
@@ -214,11 +222,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.3.10-alpha ovunque",
-    JSON.parse(read("package.json")).version === "1.3.10-alpha" &&
-    index.includes("v1.3.10-alpha") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=1.3.10-alpha") &&
-    index.includes("src/main.js?v=1.3.10-alpha"));
+  check("versione 1.3.11-alpha ovunque",
+    JSON.parse(read("package.json")).version === "1.3.11-alpha" &&
+    index.includes("v1.3.11-alpha") && !index.includes("v1.2.8") &&
+    index.includes("lib/phaser.min.js?v=1.3.11-alpha") &&
+    index.includes("src/main.js?v=1.3.11-alpha"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);
