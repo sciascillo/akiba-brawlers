@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.34): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.35): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.34";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.35";
 
-// Fix cache v1.34: sheet/ritratti/hero/occhi/speciali caricati con
+// Fix cache v1.35: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=1.34";
+export const ASSET_V = "?v=1.35";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -110,7 +110,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.34): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.35): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -186,8 +186,9 @@ export function queueFightAssets(scene, chosen, stageIdx) {
   }
   if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
   if (st?.fg) n += queueImage(scene, "stage-fg-" + st.id, versioned(st.fg));
-  for (const fx of ["hit-spark","block-shield","parry-flash","shockwave","slash","dust-puff"])
+  for (const fx of ["hit-spark","parry-flash","shockwave","slash","dust-puff"])
     n += queueImage(scene, "fx-" + fx, versioned(`assets/fx/${fx}.png`));
+  for (const ci of new Set(picks)) n += queueImage(scene, "fx-barrier-" + CHARS[ci].id, versioned(`assets/fx/barrier-${CHARS[ci].id}.png`));
   // Solo poster+video dello stage scelto: niente extra/NPC a codice,
   // gli elementi animati sono gia' nel video-loop.
   return n;

@@ -35,7 +35,7 @@ export const CHARS = [
   { id:"zechs", unlocked:true, name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
     special:"La cometa rossa", super:"Impatto della colonia", quote:"Brucia. Come i tuoi piani.",
     accent:0xff6a2e, accentCss:"#ff6a2e", scale:0.89, speed:1.0, power:1.09, jump:1.0, maxHp:106,
-    portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs.mp3", },
+    portrait:"assets/portraits/zechs-v5.png", eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs-v135.mp3", },
   { id:"momo", unlocked:true, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:0.89, speed:1.02, power:1.05, jump:1.0, maxHp:104,
@@ -82,7 +82,7 @@ export function arcadeOrderFor(idx, rng = Math.random) {
   return [...others, me];
 }
 
-// Stage reali (v1.34): solo i 4 sfondi rifatti con video-loop
+// Stage reali (v1.35): solo i 4 sfondi rifatti con video-loop
 // funzionante e poster coerente. Niente doppioni statici ne' poster
 // generati di riempimento: ogni stage qui e' visibile, sbloccato e
 // giocabile in StageSelect, Arcade/random e Versus.

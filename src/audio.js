@@ -190,7 +190,7 @@ export function toggleMute() {
 }
 
 /* ---------- SFX scelti uno a uno da Jameson, deduplicati per nome ---------- */
-// Effetti reali CC0/liberi scelti da Jameson (v1.34): generici in
+// Effetti reali CC0/liberi scelti da Jameson (v1.35): generici in
 // assets/sfx/<evento>-0.mp3, special/super ad hoc per personaggio in
 // assets/sfx/<id>-special.mp3 e <id>-super.mp3. Precaricati e decodificati
 // in buffer Web Audio al primo audioInit. Fonti in docs/SOUNDS.md.

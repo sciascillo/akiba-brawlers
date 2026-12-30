@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.34";
-import { Match } from "../game/match.js?v=1.34";
-import { aiInput } from "../game/ai.js?v=1.34";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.34";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.34";
-import { pingpongIndex, breath } from "../game/anim.js?v=1.34";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.35";
+import { Match } from "../game/match.js?v=1.35";
+import { aiInput } from "../game/ai.js?v=1.35";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.35";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.35";
+import { pingpongIndex, breath } from "../game/anim.js?v=1.35";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.34";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.35";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -205,8 +205,9 @@ export class FightScene extends Phaser.Scene {
     const sprite = this.add.image(0, 0, hasSheet ? texKey : "dot",
       hasSheet ? "idle_0" : undefined);
     const shield = this.add.graphics();
-    const shieldImg = this.textures.exists("fx-block-shield")
-      ? this.add.image(0, -190, "fx-block-shield").setBlendMode(Phaser.BlendModes.ADD).setVisible(false)
+    const barrierKey = "fx-barrier-" + charId;
+    const shieldImg = this.textures.exists(barrierKey)
+      ? this.add.image(0, -190, barrierKey).setVisible(false)
       : null;
     // Depth fissa per lato (mai riordinata per x): quando i lottatori si
     // incrociano/sovrappongono l'ordine di disegno non si inverte a
@@ -337,12 +338,15 @@ export class FightScene extends Phaser.Scene {
       const on = (f.blockPose || f.blockT > 0) && !f.ko;
       view.shieldImg.setVisible(on);
       if (on) {
-        const pop = f.blockT > 0 ? 1 + f.blockT * .8 : 1;
-        view.shieldImg.setPosition(f.facing * 82, -190);
-        view.shieldImg.setDisplaySize(150 * pop, 300 * pop);
+        const CFG = { sciascillo:[82,178,292,.82], bass:[84,196,300,.9], zechs:[82,76,263,1], momo:[84,96,263,1], enigmimmo:[76,112,282,.78], ciel:[62,82,263,.95] };
+        const [off,bw,bh,baseAlpha] = CFG[f.c.id] || [82,160,290,.9];
+        const parry = f.parryUsed && f.blockT > .18;
+        const pop = (f.blockT > 0 ? 1 + f.blockT * .55 : 1) * (1 + Math.sin(t * 9 + f.side) * .018);
+        view.shieldImg.setPosition(f.facing * off, -188);
+        view.shieldImg.setDisplaySize(bw * pop, bh * pop);
         view.shieldImg.setFlipX(f.facing < 0);
-        view.shieldImg.setTint(f.blockT > 0 ? 0x7cfc98 : 0x54d8ff);
-        view.shieldImg.setAlpha(f.blockT > 0 ? 1 : .55);
+        view.shieldImg.setTint(parry ? 0xb8ffd0 : 0xffffff);
+        view.shieldImg.setAlpha(parry ? 1 : f.blockT > 0 ? Math.min(1, baseAlpha + .15) : baseAlpha);
       }
     }
     if (f.confuseT > 0 && !f.ko) {
@@ -1002,7 +1006,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.34";
+      vid.src = (src || this.stage?.video || "") + "?v=1.35";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();

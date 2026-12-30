@@ -1,18 +1,18 @@
-// Scene menu v1.34 fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.35 fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
 // Personaggi: roster completo sbloccato (mirror inclusi).
-// Stage: solo i 4 reali con video-loop (v1.34), tutti giocabili.
+// Stage: solo i 4 reali con video-loop (v1.35), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.34";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.34";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.34";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.35";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.35";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.35";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.34";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.35";
 
 const FONT = "Bangers, 'Archivo Black', sans-serif";
 const FONT_UI = "Rajdhani, sans-serif";
@@ -36,7 +36,7 @@ function safe(label, fn, fallback = null) {
 const safeAudio = () => safe("audioInit", () => audioInit());
 
 
-/** Pannello vetro diagonale next-gen (mockup v1.34). */
+/** Pannello vetro diagonale next-gen (mockup v1.35). */
 export function glassPanel(scene,x,y,w,h,accent=0xff2233,alpha=.97){
  const s=Math.min(28,h*.45), pts=[{x:x-w/2+s,y:y-h/2},{x:x+w/2,y:y-h/2},{x:x+w/2-s,y:y+h/2},{x:x-w/2,y:y+h/2}];
  try{
@@ -235,7 +235,7 @@ export class MenuList {
         scene.tweens.add({ targets: glow, alpha: .38, duration: 560,
           ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
       }
-      // Title v1.34: voci come testo Bangers su placche quasi opache,
+      // Title v1.35: voci come testo Bangers su placche quasi opache,
       // niente immagini bottone vecchie scure/illeggibili sul vetro.
       let plate = opts.textOnly ? null :
         it.asset ? fitImage(scene, cx, cy, it.asset, w, Math.max(ph, rowH + 18)) : null;
@@ -399,7 +399,7 @@ export class TitleScene extends Phaser.Scene {
         this.add.rectangle(W/4, H/2, W/2, H, 0x2a0d16, 1);
         this.add.rectangle(3 * W/4, H/2, W/2, H, 0x0d1d3a, 1);
       });
-    safe("musica Title", () => playTrack("assets/musica.mp3"));
+    safe("musica Title", () => playTrack("assets/musica-start-v135.mp3"));
     safe("eroi rotazione Title", () => {
       // Coppia casuale a ogni avvio, crossfade ~6s tra tutti e 6, sfumati.
       const order=[...CHARS.keys()].sort(()=>Math.random()-.5);
@@ -733,7 +733,7 @@ export class SelectScene extends Phaser.Scene {
     hideLoading();
     CHARS.forEach((c, i) => registerPortraitFrames(this, i));
     posterBg(this, this.registry.get("stageIdx"), { bg: "menu-select-bg", shade: .38 });
-    playTrack("assets/musica-selezione.mp3");
+    playTrack("assets/musica-selezione-v135.mp3");
     if (this.step === 0) voice("scegli-eroe"); // niente annuncio ripetuto al passo 2
     const mode = this.registry.get("mode");
     const who = mode === "cpucpu" ? (this.step === 0 ? "CPU 1 — Scegli il lottatore" : "CPU 2 — Scegli il lottatore") :
@@ -898,7 +898,7 @@ export class SelectScene extends Phaser.Scene {
   }
 }
 
-// StageSelect v1.34: 4 card grandi in fila (una per stage
+// StageSelect v1.35: 4 card grandi in fila (una per stage
 // reale), centrate nel canvas 1280x720. Navigazione con wrap:
 // sinistra/su = precedente, destra/giu' = successivo (tastiera
 // frecce/WASD e gamepad D-pad/analogico via pollPads), mouse/touch

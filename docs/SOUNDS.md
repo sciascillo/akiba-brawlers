@@ -1,4 +1,4 @@
-# Fonti SFX Akiba Brawlers — suoni scelti da Jameson (v1.34)
+# Fonti SFX Akiba Brawlers — suoni scelti da Jameson (v1.35)
 
 Tutti gli effetti sono stati **scelti uno ad uno da Jameson** tra candidati
 reali, con special e super **ad hoc per personaggio**. Componenti
@@ -47,3 +47,5 @@ special/super generici rimossi dal repository.
 
 Non sostituiti: temi musicali personaggi, musica menu/selezione e voci
 announcer (`assets/voci/*.mp3`) — materiale originale di Jameson.
+
+- v1.35: musica Select Your Hero 171,6s selezione personaggio.
