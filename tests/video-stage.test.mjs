@@ -86,7 +86,8 @@ check("loop muto autoplay playsInline",
 check("stage cover default + framing Sensōji col bambino visibile, sync FIT/fullscreen",
   fight.includes("Math.max(W / img.width, H / img.height)") &&
   fight.includes("(W / img.width) * st.frameScale") &&
-  fight.includes("img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2)") &&
+  fight.includes("img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2 + (st.stageY ?? 0))") &&
+  fight.includes("st.stageZoom ?? 1") &&
   fight.includes("box.imgX ?? (W - box.bw) / 2") &&
   loader.includes("(src.width - cw) * (st.focusX ?? .5)") &&
   !fight.includes("H - bh - 58") &&

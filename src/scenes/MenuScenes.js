@@ -1,20 +1,21 @@
-// Scene menu v1.31-alpha fedeli ai mockup approvati: sfondi ring/tornado e
+// Scene menu v1.32-alpha fedeli ai mockup approvati: sfondi ring/tornado e
 // rosso-blu, pulsanti e scritte dalle sheet fornite da Francesco
 // (ritagliati/migliorati in assets/menu/*.webp, tools/build_menu_v120.py),
 // hero a figura intera dai ritratti veri in assets/hero/, selezione
 // CHOOSE YOUR HERO con hero grandi dinamici P1/P2 e statistiche.
 // Personaggi: roster completo sbloccato (mirror inclusi).
-// Stage: solo i 4 reali con video-loop (v1.31-alpha), tutti giocabili.
+// Stage: solo i 4 reali con video-loop (v1.32-alpha), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.31-alpha";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.31-alpha";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.31-alpha";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.32-alpha";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.32-alpha";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.32-alpha";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.31-alpha";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.32-alpha";
 
-const FONT = "Arial Black, Arial, sans-serif";
+const FONT = "Bangers, 'Archivo Black', sans-serif";
+const FONT_UI = "Rajdhani, sans-serif";
 const hasTex = (scene, key) => {
   try {
     if (!scene.textures?.exists?.(key)) return false;
@@ -33,6 +34,27 @@ function safe(label, fn, fallback = null) {
   }
 }
 const safeAudio = () => safe("audioInit", () => audioInit());
+
+
+/** Pannello vetro diagonale next-gen (mockup v1.32). */
+export function glassPanel(scene,x,y,w,h,accent=0xff2233,alpha=.92){
+ const s=Math.min(28,h*.45), pts=[{x:x-w/2+s,y:y-h/2},{x:x+w/2,y:y-h/2},{x:x+w/2-s,y:y+h/2},{x:x-w/2,y:y+h/2}];
+ try{
+  const g=scene.add.graphics(); g.fillStyle(0x070a16,alpha); g.fillPoints(pts,true);
+  g.lineStyle(2,accent,.9); g.strokePoints(pts,true);
+  g.lineStyle(4,accent,.95); g.lineBetween(x-w/2+s,y-h/2,x-w/2,y+h/2);
+  return g;
+ }catch(e){ return scene.add.rectangle(x,y,w,h,0x070a16,alpha).setStrokeStyle(2,accent); }
+}
+export function smallLogo(scene,x,y,w=190){
+ if(!hasTex(scene,"logo-brawlers")) return null;
+ const img=scene.add.image(x,y,"logo-brawlers"); const k=w/img.width; img.setScale(k).setDepth(45);
+ return img;
+}
+export function screenTitle(scene,x,y,text,size=54,color="#ffffff"){
+ const t=scene.add.text(x,y,text,{fontFamily:FONT,fontSize:size+"px",color,stroke:"#160510",strokeThickness:8}).setOrigin(.5).setDepth(46);
+ return t;
+}
 
 /** Immagine asset menu con dimensione di visualizzazione; null se manca. */
 function menuImage(scene, x, y, key, w, h) {
@@ -67,7 +89,8 @@ function plateText(scene, x, y, w, h, label, opts = {}) {
   const text = scene.add.text(x, y, label, {
     fontFamily: opts.font || FONT, fontSize: (opts.fontSize || 20) + "px",
     fontStyle: "italic", color: opts.color || "#f2f4f8", align: "center",
-    stroke: "#000000", strokeThickness: 3 }).setOrigin(.5);
+    stroke: "#000000", strokeThickness: 5 }).setOrigin(.5);
+  text.setShadow?.(0,3,"#000",4,true,true);
   if (text.width > w - 70) text.setScale((w - 70) / text.width);
   parts.push(text);
   return { plate, text, parts };
@@ -120,6 +143,10 @@ export function posterBg(scene, idx, opts = {}) {
     scene.tweens.add({ targets: img, scale: img.scale * 1.035, duration: 16000,
       ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     scene.add.rectangle(W/2, H/2, W, H, 0x05050c, opts.shade ?? .18);
+    try{ const neon=scene.add.graphics?.(); if(neon){ neon.fillStyle(0xff102e,.13); neon.fillTriangle(0,0,560,0,0,H);
+    neon.fillStyle(0x00c8ff,.11); neon.fillTriangle(W,0,W,H,720,H);
+    neon.lineStyle(3,0xff2233,.55); neon.lineBetween(0,H,560,0);
+    neon.lineStyle(3,0x00d8ff,.5); neon.lineBetween(720,H,W,0); } }catch(e){}
     return img;
   }
   const img = stageBg(scene, idx);
@@ -217,13 +244,13 @@ export class MenuList {
           color: "#f2f4f8", stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
         if (label.width > w - 90) label.setScale((w - 90) / label.width);
         if (it.desc && rowH >= 64) desc = scene.add.text(cx, cy + 19, it.desc, {
-          fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#9fb0c3" }).setOrigin(.5);
+          fontFamily: FONT_UI, fontSize: "17px", color: "#ffffff", stroke:"#000", strokeThickness:4 }).setOrigin(.5);
       }
       if (it.locked && plate.setTint) plate.setTint(0xa8b0c2).setAlpha(.84);
       const badge = it.locked
         ? fitImage(scene, cx + w / 2 - 6, cy - rowH / 2 + 4, "menu-badge-locked", 104, 30) ||
           scene.add.text(cx + w / 2 - 6, cy - rowH / 2 + 4, "LOCKED", {
-            fontFamily: FONT, fontSize: "13px", color: "#ffd21f",
+            fontFamily: FONT, fontSize: "16px", color: "#ffe45c",
             backgroundColor: "#14141c", padding: { x: 7, y: 3 },
             stroke: "#000", strokeThickness: 3 }).setOrigin(.5) : null;
       const arrowL = fitImage(scene, cx - w / 2 - 30, cy, "menu-arrow-right", 46, 38) ||
@@ -343,34 +370,60 @@ export class TitleScene extends Phaser.Scene {
     // Decorazioni isolate: sfondo/hero/logo/audio mancanti o eccezioni
     // non devono mai impedire la comparsa del menu essenziale.
     safe("sfondo Title", () => posterBg(this, randomUnlockedStageIdx(),
-      { bg: "menu-menu-bg", shade: .08 }), () => {
+      { bg: "menu-menu-bg", shade: .34 }), () => {
         this.cameras.main.setBackgroundColor(0x0d0630);
         this.add.rectangle(W/4, H/2, W/2, H, 0x2a0d16, 1);
         this.add.rectangle(3 * W/4, H/2, W/2, H, 0x0d1d3a, 1);
       });
     safe("musica Title", () => playTrack("assets/musica.mp3"));
-    for (const [cx, ci] of [[185, 0], [1095, 1]]) {
-      safe("hero Title " + ci, () => {
-        const c = CHARS[ci];
-        const hero = fitImage(this, cx, 430, "hero-" + c.id, 340, 560);
-        if (hero) {
-          if (ci === 1) hero.setFlipX(true);
-          this.tweens.add({ targets: hero, y: 422, duration: 1900 + ci * 260,
-            ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
+    safe("eroi rotazione Title", () => {
+      // Coppia casuale a ogni avvio, crossfade ~6s tra tutti e 6, sfumati.
+      const order=[...CHARS.keys()].sort(()=>Math.random()-.5);
+      this.titleHeroSlots=[185,1095].map((cx,side)=>{
+        const glow=this.add.image(cx,430,"dot").setDisplaySize(520,640)
+          .setTint(side?0x00c8ff:0xff102e).setAlpha(.34).setDepth(1);
+        const imgs=[0,1].map(k=>{
+          const ci=order[(side+k*2)%order.length];
+          const img=fitImage(this,cx,430,"hero-"+CHARS[ci].id,380,590);
+          if(img){img.setAlpha(k?0:.58).setDepth(2); if(side)img.setFlipX(true);}
+          return img;
+        }).filter(Boolean);
+        // Sfumatura verso centro/bordi: veli gradienti a gradini.
+        for(let i=0;i<7;i++){
+          const gx=side?cx-190+i*28:cx+190-i*28;
+          this.add.rectangle(gx,430,30,640,0x05050c,.10+i*.035).setDepth(3);
         }
+        this.add.rectangle(cx,690,420,90,0x05050c,.55).setDepth(3);
+        return {cx,side,imgs,front:0,glow};
       });
-    }
+      let step=0;
+      this.titleHeroTimer=this.time.addEvent?.({delay:6000,loop:true,callback:()=>{
+        step++;
+        this.titleHeroSlots.forEach((slot,side)=>{
+          if(slot.imgs.length<2)return;
+          const next=1-slot.front, ci=order[(step*2+side)%order.length];
+          const img=slot.imgs[next];
+          img.setTexture("hero-"+CHARS[ci].id);
+          const k=Math.min(380/img.width,590/img.height); img.setDisplaySize(img.width*k,img.height*k);
+          img.setFlipX(!!side).setAlpha(0);
+          this.tweens.add({targets:img,alpha:.58,duration:1200,ease:"Sine.easeInOut"});
+          this.tweens.add({targets:slot.imgs[slot.front],alpha:0,duration:1200,ease:"Sine.easeInOut"});
+          slot.front=next;
+        });
+      }});
+    });
     safe("tag Title", () => {
       this.add.rectangle(1095, 30, 300, 38, 0x05050c, .88).setStrokeStyle(2, 0x3a4a63);
       this.add.text(1095, 30, "PLAYER 1: PRESS START", { fontFamily: FONT,
         fontSize: "16px", color: "#ffffff" }).setOrigin(.5);
     });
-    safe("logo Title", () => logoOrText(this, W/2, 108, 440));
+    safe("logo Title", () => logoOrText(this, W/2, 108, 520));
+    safe("vetro menu Title",()=>glassPanel(this,W/2,430,560,430,0xff2233,.86).setDepth(4));
     this.descText = safe("descrizione Title", () =>
       plateText(this, W/2, 652, 760, 36, "",
-        { font: "Arial, sans-serif", fontSize: 18, color: "#dce8f5" }).text) ||
-      this.add.text(W/2, 652, "", { fontFamily: "Arial, sans-serif",
-        fontSize: "18px", color: "#dce8f5" }).setOrigin(.5);
+        { font: FONT_UI, fontSize: 20, color: "#ffffff" }).text) ||
+      this.add.text(W/2, 652, "", { fontFamily: FONT_UI,
+        fontSize: "20px", color: "#ffffff", stroke:"#000", strokeThickness:4 }).setOrigin(.5);
     this.lockMsg = this.add.text(W/2, 620, "",
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
@@ -402,11 +455,11 @@ export class TitleScene extends Phaser.Scene {
     safe("footer Title", () => {
     this.add.rectangle(W/2, 698, W, 44, 0x05050c, .92);
     this.diffText = this.add.text(24, 698, "",
-      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#ffb020" })
+      { fontFamily: FONT_UI, fontSize: "18px", color: "#ffd21f", stroke:"#000", strokeThickness:3 })
       .setOrigin(0, .5).setInteractive({ useHandCursor: true });
     this.diffText.on("pointerdown", () => { audioInit(); this.cycleDifficulty(1); });
     this.add.text(1256, 698, "○/Invio conferma  •  frecce scegli  •  M audio  •  F schermo intero",
-      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#9fb0c3" }).setOrigin(1, .5);
+      { fontFamily: FONT_UI, fontSize: "18px", color: "#ffffff", stroke:"#000", strokeThickness:3 }).setOrigin(1, .5);
     this.refreshFooter();
     });
     safe("opzioni Title", () => this.buildOptions());
@@ -483,9 +536,8 @@ export class TitleScene extends Phaser.Scene {
     const shade = this.add.rectangle(W/2, H/2, W, H, 0x05050c, .74)
       .setDepth(50).setInteractive();
     shade.on("pointerdown", () => this.closeOptions());
-    const panel = this.add.rectangle(W/2, 368, 580, 424, 0x0d0d18, .97)
-      .setStrokeStyle(3, 0xffb020).setDepth(51).setInteractive();
-    const title = fitImage(this, W/2, 206, "menu-btn-main-options", 340, 62);
+    const panel = glassPanel(this,W/2,368,620,450,0x00d8ff,.94).setDepth(51).setInteractive?.(globalThis.Phaser?.Geom ? new Phaser.Geom.Rectangle(W/2-310,143,620,450) : undefined, globalThis.Phaser?.Geom?.Rectangle?.Contains);
+    const title = screenTitle(this,W/2,206,"OPTIONS",48,"#7ee7ff");
     const titleParts = title ? [title.setDepth(52)]
       : plateText(this, W/2, 206, 320, 46, "OPTIONS", { fontSize: 26 }).parts
           .map(p => p.setDepth(52));
@@ -504,7 +556,7 @@ export class TitleScene extends Phaser.Scene {
       return { glow, plate, text, parts: parts.filter(Boolean) };
     });
     const hint = this.add.text(W/2, 548, "◀▶ cambia  •  ○/Invio conferma  •  ✕/Esc indietro",
-      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#9fb0c3" })
+      { fontFamily: FONT_UI, fontSize: "19px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.92)", padding:{x:14,y:6} })
       .setOrigin(.5).setDepth(53);
     this.optParts.push(hint);
     this.optParts.filter(Boolean).forEach(p => p.setVisible(false));
@@ -602,12 +654,12 @@ export class SelectScene extends Phaser.Scene {
     const name = this.add.text(cx, 576, "", { fontFamily: FONT, fontSize: "38px",
       fontStyle: "italic", color: "#ffffff", stroke: "#8f0a18", strokeThickness: 6 }).setOrigin(.5);
     // Pannello statistiche sotto il nome, come nel mockup.
-    this.add.rectangle(cx, 650, 312, 104, 0x080a14, .88).setStrokeStyle(2, color);
+    this.add.rectangle(cx, 650, 312, 104, 0x05070f, .96).setStrokeStyle(2, color);
     const fills = [], labels = [];
     STATS.forEach(([lab], j) => {
       const y = 618 + j * 20;
-      labels.push(this.add.text(cx - 146, y, lab, { fontFamily: "Arial, sans-serif",
-        fontSize: "12px", color: "#c9d2e0" }).setOrigin(0, .5));
+      labels.push(this.add.text(cx - 146, y, lab, { fontFamily: FONT_UI,
+        fontSize: "15px", color: "#ffffff", stroke:"#000", strokeThickness:3 }).setOrigin(0, .5));
       this.add.rectangle(cx - 38, y, 176, 11, 0x1e222e, 1)
         .setStrokeStyle(1, 0x78869c).setOrigin(0, .5);
       const fill = this.add.rectangle(cx - 36, y, 172, 8, 0xffbe32, 1).setOrigin(0, .5);
@@ -622,7 +674,7 @@ export class SelectScene extends Phaser.Scene {
       if (panel.badge) panel.badge.setVisible(false);
       panel.name.setText("IN ATTESA").setColor("#8a94a6");
       panel.fills.forEach(f => f.setDisplaySize(0, 8));
-      panel.labels.forEach((l, j) => l.setText(STATS[j][0]).setColor("#6d7688"));
+      panel.labels.forEach((l, j) => l.setText(STATS[j][0]).setColor("#c7d2e2"));
       return;
     }
     const c = CHARS[idx], locked = !isCharUnlocked(idx);
@@ -638,7 +690,7 @@ export class SelectScene extends Phaser.Scene {
     panel.name.setText(c.name.toUpperCase()).setColor(locked ? "#8a94a6" : "#ffffff");
     panel.name.setScale(panel.name.width > 330 ? 330 / panel.name.width : 1);
     STATS.forEach(([lab, frac, val], j) => {
-      panel.labels[j].setText(`${lab} ${val(c)}`).setColor(locked ? "#6d7688" : "#c9d2e0");
+      panel.labels[j].setText(`${lab} ${val(c)}`).setColor(locked ? "#c7d2e2" : "#ffffff");
       panel.fills[j].setDisplaySize(Math.max(0, Math.min(1, frac(c))) * 172, 8)
         .setFillStyle(locked ? 0x5a6274 : 0xffbe32, 1);
     });
@@ -646,7 +698,7 @@ export class SelectScene extends Phaser.Scene {
   create() {
     hideLoading();
     CHARS.forEach((c, i) => registerPortraitFrames(this, i));
-    posterBg(this, this.registry.get("stageIdx"), { bg: "menu-select-bg", shade: .10 });
+    posterBg(this, this.registry.get("stageIdx"), { bg: "menu-select-bg", shade: .38 });
     playTrack("assets/musica-selezione.mp3");
     if (this.step === 0) voice("scegli-eroe"); // niente annuncio ripetuto al passo 2
     const mode = this.registry.get("mode");
@@ -654,10 +706,8 @@ export class SelectScene extends Phaser.Scene {
       mode === "arcade" ? "PLAYER 1 — Scegli il tuo lottatore" :
       this.step === 0 ? "PLAYER 1 — Scegli il tuo lottatore" :
       mode === "2p" ? "PLAYER 2 — Scegli il lottatore" : "CPU — Scegli l'avversario";
-    const title = fitImage(this, W/2, 84, "menu-title-choose-hero", 640, 128);
-    if (!title) this.add.text(W/2, 62, "CHOOSE YOUR HERO", { fontFamily: FONT,
-      fontSize: "52px", fontStyle: "italic", color: "#fff",
-      stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
+    smallLogo(this,128,58,210);
+    screenTitle(this,W/2,62,"SCEGLI IL LOTTATORE",58);
     plateText(this, W/2, 168, 470, 38, who, { fontSize: 18 });
     this.leftPanel = this.sidePanel(178, 0xff3c46);
     this.rightPanel = this.sidePanel(1102, 0x5abeff);
@@ -693,15 +743,15 @@ export class SelectScene extends Phaser.Scene {
         const badge = fitImage(this, x, y - 18, "menu-badge-in-arrivo", 110, 30);
         if (badge) parts.push(badge);
         else parts.push(this.add.text(x, y - 18, "🔒 BLOCCATO",
-          { fontFamily: FONT, fontSize: "15px", color: "#ffffff" }).setOrigin(.5));
+          { fontFamily: FONT, fontSize: "17px", color: "#ffffff", stroke:"#000", strokeThickness:4 }).setOrigin(.5));
       }
       const nameT = this.add.text(x, y + 42, c.name,
-        { fontFamily: FONT, fontSize: "16px", fontStyle: "italic",
-          color: locked ? "#8a94a6" : "#fff" }).setOrigin(.5);
+        { fontFamily: FONT, fontSize: "19px", fontStyle: "italic",
+          color: locked ? "#d4dbe8" : "#fff", stroke:"#000", strokeThickness:4 }).setOrigin(.5);
       if (nameT.width > 110) nameT.setScale(110 / nameT.width);
       parts.push(nameT);
       parts.push(this.add.text(x, y + 62, locked ? "BLOCCATO" : c.title,
-        { fontFamily: "Arial", fontSize: "11px", color: locked ? "#6d7688" : "#aebdd2" }).setOrigin(.5));
+        { fontFamily: FONT_UI, fontSize: "14px", color: locked ? "#d4dbe8" : "#ffe45c", stroke:"#000", strokeThickness:3 }).setOrigin(.5));
       const tag = this.add.text(x - 42, y - 88, "", { fontFamily: FONT, fontSize: "20px",
         color: "#ff5b6a", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setVisible(false);
       bg.on("pointerover", () => { if (this.cursor !== i) { this.cursor = i; this.refresh(); } });
@@ -709,7 +759,7 @@ export class SelectScene extends Phaser.Scene {
       this.cards.push({ bg, glow, tag, parts, locked, shaking: false, x, y });
     });
     const info = plateText(this, W/2, 492, 560, 76, "",
-      { font: "Arial, sans-serif", fontSize: 18, color: "#dce8f5" });
+      { font: FONT_UI, fontSize: 20, color: "#ffffff" });
     this.infoText = info.text;
     this.lockMsg = this.add.text(W/2, 552, "",
       { fontFamily: FONT, fontSize: "19px", color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
@@ -718,7 +768,7 @@ export class SelectScene extends Phaser.Scene {
     smallButton(this, 828, 640, "menu-btn-confirm", "CONFIRM", () => this.confirm(), 230, 58);
     fitImage(this, 640, 640, "menu-btn-select", 150, 48);
     this.add.text(W/2, 692, "○ conferma • ✕ indietro",
-      { fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#9fb0c3" }).setOrigin(.5);
+      { fontFamily: FONT_UI, fontSize: "19px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.94)", padding:{x:16,y:5} }).setOrigin(.5);
     this.refresh();
   }
   refresh() {
@@ -814,7 +864,7 @@ export class SelectScene extends Phaser.Scene {
   }
 }
 
-// StageSelect v1.31-alpha: 4 card grandi in fila (una per stage
+// StageSelect v1.32-alpha: 4 card grandi in fila (una per stage
 // reale), centrate nel canvas 1280x720. Navigazione con wrap:
 // sinistra/su = precedente, destra/giu' = successivo (tastiera
 // frecce/WASD e gamepad D-pad/analogico via pollPads), mouse/touch
@@ -836,19 +886,18 @@ export class StageSelectScene extends Phaser.Scene {
   create() {
     hideLoading();
     visibleStageIndexes().forEach(i => registerStageCard(this, i));
-    posterBg(this, this.registry.get("stageIdx"), { bg: "menu-select-bg", shade: .22 });
+    posterBg(this, this.registry.get("stageIdx"), { bg: "menu-select-bg", shade: .46 });
     voice("scegli-livello");
     const chosen = this.registry.get("chosen");
-    const title = fitImage(this, W/2, 62, "menu-title-choose-stage", 620, 118);
-    if (!title) this.add.text(W/2, 56, "CHOOSE YOUR STAGE", { fontFamily: FONT,
-      fontSize: "48px", fontStyle: "italic", color: "#fff",
-      stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
+    smallLogo(this,128,58,210);
+    screenTitle(this,W/2,56,"SCEGLI LO STAGE",54);
     plateText(this, W/2, 124, 520, 40,
       `${CHARS[chosen[0]].name} VS ${CHARS[chosen[1]].name}`,
-      { fontSize: 20, color: "#ffb020" });
+      { fontSize: 23, color: "#ffe45c" });
     this.add.text(W/2, 170, "4 stage reali • sfondi animati in video-loop",
-      { fontFamily: "Arial, sans-serif", fontSize: "16px", color: "#c9d2e0",
-        stroke: "#000", strokeThickness: 3 }).setOrigin(.5);
+      { fontFamily: FONT_UI, fontSize: "20px", color: "#ffffff",
+        stroke: "#000", strokeThickness: 4,
+        backgroundColor: "rgba(5,5,12,.94)", padding: { x: 16, y: 6 } }).setOrigin(.5);
     this.confirmed = false;
     this.visibleStages = visibleStageIndexes(); // i 4 stage reali
     const resolved = resolveStageIdx(this.registry.get("stageIdx"));
@@ -864,7 +913,7 @@ export class StageSelectScene extends Phaser.Scene {
       const y = L.centerY;
       const glow = menuImage(this, x, y, "menu-btn-glow", L.cardW + 24, L.cardH + 24);
       if (glow) glow.setAlpha(.85).setVisible(false);
-      const bg = this.add.rectangle(x, y, L.cardW, L.cardH, 0x0d0d18, .94)
+      const bg = this.add.rectangle(x, y, L.cardW, L.cardH, 0x05070f, .98)
         .setStrokeStyle(2, locked ? 0x33333f : 0x5a1a24)
         .setInteractive({ useHandCursor: true });
       // Frame "card" ritagliato in loader: niente maschere geometriche
@@ -879,14 +928,16 @@ export class StageSelectScene extends Phaser.Scene {
         { fontFamily: FONT, fontSize: "25px", fontStyle: "italic", align: "center",
           color: "#dce8f5", stroke: "#000", strokeThickness: 4 }).setOrigin(.5));
       const namePlate = plateText(this, x, y + 34, 272, 42, st.name,
-        { plate: "menu-plate-small", fontSize: 21,
-          color: locked ? "#8a94a6" : "#ffffff" });
+        { plate: "menu-plate-small", fontSize: 25,
+          color: locked ? "#d4dbe8" : "#ffffff" });
       parts.push(...namePlate.parts);
-      parts.push(this.add.text(x, y + 72, st.sub,
-        { fontFamily: "Arial", fontSize: "14px", color: "#aebdd2" }).setOrigin(.5));
-      parts.push(this.add.text(x, y + 112, st.desc,
-        { fontFamily: "Arial, sans-serif", fontSize: "13px", color: "#8fa0b8",
-          align: "center", wordWrap: { width: 258 } }).setOrigin(.5));
+      parts.push(this.add.text(x, y + 74, st.sub,
+        { fontFamily: FONT_UI, fontSize: "17px", color: "#7ee7ff",
+          stroke: "#000", strokeThickness: 4 }).setOrigin(.5));
+      parts.push(this.add.text(x, y + 116, st.desc,
+        { fontFamily: FONT_UI, fontSize: "17px", color: "#ffffff",
+          stroke: "#000", strokeThickness: 3,
+          align: "center", wordWrap: { width: 262 }, lineSpacing: 2 }).setOrigin(.5));
       bg.on("pointerover", () => { if (this.cursorPos !== pos) {
         this.cursorPos = pos; this.cursor = i; this.refresh(); } });
       bg.on("pointerdown", () => { safeAudio(); this.cursorPos = pos; this.cursor = i;
@@ -898,10 +949,12 @@ export class StageSelectScene extends Phaser.Scene {
       .setOrigin(.5).setAlpha(0).setDepth(20);
     smallButton(this, 452, 640, "menu-btn-back", "BACK", () => this.back(), 210, 56);
     smallButton(this, 828, 640, "menu-btn-confirm", "CONFIRM", () => this.confirm(), 230, 56);
-    this.add.text(W/2, 692, hasPlayableStage()
-      ? "◀ ▶ scegli • ○ conferma • ✕ indietro"
+    this.add.text(W/2, 690, hasPlayableStage()
+      ? "FRECCE / A-D: scegli   •   INVIO: conferma   •   ESC: indietro"
       : "Nessuno stage giocabile al momento",
-      { fontFamily: "Arial, sans-serif", fontSize: "15px", color: "#9fb0c3" }).setOrigin(.5);
+      { fontFamily: FONT_UI, fontSize: "20px", color: "#ffffff",
+        stroke: "#000", strokeThickness: 4,
+        backgroundColor: "rgba(5,5,12,.96)", padding: { x: 18, y: 6 } }).setOrigin(.5);
     this.refresh();
   }
   refresh() {
@@ -1004,7 +1057,11 @@ export class VersusScene extends Phaser.Scene {
       this.registry.get("stageIdx"));
     this.registry.set("stageIdx", stageIdx);
     const st = stageIdx >= 0 ? STAGES[stageIdx] : null;
-    posterBg(this, stageIdx, { bg: "menu-menu-bg", shade: .28 });
+    posterBg(this, stageIdx, { bg: "menu-menu-bg", shade: .46 });
+    try{ const split=this.add.graphics?.(); if(split){ split.fillStyle(0xff102e,.20); split.fillTriangle(0,0,760,0,520,H); split.fillTriangle(0,0,520,H,0,H);
+      split.fillStyle(0x00c8ff,.18); split.fillTriangle(760,0,W,0,W,H); split.fillTriangle(760,0,W,H,520,H);
+      split.lineStyle(5,0xffd21f,.9); split.lineBetween(760,0,520,H); } }catch(e){}
+    smallLogo(this,W/2,54,260);
     if (!st) {
       // Fallback senza stage giocabili: messaggio chiaro e ritorno al menu.
       this.noStage = true;
@@ -1014,7 +1071,7 @@ export class VersusScene extends Phaser.Scene {
         stroke: "#8f0a18", strokeThickness: 7 }).setOrigin(.5);
       this.add.text(W/2, 366,
         "Nessuno stage giocabile al momento.\nPremi Invio o tocca per tornare al menu.",
-        { fontFamily: "Arial, sans-serif", fontSize: "24px", align: "center",
+        { fontFamily: FONT_UI, fontSize: "24px", align: "center",
           color: "#dce8f5" }).setOrigin(.5);
       return;
     }
@@ -1024,24 +1081,29 @@ export class VersusScene extends Phaser.Scene {
     plateText(this, W/2, 58, 620, 52, `${st.name}  ${st.sub}`, { fontSize: 28 });
     chosen.forEach((ci, side) => {
       const c = CHARS[ci], x = side === 0 ? 330 : 950;
-      this.add.rectangle(x, 368, 400, 500, 0x0d0d18, .72).setStrokeStyle(3, c.accent);
+      this.add.rectangle(x, 368, 400, 500, 0x05070f, .88).setStrokeStyle(3, c.accent);
       const img = fitImage(this, x, 330, "hero-" + c.id, 380, 460) ||
         this.add.image(x, 322, "portrait-" + c.id);
       if (!hasTex(this, "hero-" + c.id)) img.setScale(Math.min(360 / img.width, 400 / img.height));
       if (side === 1) img.setFlipX(true); // P2 guarda verso il centro
       plateText(this, x, 552, 360, 50, c.name,
         { plate: "menu-plate-main", fontSize: 30 });
-      this.add.text(x, 600, `“${c.quote}”`, { fontFamily: "Arial", fontSize: "17px", color: "#c9d2e0",
+      this.add.text(x, 600, `“${c.quote}”`, { fontFamily: FONT_UI, fontSize: "20px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.92)", padding:{x:12,y:5},
         wordWrap: { width: 370 }, align: "center" }).setOrigin(.5);
     });
     const vs = this.add.image(W/2, 368, "ann-vs");
     vs.setScale(Math.min(420 / vs.width, 300 / vs.height));
     this.tweens.add({ targets: vs, scale: vs.scale * 1.12, duration: 220, yoyo: true, repeat: 3 });
+    const vsText=this.add.text(W/2,368,"VS",{fontFamily:FONT,fontSize:"118px",color:"#ffd21f",stroke:"#5a0a12",strokeThickness:12}).setOrigin(.5).setDepth(20);
+    this.tweens.add({targets:vsText,scale:1.1,duration:260,yoyo:true,repeat:3});
+    glassPanel(this,W/2,642,430,72,0xffd21f,.96).setDepth(18);
+    if(hasTex(this,"stage-"+st.id)){const th=this.add.image(W/2-150,642,"stage-"+st.id,"card"); th.setDisplaySize(112,64).setDepth(19);}
+    this.add.text(W/2+42,642,st.name,{fontFamily:FONT,fontSize:"30px",color:"#fff",stroke:"#000",strokeThickness:5}).setOrigin(.5).setDepth(19);
     const start = fitImage(this, W/2, 672, "menu-btn-start", 230, 58);
     if (start) this.tweens.add({ targets: start, alpha: .5, duration: 560,
       ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     this.add.text(W/2, 706, "○/Invio o tocco per saltare",
-      { fontFamily: "Arial, sans-serif", fontSize: "14px", color: "#9fb0c3" }).setOrigin(.5);
+      { fontFamily: FONT_UI, fontSize: "18px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.94)", padding:{x:14,y:4} }).setOrigin(.5);
   }
   update() {
     // Fallback temporale in update: se Clock/tween fossero fermi ma la
@@ -1063,7 +1125,8 @@ export class MatchEndScene extends Phaser.Scene {
   create() {
     hideLoading();
     registerEyesFrame(this, (this.registry.get("chosen") || [0, 1])[this.registry.get("winner") ?? 0]);
-    posterBg(this, this.registry.get("stageIdx"), { bg: "menu-menu-bg", shade: .34 });
+    posterBg(this, this.registry.get("stageIdx"), { bg: "menu-menu-bg", shade: .48 });
+    smallLogo(this,128,54,200);
     const chosen = this.registry.get("chosen").map(resolveCharIdx);
     this.registry.set("chosen", chosen);
     const mode0 = this.registry.get("mode"), arcade0 = this.registry.get("arcade");
@@ -1092,7 +1155,7 @@ export class MatchEndScene extends Phaser.Scene {
     const winT = this.add.text(W/2, 300, arcadeWon ? `${w.name} CAMPIONE DI AKIHABARA!` : `${w.name} VINCE!`, { fontFamily: FONT, fontSize: "58px", fontStyle: "italic",
       color: "#fff", stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
     if (winT.width > 1180) winT.setScale(1180 / winT.width);
-    this.add.text(W/2, 356, `“${w.quote}”`, { fontFamily: "Arial", fontSize: "22px", color: "#c9d2e0" }).setOrigin(.5);
+    this.add.text(W/2, 356, `“${w.quote}”`, { fontFamily: FONT_UI, fontSize: "24px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.92)", padding:{x:14,y:6} }).setOrigin(.5);
     const mode = this.registry.get("mode"), arcade = this.registry.get("arcade");
     const items = [];
     if (mode === "arcade" && winnerSide === 0 && arcade && arcade.step < arcade.order.length - 1) {

@@ -1,4 +1,4 @@
-// Caricamento a gruppi v1.31-alpha: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.32-alpha: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -39,18 +39,17 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 14 && !keys(s).includes("intro"));
-  check(`Boot essenziale <1 MB (misurati ${(total / 1048576).toFixed(2)} MB, prima ~2,4 MB)`,
-    total > 400_000 && total < 800_000);
+  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 18 && !keys(s).includes("intro"));
+  check(`Boot essenziale <1,2 MB con 6 hero rotazione (misurati ${(total / 1048576).toFixed(2)} MB, prima ~2,4 MB)`,
+    total > 400_000 && total < 1_200_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
     !keys(s).some(k => /^(sheet-|sprites|atlas|hud-|ann-|spec-|eyes-)/.test(k)));
   check("Boot niente stage/decorazioni che bloccano il menu, logo title incluso",
     !keys(s).some(k => k.startsWith("stage-")) && keys(s).includes("logo-brawlers") &&
     s.queued.some(([k, u]) => k === "logo-brawlers" && u === "assets/menu/logo-brawlers.webp") &&
     !keys(s).some(k => k.startsWith("stage-")));
-  check("Boot hero solo sciascillo/Bass (lati menu), niente ritratti",
-    keys(s).filter(k => k.startsWith("hero-")).sort().join() ===
-    "hero-bass,hero-sciascillo" && !keys(s).some(k => k.startsWith("portrait-")));
+  check("Boot hero tutti e 6 per rotazione title, niente ritratti",
+    keys(s).filter(k => k.startsWith("hero-")).length === 6 && !keys(s).some(k => k.startsWith("portrait-")));
   check("Boot 9 bottoni centrali forniti/migliorati + sfondo menu WebP",
     keys(s).includes("menu-menu-bg") && keys(s).includes("menu-btn-main-arcade") &&
     keys(s).includes("menu-btn-main-versus-cpu") && keys(s).includes("menu-btn-main-exit") &&
@@ -221,11 +220,11 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 1.31-alpha ovunque",
-    JSON.parse(read("package.json")).version === "1.31-alpha" &&
-    index.includes("v1.31-alpha") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=1.31-alpha") &&
-    index.includes("src/main.js?v=1.31-alpha"));
+  check("versione 1.32-alpha ovunque",
+    JSON.parse(read("package.json")).version === "1.32-alpha" &&
+    index.includes("v1.32-alpha") && !index.includes("v1.2.8") &&
+    index.includes("lib/phaser.min.js?v=1.32-alpha") &&
+    index.includes("src/main.js?v=1.32-alpha"));
 }
 
 console.log(`\n${n} TEST CARICAMENTO SUPERATI`);

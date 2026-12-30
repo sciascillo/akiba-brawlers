@@ -1,4 +1,4 @@
-// v1.31-alpha: pulizia stage, solo i 4 reali con video-loop.
+// v1.32-alpha: pulizia stage, solo i 4 reali con video-loop.
 import assert from "node:assert";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,
@@ -32,10 +32,13 @@ check("Sensōji: video/poster, framing col bambino matsuri",
   STAGES[1].file === "assets/stages/sensoji-3d-poster.jpg" &&
   STAGES[1].video === "assets/stages/sensoji-3d-loop.mp4" &&
   STAGES[1].frameScale === 1.18 && STAGES[1].focusX === 1 && hasPlayableStage());
-check("Odaiba - Diver City: video/poster crowd, tint neutro",
+check("Odaiba - Diver City: video/poster crowd, stage alzato piedi sul selciato",
   STAGES[2].name === "Odaiba - Diver City" &&
   STAGES[2].file === "assets/stages/odaiba-crowd-poster.jpg" &&
-  STAGES[2].video === "assets/stages/odaiba-crowd-loop.mp4");
+  STAGES[2].video === "assets/stages/odaiba-crowd-loop.mp4" &&
+  STAGES[2].groundY === 676 && STAGES[2].stageY === -50 &&
+  STAGES[2].stageZoom === 1.07 &&
+  [STAGES[0], STAGES[1], STAGES[3]].every(st => st.groundY === 628 && !st.stageY));
 check("Training Room: video/poster, indice 3",
   STAGES[3].name === "Training Room" && trainingStageIdx() === 3 &&
   STAGES[3].file === "assets/stages/training-room-poster.jpg" &&

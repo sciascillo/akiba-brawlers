@@ -1,6 +1,6 @@
 {
   "name": "akiba-brawlers-alpha",
-  "version": "1.31-alpha",
+  "version": "1.32-alpha",
   "private": true,
   "type": "module",
   "description": "Akiba Brawlers Alpha — picchiaduro 2D sperimentale con Phaser 3 (MIT, gratuito, browser)",

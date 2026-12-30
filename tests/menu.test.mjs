@@ -24,6 +24,19 @@ check("frame card stage registrato lazy (loader)",
 check("niente schermata Intro slop (Boot va diretto a Title)",
   !menu.includes("IntroScene") && !menu.includes("intro-aislop") &&
   !loader.includes("intro-aislop"));
+check("sito: logo unico nella hero, niente duplicato in topbar",
+  !index.includes('<header class="topbar">\n  <a href="#top" aria-label="Akiba Brawlers Alpha"><img') &&
+  (index.match(/class="hero-logo"/g) || []).length === 1 &&
+  index.includes('<a class="home" href="#top"'));
+check("leggibilità: stage desc/sub/istruzioni grandi e contrastate",
+  menu.includes('fontSize: "17px", color: "#7ee7ff"') &&
+  menu.includes('fontSize: "17px", color: "#ffffff"') &&
+  menu.includes("FRECCE / A-D: scegli") &&
+  !menu.includes('fontSize: "13px", color: "#8fa0b8"'));
+check("leggibilità sito: pannelli opachi e testi secondari chiari",
+  index.includes("--glass:rgba(5,7,15,.94)") &&
+  index.includes(".stage-card p{font-size:18px") &&
+  index.includes(".lead{font-size:21px"));
 check("guardia doppia conferma Select/StageSelect",
   (menu.match(/if \(this\.confirmed\) return/g) || []).length >= 2 &&
   (menu.match(/this\.confirmed = false/g) || []).length >= 2);
@@ -76,7 +89,7 @@ check("Boot leggero: niente sprite/atlas/HUD/sheet in preload iniziale",
   !boot.includes("assets/hud") && !boot.includes("assets/sheets"));
 for (const label of ["ARCADE MODE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
   "CPU VS CPU", "ONLINE BATTLE", "CHALLENGES", "OPTIONS", "EXIT GAME",
-  "CHOOSE YOUR HERO", "VITA", "POTENZA", "VELOCITA'", "SALTO",
+  "SCEGLI IL LOTTATORE", "VITA", "POTENZA", "VELOCITA'", "SALTO",
   "menu-btn-confirm", "menu-btn-back", "menu-badge-locked", "menu-badge-in-arrivo"])
   check(`menu contiene ${label}`, menu.includes(label));
 check("online/challenges bloccati nel menu principale centrale",
@@ -116,6 +129,7 @@ class Obj {
   setFlipX() { return this; } setTint() { return this; } clearTint() { return this; }
   setAngle(a) { this.angle = a; return this; } setTintFill() { return this; }
   setStrokeStyle() { return this; } setFillStyle() { return this; }
+  fillStyle(){return this;} fillPoints(){return this;} strokePoints(){return this;} lineStyle(){return this;} lineBetween(){return this;} fillTriangle(){return this;}
   setInteractive() { return this; } setColor() { return this; }
   setText(t) { this.text = t; this.width = t.length * 10; return this; }
   setTexture(k) { this.key = k; this.texture = { key: k }; return this; }
@@ -133,9 +147,10 @@ class SceneStub {
       image: (x, y, k) => new Obj("image", x, y, k),
       text: (x, y, t, s) => new Obj("text", x, y, "", t, s),
       rectangle: (x, y) => new Obj("rect", x, y),
+      graphics: () => new Obj("graphics"),
     };
     this.tweens = { add: () => ({}), killTweensOf() {} };
-    this.time = { delayedCall: () => ({}) };
+    this.time = { delayedCall: () => ({}), addEvent: () => ({}) };
     this.input = { on() {} };
     this.events = { once() {} };
     this.textures = { exists: () => true,
@@ -145,7 +160,7 @@ class SceneStub {
     this.scene = { start: (k, data) => { this.started = k; this.startedData = data; }, restart: () => { this.restarted = true; } };
   }
 }
-globalThis.Phaser = { Scene: SceneStub };
+globalThis.Phaser = { Scene: SceneStub, Geom: { Rectangle: class { static Contains(){} } } };
 const scenes = await import("../src/scenes/MenuScenes.js");
 
 check("TITLE_MODES: 9 voci mockup in colonna centrale",

@@ -1,4 +1,4 @@
-# Fonti SFX Akiba Brawlers Alpha — suoni scelti da Jameson (v1.31-alpha)
+# Fonti SFX Akiba Brawlers Alpha — suoni scelti da Jameson (v1.32-alpha)
 
 Tutti gli effetti sono stati **scelti uno ad uno da Jameson** tra candidati
 reali, con special e super **ad hoc per personaggio**. Componenti

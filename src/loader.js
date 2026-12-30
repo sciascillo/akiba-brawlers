@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.31-alpha): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v1.32-alpha): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.31-alpha";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.32-alpha";
 
-// Fix cache v1.31-alpha: sheet/ritratti/hero/occhi/speciali caricati con
+// Fix cache v1.32-alpha: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=1.31-alpha";
+export const ASSET_V = "?v=1.32-alpha";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -110,7 +110,7 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.31-alpha): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.32-alpha): sfondo, 9 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
@@ -127,7 +127,7 @@ export function queueBootAssets(scene) {
   n += queueImage(scene, "logo-brawlers", "assets/menu/logo-brawlers.webp");
   n += queueMenu(scene, BOOT_MENU);
   // Hero a figura intera ai lati del menu principale (sciascillo/Bass).
-  for (const ci of [0, 1]) n += queueHero(scene, ci);
+  for (let ci = 0; ci < CHARS.length; ci++) n += queueHero(scene, ci); // rotazione title
   return n;
 }
 

@@ -1,19 +1,20 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.31-alpha";
-import { Match } from "../game/match.js?v=1.31-alpha";
-import { aiInput } from "../game/ai.js?v=1.31-alpha";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.31-alpha";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.31-alpha";
-import { pingpongIndex, breath } from "../game/anim.js?v=1.31-alpha";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.32-alpha";
+import { Match } from "../game/match.js?v=1.32-alpha";
+import { aiInput } from "../game/ai.js?v=1.32-alpha";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.32-alpha";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.32-alpha";
+import { pingpongIndex, breath } from "../game/anim.js?v=1.32-alpha";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.31-alpha";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.32-alpha";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
 
-const FONT = "Arial Black, Arial, sans-serif";
+const FONT = "Bangers, 'Archivo Black', sans-serif";
+const FONT_UI = "Rajdhani, sans-serif";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class FightScene extends Phaser.Scene {
@@ -50,7 +51,7 @@ export class FightScene extends Phaser.Scene {
         stroke: "#8f0a18", strokeThickness: 7 }).setOrigin(.5);
       this.add.text(W/2, 366,
         "Nessuno stage giocabile al momento.\nPremi Invio o tocca per tornare al menu.",
-        { fontFamily: "Arial, sans-serif", fontSize: "24px", align: "center",
+        { fontFamily: FONT_UI, fontSize: "24px", align: "center",
           color: "#dce8f5" }).setOrigin(.5);
       const back = () => {
         if (this.leavingNoStage) return;
@@ -152,14 +153,15 @@ export class FightScene extends Phaser.Scene {
     const cover = st.frameScale
       ? (W / img.width) * st.frameScale
       : Math.max(W / img.width, H / img.height);
-    const bw = img.width * cover * 1.06, bh = img.height * cover * 1.06; // margine parallax
+    const zoom = st.stageZoom ?? 1; // zoom extra stage (Odaiba alzato)
+    const bw = img.width * cover * 1.06 * zoom, bh = img.height * cover * 1.06 * zoom; // margine parallax
     img.setDisplaySize(bw, bh);
-    img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2);
+    img.setPosition((W - bw) * (st.focusX ?? .5), (H - bh) / 2 + (st.stageY ?? 0));
     this.stageImg = img; this.stageBox = { x: img.x, y: img.y, w: bw, h: bh };
     this.stageBaseX = img.x; this.parallaxX = 0;
     this.groundOffset = (st.groundY ?? GROUND) - GROUND;
     this.stageFg = this.textures.exists("stage-fg-" + st.id)
-      ? this.add.image(-32, 0, "stage-fg-" + st.id).setOrigin(0, 0).setDepth(35).setAlpha(.9)
+      ? this.add.image(-32, st.stageY ?? 0, "stage-fg-" + st.id).setOrigin(0, 0).setDepth(35).setAlpha(.9)
       : null;
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
@@ -657,10 +659,10 @@ export class FightScene extends Phaser.Scene {
     this.stunImgs = [0, 1].map(i => this.hudImg(i === 0 ? 176 : W - 176, 136, "hud-stun-bar", 116, 22, 56));
     this.guardImgs = [0, 1].map(i => this.hudImg(i === 0 ? 292 : W - 292, 136, "hud-guard-bar", 116, 22, 56));
     for (const i of [0, 1]) {
-      this.add.text(i === 0 ? 176 : W - 176, 116, "STUN", { fontFamily: FONT, fontSize: "11px",
-        color: "#ffd21f", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(58);
-      this.add.text(i === 0 ? 292 : W - 292, 116, "GUARD", { fontFamily: FONT, fontSize: "11px",
-        color: "#54d8ff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(58);
+      this.add.text(i === 0 ? 176 : W - 176, 116, "STUN", { fontFamily: FONT, fontSize: "14px",
+        color: "#ffe45c", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(58);
+      this.add.text(i === 0 ? 292 : W - 292, 116, "GUARD", { fontFamily: FONT, fontSize: "14px",
+        color: "#7ee7ff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(58);
     }
     // Super per entrambi in basso, nella fascia centrale libera dai
     // pulsanti touch agli angoli; bagliore arancio quando è MAX.
@@ -676,7 +678,7 @@ export class FightScene extends Phaser.Scene {
     });
     this.superLabels = [0, 1].map(i => this.hudText(i === 0 ? 520 : W - 520, 650,
       (i === 0 ? "P1" : "P2") + " SUPER", {
-        fontFamily: FONT, fontSize: "15px", color: "#9fdcff", stroke: "#000", strokeThickness: 4,
+        fontFamily: FONT, fontSize: "17px", color: "#ffffff", stroke: "#000", strokeThickness: 4,
       }).setOrigin(.5).setDepth(58));
     this.comboTexts = [0, 1].map(i => this.hudText(i === 0 ? 48 : W - 48, 190, "", {
       fontFamily: FONT, fontSize: "44px", fontStyle: "italic", color: "#ff4657",
@@ -693,8 +695,8 @@ export class FightScene extends Phaser.Scene {
     this.announceImg = this.add.image(W/2, 300, this.hudTex("hud-round1") ? "hud-round1" : "dot").setDepth(60).setVisible(false).setRotation(-.02);
     this.announceText = this.hudText(W/2, 300, "", { fontFamily: FONT, fontSize: "72px",
       fontStyle: "italic", color: "#fff", stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5).setDepth(60);
-    this.trainingText = this.add.text(W/2 - 90, 164, "", { fontFamily: "Arial", fontSize: "17px", color: "#fff",
-      backgroundColor: "rgba(0,0,0,.72)", padding: { x: 10, y: 8 }, align: "center" }).setOrigin(.5, 0).setDepth(58).setVisible(this.mode === "training");
+    this.trainingText = this.add.text(W/2 - 90, 164, "", { fontFamily: FONT_UI, fontSize: "19px", color: "#fff",
+      backgroundColor: "rgba(0,0,0,.88)", padding: { x: 10, y: 8 }, align: "center" }).setOrigin(.5, 0).setDepth(58).setVisible(this.mode === "training");
     // Training: mosse e combo sempre a schermo (pannello destro, sopra
     // il manichino ma semitrasparente; combo/contatore restano a sinistra).
     const tc = CHARS[this.chosen[0]];
@@ -715,12 +717,17 @@ export class FightScene extends Phaser.Scene {
       "salto+G→F→G\n" +
       "dash+G • cancel H/U\n" +
       "B hitbox • Q menu",
-      { fontFamily: "Arial", fontSize: "15px", color: "#fff", lineSpacing: 4,
-        backgroundColor: "rgba(0,0,0,.68)", padding: { x: 10, y: 8 } })
+      { fontFamily: FONT_UI, fontSize: "17px", color: "#fff", lineSpacing: 5,
+        backgroundColor: "rgba(0,0,0,.88)", padding: { x: 10, y: 8 } })
       .setOrigin(0, 0).setDepth(58).setVisible(this.mode === "training");
     this.hitboxG = this.add.graphics().setDepth(38);
     this.pauseDim = this.add.rectangle(W/2, H/2, W, H, 0x050418, .66).setDepth(69).setVisible(false);
-    this.pauseText = this.add.text(W/2, H/2, "PAUSA", { fontFamily: FONT, fontSize: "64px",
+    this.pausePanel = this.add.rectangle(W/2, H/2, 560, 300, 0x070a16, .92)
+      .setStrokeStyle(3, 0x00d8ff).setDepth(69).setVisible(false);
+    this.pauseLogo = this.textures.exists("logo-brawlers")
+      ? this.add.image(W/2, H/2 - 92, "logo-brawlers").setDepth(70).setVisible(false) : null;
+    if (this.pauseLogo) this.pauseLogo.setScale(300 / this.pauseLogo.width);
+    this.pauseText = this.add.text(W/2, H/2 + 52, "PAUSA", { fontFamily: FONT, fontSize: "64px",
       fontStyle: "italic", color: "#fff", stroke: "#8f0a18", strokeThickness: 8 })
       .setOrigin(.5).setDepth(70).setVisible(false);
   }
@@ -955,9 +962,9 @@ Ultima mossa: ${this.match.lastMove}
     this.touchButtons = [];
     if (!window.matchMedia || !window.matchMedia("(pointer: coarse)").matches) return; // niente touch su desktop con touchscreen
     const mk = (x, y, label, code) => {
-      const c = this.add.circle(x, y, 38, 0x101018, .55).setStrokeStyle(2, 0xff4657, .8)
+      const c = this.add.circle(x, y, 38, 0x05070f, .82).setStrokeStyle(2, 0xff4657, .8)
         .setDepth(65).setInteractive();
-      const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: "13px", color: "#fff" })
+      const t = this.add.text(x, y, label, { fontFamily: FONT, fontSize: "15px", color: "#fff", stroke:"#000", strokeThickness:3 })
         .setOrigin(.5).setDepth(66);
       c.on("pointerdown", () => { audioInit(); touchState[code] = true; touchState[code + "P"] = true; c.setFillStyle(0xb30d1e, .85); });
       const off = () => { touchState[code] = false; c.setFillStyle(0x101018, .55); };
@@ -995,7 +1002,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.31-alpha";
+      vid.src = (src || this.stage?.video || "") + "?v=1.32-alpha";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
@@ -1098,7 +1105,7 @@ Ultima mossa: ${this.match.lastMove}
   }
   setPaused(on) {
     this.paused = on;
-    this.pauseText.setVisible(on); this.pauseDim.setVisible(on);
+    this.pauseText.setVisible(on); this.pauseDim.setVisible(on); this.pausePanel?.setVisible(on); this.pauseLogo?.setVisible(on);
     if (on) { pauseBgm(); this.tweens.pauseAll(); this.pauseStageVideo(); }
     else { resumeBgm(); this.tweens.resumeAll(); this.resumeStageVideo(); }
   }
