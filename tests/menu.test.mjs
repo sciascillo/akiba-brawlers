@@ -177,9 +177,9 @@ check("Title crea menu centrale 9 voci testo + descrizione", title.menu.rows.len
   title.menu.rows.map(r => r.label?.text).join("|") ===
   "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|ONLINE BATTLE|CHALLENGES|OPTIONS|EXIT GAME");
 check("Title pannello quasi opaco, voci Bangers leggibili, selezione evidente",
-  menu.includes("textOnly: true") && menu.includes("0x05070f, .98") &&
-  menu.includes("glassPanel(this, W/2, 404, 600, 412, 0xff2233, .98)") &&
-  menu.includes("on ? 0xc40f27") && menu.includes("0x0d1830, .98") &&
+  menu.includes("textOnly: true") && menu.includes("0x05070f, .86") &&
+  menu.includes("glassPanel(this, W/2, 404, 560, 392, 0xff2233, .80)") &&
+  menu.includes("on ? 0xc40f27") && menu.includes("0x0d1830, .94") && menu.includes("depth: 12") &&
   !menu.includes("glassPanel(this,W/2,430,560,430,0xff2233,.86)"));
 check("Title descrizione e istruzioni complete non tagliate",
   menu.includes("this.add.rectangle(W/2, 634, 920, 40, 0x05070f, .98)") &&

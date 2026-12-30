@@ -2,7 +2,7 @@
   <img src="assets/menu/logo-animato.gif" alt="Akiba Brawlers" width="760">
 </p>
 
-<h1 align="center">🥊 Akiba Brawlers — v1.33</h1>
+<h1 align="center">🥊 Akiba Brawlers — v1.34</h1>
 
 <p align="center">
   <img src="assets/menu/social-preview.png" alt="Akiba Brawlers — locandina" width="100%">
@@ -74,10 +74,14 @@ Parata perfetta con un tocco indietro al momento giusto.
 
 ## Changelog
 
+- **v1.34 — Gioco in alto e menu scoperto**: pagina con hero compatta e
+  sezione gioco subito sotto, a larghezza piena; su mobile niente più gioco
+  piccolo in fondo, pulsante schermo intero evidente. Corretto il pannello
+  menu Title che copriva le voci (rettangolo nero): voci ora sopra il
+  pannello, leggibili, pannello più leggero.
 - **v1.33 — Akiba Brawlers, fuori dall'Alpha**: il gioco lascia ufficialmente
   la fase Alpha e si chiama **Akiba Brawlers** ovunque (sito, gioco, titoli,
-  meta, footer e README); versione `1.33` senza suffisso `-alpha` in
-  `package.json`, import `?v=1.33`, `ASSET_V`, commenti e test. Nuovo logo
+  meta, footer e README); versione `1.33` senza suffisso `-alpha`. Nuovo logo
   animato in testa a questa pagina (`assets/menu/logo-animato.gif`) e nuova
   locandina social (`assets/menu/social-preview.png`, usata anche come
   `og:image` del sito). Lo slug della repo resta `akiba-brawlers-alpha` e
