@@ -110,13 +110,13 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.36): sfondo, 9 bottoni centrali
+// Menu principale essenziale (v1.36): sfondo, 7 bottoni centrali
 // forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
 // poster stage NON bloccano più il primo menu: fallback a codice
 // o caricamento nella schermata che li usa davvero.
 export const BOOT_MENU = ["menu-bg", "btn-main-arcade", "btn-main-versus-cpu",
   "btn-main-training", "btn-main-2-giocatori", "btn-main-cpu-vs-cpu",
-  "btn-main-online", "btn-main-challenges", "btn-main-options",
+  "btn-main-options",
   "btn-main-exit", "btn-start"];
 
 export function queueBootAssets(scene) {
