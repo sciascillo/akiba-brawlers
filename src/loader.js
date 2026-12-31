@@ -1,4 +1,4 @@
-// Caricamento a gruppi (v1.36): niente preload monolitico da ~30 MB.
+// Caricamento a gruppi (v2): niente preload monolitico da ~30 MB.
 //
 // Prima Boot precaricava TUTTO: sheet+mirror di 5 personaggi (6,9 MB),
 // atlas legacy (2,4 MB), annunci vecchi (4,7 MB), extra di stage
@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.36";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.0.0";
 
-// Fix cache v1.36: sheet/ritratti/hero/occhi/speciali caricati con
+// Fix cache v2: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=1.36";
+export const ASSET_V = "?v=2.0.0";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -99,10 +99,28 @@ export function queueJson(scene, key, url) {
   return 1;
 }
 
-// Asset menu v1.2.2: pulsanti/scritte di Francesco ritagliati e
-// migliorati, sfondi e hero art in WebP leggeri (tools/build_menu_v120.py).
-const queueMenu = (scene, names) =>
-  names.reduce((n, name) => n + queueImage(scene, "menu-" + name, `assets/menu/${name}.webp`), 0);
+// UI v2: elementi isolati uno a uno dalle sheet di Francesco
+// (tools/extract_v2_ui.py), verificati su contact sheet scacchiera.
+export const V2 = {
+  boot: ["btn-arcade","btn-versus","btn-2giocatori","btn-cpucpu","btn-training",
+    "btn-options","press-start","placca-menu","placca-selezionata","bottoncino",
+    "badge","freccia-dx","freccia-sx","titolo-controlli","difficolta","slider"],
+  select: ["titolo-selezione","cornice-hero","placca-nome","scheda","card-normale",
+    "card-p1","card-p2","card-locked","card-ready","hint-frecce","hint-invio",
+    "hint-esc","striscia-stage","striscia-modalita","btn-back","btn-select","tag-p1","tag-p2"],
+  stage: ["titolo-stage","cornice-stage","placca-menu","placca-selezionata","btn-back","btn-select","frecce-rosse"],
+  versus: ["vs","tag-p1","tag-p2","placca-nome","press-start","cornice-hero"],
+  fight: ["health-p1","health-p2","volto-p1","volto-p2","timer","stun-piccola",
+    "guard-piccola","super-max","combo-hits","danger","stella","round1","round2",
+    "round3","final-round","fight","ko","double-ko","perfect","time-over","you-win","climax-burst"],
+  end: ["you-win","placca-nome","placca-menu","placca-selezionata","medaglia","stella"],
+};
+export function queueV2(scene, group) {
+  let n = 0;
+  for (const name of V2[group] || [])
+    n += queueImage(scene, "v2-" + name, versioned(`assets/v2/${name}.png`));
+  return n;
+}
 const queueHero = (scene, idx) => {
   // Hero di tutti i personaggi (roster completo sbloccato).
   const c = CHARS[idx] || CHARS[0];
@@ -110,42 +128,25 @@ const queueHero = (scene, idx) => {
 };
 
 /* ---------- Gruppi asset per schermata ---------- */
-// Menu principale essenziale (v1.36): sfondo, 9 bottoni centrali
-// forniti/migliorati e hero ai lati. Decorazioni, placche secondarie,
-// poster stage NON bloccano più il primo menu: fallback a codice
-// o caricamento nella schermata che li usa davvero.
-export const BOOT_MENU = ["menu-bg", "btn-main-arcade", "btn-main-versus-cpu",
-  "btn-main-training", "btn-main-2-giocatori", "btn-main-cpu-vs-cpu",
-  "btn-main-online", "btn-main-challenges", "btn-main-options",
-  "btn-main-exit", "btn-start"];
+// Menu principale essenziale v2: logo vero + poster Akihabara per lo
+// sfondo live. Nessun personaggio, nessuna placca immagine.
+export const BOOT_MENU = [];
 
 export function queueBootAssets(scene) {
-  let n = 0;
-  // Logo AKIBA BRAWLERS trasparente (WebP alpha 880px, ~196 KB): la
-  // title screen lo anima in Phaser (slam/bagliore/pulsazione), niente
-  // GIF/WebM pesanti e niente problemi di alpha video su Safari.
-  n += queueImage(scene, "logo-brawlers", "assets/menu/logo-brawlers.webp");
-  n += queueMenu(scene, BOOT_MENU);
-  // Hero a figura intera ai lati del menu principale (sciascillo/Bass).
-  for (let ci = 0; ci < CHARS.length; ci++) n += queueHero(scene, ci); // rotazione title
+  let n = queueImage(scene, "logo-brawlers", "assets/menu/logo-brawlers.webp") + queueV2(scene, "boot");
+  n += queueImage(scene, "stage-akihabara", "assets/stages/akihabara-new-poster.jpg");
   return n;
 }
 
 export function queueSelectAssets(scene) {
-  let n = queueMenu(scene, ["select-bg", "title-choose-hero", "btn-back",
-    "btn-confirm", "btn-cancel", "badge-in-arrivo", "plate-wide",
-    "plate-small", "btn-glow", "label-player1", "label-player2",
-    "arrow-left", "arrow-right"]);
-  // Ritratti + hero di tutti e 5 (griglia e pannelli selezione).
+  let n = queueImage(scene, "stage-akihabara", "assets/stages/akihabara-new-poster.jpg") + queueV2(scene, "select");
   for (const c of CHARS) n += queueImage(scene, "portrait-" + c.id, versioned(c.portrait));
   for (let i = 0; i < CHARS.length; i++) n += queueHero(scene, i);
   return n;
 }
 
 export function queueStageSelectAssets(scene) {
-  let n = queueMenu(scene, ["select-bg", "title-choose-stage", "btn-back",
-    "btn-confirm", "plate-wide", "plate-small", "btn-glow"]);
-  // Card dei 4 stage reali con poster. Video no: si carica in Fight.
+  let n = queueV2(scene, "stage");
   for (const i of visibleStageIndexes()) {
     const st = STAGES[i];
     if (st.file) n += queueImage(scene, "stage-" + st.id, st.file);
@@ -178,7 +179,7 @@ export function queueFightAssets(scene, chosen, stageIdx) {
   // Sheet dei soli lottatori scelti; mirror solo nel mirror match.
   n += queueSheet(scene, picks[0], false);
   n += queueSheet(scene, picks[1], picks[0] === picks[1]);
-  for (const name of FIGHT_HUD) n += queueImage(scene, "hud-" + name, `assets/hud/${name}.png`);
+  n += queueV2(scene, "fight"); // HUD v2 dalle sheet di Francesco
   for (const ci of new Set(picks)) {
     n += queueImage(scene, "portrait-" + CHARS[ci].id, versioned(CHARS[ci].portrait));
     for (const id of SPECIALS[CHARS[ci].id] || [])
@@ -196,8 +197,7 @@ export function queueFightAssets(scene, chosen, stageIdx) {
 
 export function queueVersusAssets(scene, chosen, stageIdx) {
   const picks = (chosen || [0, 1]).map(resolveCharIdx);
-  let n = queueImage(scene, "ann-vs", "assets/annunci/vs.png");
-  n += queueMenu(scene, ["btn-start", "plate-main", "plate-wide", "flame"]);
+  let n = 0;
   for (const ci of new Set(picks)) {
     n += queueImage(scene, "portrait-" + CHARS[ci].id, versioned(CHARS[ci].portrait));
     n += queueHero(scene, ci);
@@ -205,6 +205,7 @@ export function queueVersusAssets(scene, chosen, stageIdx) {
   const resolvedStage = resolveStageIdx(stageIdx);
   const st = resolvedStage >= 0 ? STAGES[resolvedStage] : null;
   if (st?.file) n += queueImage(scene, "stage-" + st.id, st.file);
+  n += queueV2(scene, "versus");
   // Prepara il match durante il Versus: Fight parte senza attese.
   n += queueFightAssets(scene, picks, stageIdx);
   return n;
@@ -213,11 +214,9 @@ export function queueVersusAssets(scene, chosen, stageIdx) {
 export function queueMatchEndAssets(scene, chosen, winnerSide = 0) {
   const picks = (chosen || [0, 1]).map(resolveCharIdx);
   const winner = CHARS[picks[winnerSide] ?? picks[0]];
-  let n = queueImage(scene, "eyes-" + winner.id, versioned(winner.eyes));
-  for (const name of ["you-win", "you-lose", "player1", "player2"])
-    n += queueImage(scene, "hud-" + name, `assets/hud/${name}.png`);
-  n += queueMenu(scene, ["plate-main", "btn-glow", "arrow-right", "arrow-left",
-    "flame", "label-you-win", "label-you-lose", "label-player1", "label-player2"]);
+  let n = queueImage(scene, "eyes-" + winner.id, versioned(winner.eyes)) + queueV2(scene, "end");
+  n += queueHero(scene, picks[winnerSide] ?? picks[0]);
+  n += queueImage(scene, "stage-akihabara", "assets/stages/akihabara-new-poster.jpg");
   return n;
 }
 
@@ -332,7 +331,7 @@ export function registerPortraitFrames(scene, charIdx) {
     por.add("hud", 0, 0, Math.min(24, s.height - hh), s.width, hh);
   }
   if (!por.has("menu-thumb")) {
-    // Card selezione v1.36: primo piano del volto (crop per personaggio
+    // Card selezione v2: primo piano del volto (crop per personaggio
     // in data.js faceCrop), niente mezzo busto.
     const f = c.faceCrop;
     if (f) por.add("menu-thumb", 0, f.x, f.y, f.w, f.h);
