@@ -2,7 +2,7 @@
   <img src="assets/menu/logo-animato.gif" alt="Akiba Brawlers" width="760">
 </p>
 
-<h1 align="center">🥊 Akiba Brawlers — v2.2</h1>
+<h1 align="center">🥊 Akiba Brawlers — v2.3</h1>
 
 <p align="center">
   <img src="assets/menu/social-preview.png" alt="Akiba Brawlers — locandina" width="100%">
@@ -338,7 +338,7 @@ Progetto fan-made non commerciale.
 - Barriere di parata personalizzate per personaggio scelte da Jameson.
 - Nuova musica start menu e nuovo tema Zechs, musica Select Your Hero (171,6s) forniti da Jameson.
 
-## v2.2 (2.2.0)
+## v2.3 (2.3.0)
 - HUD perfettamente speculare con asset puliti senza etichette incorporate
   (`tools/build_hud_v22.py`): via rettangoli neri di copertura guard/super P2
   e scritte duplicate/specchiate P1/P2/STUN/GUARD/SUPER; etichette singole
