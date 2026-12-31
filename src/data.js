@@ -27,27 +27,27 @@ export const CHARS = [
   { id:"sciascillo", unlocked:true, name:"sciascillo", title:"Guardia pesante", desc:"Occhiali, guanti e mani serie.",
     special:"Restauro del retrogame", super:"Referto chiuso", quote:"Akihabara è mia. Referto chiuso.",
     accent:0xd7dde8, accentCss:"#d7dde8", scale:1.78, speed:.93, power:1.16, jump:.93, maxHp:112,
-    portrait:"assets/portraits/sciascillo-v9.png", faceCrop:{x:118,y:18,w:270,h:244}, eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v3.mp3", },
+    portrait:"assets/portraits/sciascillo-v9.png", faceCrop:{x:140,y:8,w:220,h:240}, eyes:"assets/eyes/sciascillo-v9.jpg", theme:"assets/tema-sciascillo-v3.mp3", },
   { id:"bass", unlocked:true, name:"Bass", title:"Passo leggero", desc:"Capelli lunghi, colpi rapidi.",
     special:"Non indugiamo oltre", super:"Tempo rubato", quote:"Troppo lento. Riprova a tempo.",
     accent:0xff2233, accentCss:"#ff2233", scale:0.91, speed:1.13, power:.96, jump:1.09, maxHp:96,
-    portrait:"assets/portraits/bass-v5.png", faceCrop:{x:157,y:18,w:270,h:244}, eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass-v2.mp3", },
+    portrait:"assets/portraits/bass-v5.png", faceCrop:{x:180,y:8,w:220,h:240}, eyes:"assets/eyes/bass-v2.jpg", theme:"assets/tema-bass-v2.mp3", },
   { id:"zechs", unlocked:true, name:"Zechs", title:"Pugni rossi", desc:"Barba, occhiali e zero pazienza.",
     special:"La cometa rossa", super:"Impatto della colonia", quote:"Brucia. Come i tuoi piani.",
     accent:0xff6a2e, accentCss:"#ff6a2e", scale:0.89, speed:1.0, power:1.09, jump:1.0, maxHp:106,
-    portrait:"assets/portraits/zechs-v5.png", faceCrop:{x:186,y:8,w:270,h:244}, eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs-v135.mp3", },
+    portrait:"assets/portraits/zechs-v5.png", faceCrop:{x:210,y:4,w:220,h:240}, eyes:"assets/eyes/zechs-v2.jpg", theme:"assets/tema-zechs-v135.mp3", },
   { id:"momo", unlocked:true, name:"Momo Gunplagirl", title:"Gunpla e artiglieria", desc:"Treccia rossa, tatuaggi e un carro del 1917.",
     special:"Renault FT", super:"Sbarramento totale", quote:"Modellino finito. Ora si spara sul serio.",
     accent:0x37d67a, accentCss:"#37d67a", scale:0.89, speed:1.02, power:1.05, jump:1.0, maxHp:104,
-    portrait:"assets/portraits/momo-v7.png", faceCrop:{x:195,y:14,w:270,h:244}, eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3", },
+    portrait:"assets/portraits/momo-v7.png", faceCrop:{x:220,y:8,w:220,h:240}, eyes:"assets/eyes/momo-v2.jpg", theme:"assets/tema-momo.mp3", },
   { id:"enigmimmo", unlocked:true, name:"Enigmimmo", title:"L'ombra enigmatica", desc:"Nessuno sa chi sia. Tutti ricevono le sue lettere.",
     special:"Lettera Minatoria", super:"Ultima lettera", quote:"Hai ricevuto la mia lettera?",
     accent:0xb44dff, accentCss:"#b44dff", scale:0.89, speed:1.05, power:1.0, jump:1.05, maxHp:100,
-    portrait:"assets/portraits/enigmimmo-v7.png", faceCrop:{x:161,y:12,w:270,h:244}, eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo-v2.mp3", },
+    portrait:"assets/portraits/enigmimmo-v7.png", faceCrop:{x:190,y:6,w:220,h:240}, eyes:"assets/eyes/enigmimmo-v2.jpg", theme:"assets/tema-enigmimmo-v2.mp3", },
   { id:"ciel", unlocked:true, name:"Ciel", title:"La segreta", desc:"Capelli blu, fiamme viola e un gattone.",
     special:"Nobu!", super:"Nobu, pensaci tu", quote:"Nobu, pensaci tu.",
     accent:0x7a5cff, accentCss:"#7a5cff", scale:0.91, speed:1.08, power:1.02, jump:1.06, maxHp:102,
-    portrait:"assets/portraits/ciel-v1.png", faceCrop:{x:232,y:16,w:270,h:244}, eyes:"assets/eyes/ciel-v1.jpg", theme:"assets/tema-ciel.mp3", },
+    portrait:"assets/portraits/ciel-v1.png", faceCrop:{x:255,y:8,w:220,h:240}, eyes:"assets/eyes/ciel-v1.jpg", theme:"assets/tema-ciel.mp3", },
 ];
 
 // Tutti i personaggi condividono le sequenze semantiche delle nuove sheet;
@@ -95,12 +95,12 @@ export const STAGES = [
   // Francesco (braciere/fumo, ciliegi/petali, gente alle bancarelle,
   // bambino matsuri in basso a destra). frameScale/focusX tengono il
   // bambino visibile nel canvas 1280x720 senza deformare la scena.
-  { id:"sensoji", unlocked:true, hidden:false, playable:true, name:"Tempio Sensoji", sub:"ASAKUSA • TOKYO", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.18, groundY:628, fg:"assets/stages/sensoji-fg.png", focusX:1, rain:0, tint:0xffffff },
+  { id:"sensoji", unlocked:true, hidden:false, playable:true, name:"Tempio Sensoji", sub:"ASAKUSA • TOKYO", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.18, groundY:662, stageY:-72, fg:"assets/stages/sensoji-fg.png", focusX:1, rain:0, tint:0xffffff },
   // Odaiba - Diver City: video-loop con folla e Gundam che si
   // trasforma davanti al Diver City, senza audio. Stage alzato
   // (stageY -50, zoom 1.07) e groundY 676: i piedi stanno quasi
   // al bordo inferiore, sul selciato in primo piano, non in alto davanti alle siepi.
-  { id:"odaiba", unlocked:true, hidden:false, playable:true, name:"Odaiba - Diver City", sub:"ODAIBA • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", groundY:676, stageY:-50, stageZoom:1.07, fg:"assets/stages/odaiba-fg.png", rain:0, tint:0xffffff },
+  { id:"odaiba", unlocked:true, hidden:false, playable:true, name:"Odaiba - Diver City", sub:"ODAIBA • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", groundY:690, stageY:-92, stageZoom:1.10, fg:"assets/stages/odaiba-fg.png", rain:0, tint:0xffffff },
   // Training Room: video fornito da Francesco (palestra bianca,
   // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
   // Selezionabile normalmente in StageSelect, ma obbligatoria e

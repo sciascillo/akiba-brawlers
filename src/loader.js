@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.0.0";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.1.0";
 
 // Fix cache v2: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=2.0.0";
+export const ASSET_V = "?v=2.1.0";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -109,9 +109,9 @@ export const V2 = {
     "card-p1","card-p2","card-locked","card-ready","hint-frecce","hint-invio",
     "hint-esc","striscia-stage","striscia-modalita","btn-back","btn-select","tag-p1","tag-p2"],
   stage: ["titolo-stage","cornice-stage","placca-menu","placca-selezionata","btn-back","btn-select","frecce-rosse"],
-  versus: ["vs","tag-p1","tag-p2","placca-nome","press-start","cornice-hero"],
-  fight: ["health-p1","health-p2","volto-p1","volto-p2","timer","stun-piccola",
-    "guard-piccola","super-max","combo-hits","danger","stella","round1","round2",
+  versus: ["vs","tag-p1","tag-p2","cornice-hero"],
+  fight: ["health-p1-clean","health-p2-clean","volto-p1","volto-p2","timer","stun-piccola",
+    "guard-piccola","super-max","combo-hits-clean","danger","stella","round1","round2",
     "round3","final-round","fight","ko","double-ko","perfect","time-over","you-win","climax-burst"],
   end: ["you-win","placca-nome","placca-menu","placca-selezionata","medaglia","stella"],
 };
@@ -134,6 +134,7 @@ export const BOOT_MENU = [];
 
 export function queueBootAssets(scene) {
   let n = queueImage(scene, "logo-brawlers", "assets/menu/logo-brawlers.webp") + queueV2(scene, "boot");
+  n += queueImage(scene, "menu-flame", versioned("assets/menu/flame.webp"));
   n += queueImage(scene, "stage-akihabara", "assets/stages/akihabara-new-poster.jpg");
   return n;
 }
