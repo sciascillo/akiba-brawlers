@@ -7,8 +7,8 @@
 export function brushPadding(style = {}) {
   const size = parseFloat(style.fontSize) || 16;
   const stroke = Number(style.strokeThickness) || 0;
-  const x = Math.ceil(size * 0.45) + stroke + 4;
-  const y = Math.ceil(size * 0.42) + stroke + 4;
+  const x = Math.ceil(size * 0.95) + stroke + 10;
+  const y = Math.ceil(size * 0.7) + stroke + 8;
   const p = style.padding || {};
   const left = Math.max(p.left ?? p.x ?? 0, x);
   const right = Math.max(p.right ?? p.x ?? 0, x);
