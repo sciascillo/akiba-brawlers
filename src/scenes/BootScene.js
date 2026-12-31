@@ -2,12 +2,12 @@
 // centrali + hero sciascillo/Bass (<1 MB). Scadenza dura 7s: se un
 // asset si appende, si entra nel menu con fallback a codice invece di
 // restare su canvas blu vuoto. Il resto si carica per schermata.
-import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=2.0.0";
+import { W, H, DIFFICULTY, resolveStageIdx } from "../data.js?v=2.1.0";
 const FONT = "AkibaBrawlers, Bangers, sans-serif";
 const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
-import { installKeyboard } from "../input.js?v=2.0.0";
+import { installKeyboard } from "../input.js?v=2.1.0";
 import { beginSceneLoad, queueBootAssets, ensureGeneratedTextures,
-  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=2.0.0";
+  hideLoading, BOOT_DEADLINE_MS } from "../loader.js?v=2.1.0";
 
 export class BootScene extends Phaser.Scene {
   constructor() { super("Boot"); }
@@ -31,7 +31,7 @@ export class BootScene extends Phaser.Scene {
     catch (e) {
       console.warn("[ABA] Boot -> " + target + " fallita, riprovo Title:", e);
       this.bootLeft = false;
-      setTimeout(() => this.leaveBoot("Title"), 50);
+      setTimeout(() => this.leaveBoot("Start"), 50);
     }
   }
   preload() {
@@ -41,9 +41,6 @@ export class BootScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(0x0d0d14);
     // Barra canvas di riserva sotto l'overlay DOM (stessa percentuale):
     // se il DOM non fosse disponibile, niente canvas vuoto comunque.
-    const title = this.add.text(W/2, H/2 - 90, "AKIBA BRAWLERS", {
-      fontFamily: FONT, fontSize: "44px", fontStyle: "italic", color: "#ffffff",
-      stroke: "#8f0a18", strokeThickness: 8 }).setOrigin(.5);
     this.add.text(W/2, H/2 - 38, "CARICAMENTO MENU…", {
       fontFamily: FONT_UI, fontSize: "20px", color: "#ffb020" }).setOrigin(.5);
     const barBg = this.add.graphics().fillStyle(0x14141c, 1).fillRoundedRect(W/2 - 280, H/2, 560, 22, 11)
@@ -51,7 +48,7 @@ export class BootScene extends Phaser.Scene {
     const bar = this.add.graphics();
     const pct = this.add.text(W/2, H/2 + 52, "0%", {
       fontFamily: FONT_UI, fontSize: "20px", color: "#ffffff" }).setOrigin(.5);
-    title.setDepth(3); barBg.setDepth(1); bar.setDepth(2); pct.setDepth(3);
+    barBg.setDepth(1); bar.setDepth(2); pct.setDepth(3);
     beginSceneLoad(this, "Caricamento menu…", () => queueBootAssets(this), v => {
       bar.clear().fillStyle(0xff2233, 1).fillRoundedRect(W/2 - 276, H/2 + 4, 552 * v, 14, 7);
       pct.setText(Math.round(v * 100) + "%");
@@ -62,13 +59,13 @@ export class BootScene extends Phaser.Scene {
         // (sfondo/hero/bottoni mancanti hanno fallback a codice/testo).
         console.warn("[ABA load] Boot oltre scadenza: entro nel menu con fallback");
         try { this.load.reset?.(); } catch (e) { /* loader già fermo */ }
-        this.leaveBoot("Title");
+        this.leaveBoot("Start");
       },
     });
   }
   create() {
     // Se la scadenza aveva già mandato al menu, il complete tardivo del
     // loader non deve riaprire Title sopra il menu.
-    this.leaveBoot("Title");
+    this.leaveBoot("Start");
   }
 }

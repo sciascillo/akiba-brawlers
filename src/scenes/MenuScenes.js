@@ -5,12 +5,12 @@
 // roster completo sbloccato, mirror inclusi.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.0.0";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.0.0";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.0.0";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.1.0";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.1.0";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.1.0";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.0.0";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.1.0";
 
 const FONT = "AkibaBrawlers, Bangers, sans-serif";
 const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
@@ -205,10 +205,12 @@ export function posterBg(scene, idx, opts = {}) {
   }
   const g = scene.add.graphics().setDepth(1);
   g.fillStyle(0x05050c, opts.shade ?? .55).fillRect(0,0,W,H);
-  g.fillStyle(0xff102e,.13).fillTriangle(0,0,620,0,0,H);
-  g.fillStyle(0x00c8ff,.10).fillTriangle(W,0,W,H,760,H);
-  g.lineStyle(3,0xff2233,.5).lineBetween(0,H,620,0);
-  g.lineStyle(3,0x00d8ff,.42).lineBetween(760,H,W,0);
+  if(!opts.clean){
+    g.fillStyle(0xff102e,.13).fillTriangle(0,0,620,0,0,H);
+    g.fillStyle(0x00c8ff,.10).fillTriangle(W,0,W,H,760,H);
+    g.lineStyle(3,0xff2233,.5).lineBetween(0,H,620,0);
+    g.lineStyle(3,0x00d8ff,.42).lineBetween(760,H,W,0);
+  }
   g.fillStyle(0x05050c,.42).fillRect(0,H-150,W,150);
   return img;
 }
@@ -224,7 +226,7 @@ export function liveAkihabaraBg(scene){
     document.querySelectorAll(".v2-menu-video").forEach(e=>e.remove());
     const canvas=scene.game.canvas,parent=canvas.parentElement;
     const vid=document.createElement("video");vid.className="stage-video v2-menu-video";
-    vid.src="assets/stages/akihabara-new-loop.mp4?v=2.0.0";vid.muted=true;vid.loop=true;vid.autoplay=true;vid.playsInline=true;
+    vid.src="assets/stages/akihabara-new-loop.mp4?v=2.1.0";vid.muted=true;vid.loop=true;vid.autoplay=true;vid.playsInline=true;
     vid.style.objectFit="cover";
     const sync=()=>{const r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect();
       vid.style.left=(r.left-pr.left)+"px";vid.style.top=(r.top-pr.top)+"px";
@@ -238,9 +240,12 @@ export function liveAkihabaraBg(scene){
   g.fillStyle(0x05050c,.30).fillRect(0,0,W,H);
   g.fillStyle(0x05050c,.34).fillRect(0,0,W,190);
   g.fillStyle(0x05050c,.46).fillRect(0,H-190,W,190);
-  g.fillStyle(0xff102e,.16).fillTriangle(0,0,430,0,0,150);
-  g.fillStyle(0xff102e,.16).fillTriangle(W,H,W-430,H,W,H-150);
-  g.lineStyle(4,0xff2233,.65).lineBetween(0,150,430,0).lineBetween(W-430,H,W,H-150);
+  g.fillStyle(0xb30d1e,.92).fillTriangle(0,0,430,0,0,150);
+  g.fillStyle(0xb30d1e,.92).fillTriangle(W,H,W-430,H,W,H-150);
+  g.fillStyle(0xff102e,.95).fillTriangle(0,0,360,0,0,124);
+  g.fillStyle(0xff102e,.95).fillTriangle(W,H,W-360,H,W,H-124);
+  g.lineStyle(7,0xffd21f,1).lineBetween(0,150,430,0).lineBetween(W-430,H,W,H-150);
+  g.lineStyle(3,0xffffff,.9).lineBetween(0,138,398,0).lineBetween(W-398,H,W,H-138);
 }
 export function logoOrText(scene, x, y, width) {
   if (hasTex(scene, "logo-brawlers")) {
@@ -304,6 +309,15 @@ export class MenuList {
       drawCodePlate(plate,cx,cy,w,ph,{accent:it.locked?0x667085:0x8fa3bd});
       const btnImg = it.asset ? v2img(scene,cx,cy,it.asset,w+16,ph+14) : null;
       if (btnImg) plate.setVisible(false);
+      const flames = hasTex(scene,"menu-flame") ? [-1,1].map(dir=>{
+        const f=scene.add.image(cx+dir*(w/2-18),cy+4,"menu-flame")
+          .setDisplaySize(74,102).setFlipX(dir>0).setAlpha(.95).setVisible(false)
+          ;
+        f.setBlendMode?.(globalThis.Phaser?.BlendModes?.ADD ?? 1);
+        scene.tweens.add({targets:f,scaleX:f.scaleX*1.18,scaleY:f.scaleY*1.28,y:cy-4,
+          alpha:.72,duration:150+Math.random()*90,ease:"Sine.easeInOut",yoyo:true,repeat:-1});
+        return f;
+      }) : [];
       const labelY = cy - (it.desc && rowH >= 68 ? 11 : 0);
       const label = scene.add.text(cx, labelY, it.label, {
         fontFamily: FONT, fontSize: Math.min(30, rowH * .58) + "px",
@@ -330,13 +344,13 @@ export class MenuList {
       }
       const hit = scene.add.rectangle(cx, cy, w, ph, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
-      const parts = [glow, plate, btnImg, label, desc, badge, hit].filter(Boolean);
+      const parts = [glow, plate, btnImg, ...flames, label, desc, badge, hit].filter(Boolean);
       if (opts.depth) [...parts, arrowL, arrowR].forEach(part => part.setDepth(opts.depth));
       // Graphics a coordinate assolute: mai scale (sposterebbe il disegno).
       parts.forEach(part => { part.baseScaleX = part.scaleX; part.baseScaleY = part.scaleY; });
       hit.on("pointerover", () => this.setCursor(i));
       hit.on("pointerdown", () => { audioInit(); this.setCursor(i); this.confirm(); });
-      this.rows.push({ bg: hit, plate, btnImg, hit, label, desc, glow, badge, arrowL, arrowR,
+      this.rows.push({ bg: hit, plate, btnImg, flames, hit, label, desc, glow, badge, arrowL, arrowR,
         parts, shaking: false, cx, cy, ph });
     });
     this.refresh();
@@ -352,6 +366,7 @@ export class MenuList {
         { selected: on, bolts: true, accent: this.items[i].locked ? 0x667085 : 0x8fa3bd });
       if (r.btnImg) r.btnImg.setDisplaySize((this.w + 16) * (on ? 1.04 : 1), (r.ph + 14) * (on ? 1.10 : 1));
       if (r.glow) r.glow.setVisible(on);
+      r.flames?.forEach(f=>f.setVisible(on));
       if (r.arrowL) r.arrowL.setVisible(on);
       if (r.arrowR) r.arrowR.setVisible(on);
       if (r.label) {
@@ -415,6 +430,24 @@ export const VERSUS_MODES = [
   { mode:"2p", label:"2 GIOCATORI", desc:"Due lottatori sulla stessa tastiera" },
   { mode:"cpucpu", label:"CPU VS CPU", desc:"Guarda le CPU picchiarsi da sole" },
 ];
+
+export class StartScene extends Phaser.Scene {
+  constructor() { super("Start"); }
+  create() {
+    hideLoading();
+    this.leaving=false;
+    safe("sfondo Start", () => liveAkihabaraBg(this));
+    safe("musica Start", () => playTrack("assets/musica-start-v135.mp3"));
+    safe("logo Start", () => logoOrText(this, W/2, 250, 680));
+    const press=v2img(this,W/2,560,"press-start",430,102,20);
+    const label=press?null:this.add.text(W/2,560,"PRESS START",{fontFamily:FONT,fontSize:"54px",fontStyle:"italic",color:"#ffd21f",stroke:"#5a0a12",strokeThickness:8}).setOrigin(.5).setDepth(20);
+    this.tweens.add({targets:press||label,alpha:.25,duration:520,ease:"Sine.easeInOut",yoyo:true,repeat:-1});
+    this.add.text(W/2,650,"INVIO / TOCCO PER INIZIARE",{fontFamily:FONT_UI,fontSize:"20px",fontStyle:"bold",color:"#fff",stroke:"#000",strokeThickness:4,backgroundColor:"rgba(5,5,12,.9)",padding:{x:16,y:6}}).setOrigin(.5).setDepth(20);
+    this.input.on("pointerdown",()=>this.go());
+  }
+  go(){ if(this.leaving)return; this.leaving=true; safeAudio(); safe("confirm Start",()=>sfx.confirm()); this.scene.start("Title"); }
+  update(){ pollPads(); if(wasPressed("Enter")||wasPressed("Space"))this.go(); clearPressed(); }
+}
 
 export class TitleScene extends Phaser.Scene {
   constructor() { super("Title"); }
@@ -581,6 +614,7 @@ export class TitleScene extends Phaser.Scene {
     this.optRows.forEach((r, i) => {
       const on = i === this.optCursor;
       if (r.glow) r.glow.setVisible(on);
+      r.flames?.forEach(f=>f.setVisible(on));
       r.text.setText(this.optRowsData[i].label());
       r.text.setColor(on ? "#ffffff" : "#c9d2e0");
       r.text.setScale(on ? 1.05 : 1);
@@ -651,7 +685,7 @@ export class SelectScene extends Phaser.Scene {
   }
   drawStat(g, x, y, frac, color) {
     g.clear();
-    const w = 360, seg = 12, gap = 3, sw = (w - gap * (seg - 1)) / seg;
+    const w = 340, seg = 12, gap = 3, sw = (w - gap * (seg - 1)) / seg;
     const lit = Math.round(Math.max(0, Math.min(1, frac)) * seg);
     for (let i = 0; i < seg; i++) {
       g.fillStyle(i < lit ? color : 0x1c2434, 1);
@@ -663,7 +697,7 @@ export class SelectScene extends Phaser.Scene {
   create() {
     hideLoading();
     CHARS.forEach((c, i) => registerPortraitFrames(this, i));
-    posterBg(this, this.registry.get("stageIdx"), { shade: .70 });
+    posterBg(this, this.registry.get("stageIdx"), { shade: .58, clean:true });
     playTrack("assets/musica-selezione-v135.mp3");
     if (this.step === 0) voice("scegli-eroe");
     const mode = this.registry.get("mode");
@@ -674,19 +708,13 @@ export class SelectScene extends Phaser.Scene {
     plateText(this, 1018, 44, 452, 42, who, { fontSize: 19, stroke: this.step ? 0x35e6ff : 0xff2233 });
 
     // Hero vero a sinistra in cornice pulita (layout SFV del concept).
-    codePanel(this, 258, 366, 404, 506, 0xff2233, .94).setDepth(3);
+    this.add.rectangle(258,360,392,488,0x070a16,.88).setDepth(3);
     this.heroFrame = v2img(this, 258, 360, "cornice-hero", 430, 500, 6);
-    const heroGlow = this.add.graphics().setDepth(4);
-    heroGlow.fillStyle(0xff102e,.16).fillTriangle(66,122,450,122,66,610);
-    heroGlow.fillStyle(0x00c8ff,.10).fillTriangle(450,122,450,610,210,610);
     this.heroImg = fitImage(this, 258, 352, "hero-" + CHARS[0].id, 372, 452) ||
       this.add.image(258, 352, "portrait-" + CHARS[0].id);
     if (this.heroImg) this.heroImg.setDepth(5);
     v2img(this, 112, 132, this.step ? "tag-p2" : "tag-p1", 120, 56, 9);
-    this.heroTag = plateText(this, 112, 132, 92, 38, this.step ? "P2" : "P1",
-      { fontSize: 22, selected: true });
-    this.heroTag.parts.forEach(part => part.setDepth(8).setVisible(false));
-    v2img(this, 258, 596, "placca-nome", 440, 96, 7) || codePlate(this, 258, 588, 396, 64, { selected: true }).setDepth(7);
+    codePlate(this, 258, 588, 396, 64, { selected: true }).setDepth(7);
     this.heroName = this.add.text(258, 578, "", { fontFamily: FONT, fontSize: "40px",
       fontStyle: "italic", color: "#ffffff", stroke: "#5a0a12", strokeThickness: 6 })
       .setOrigin(.5).setDepth(8);
@@ -695,26 +723,26 @@ export class SelectScene extends Phaser.Scene {
       .setOrigin(.5).setDepth(8);
 
     // Scheda statistiche a destra, barre segmentate a codice.
-    codePanel(this, 872, 252, 668, 300, 0xffb020, .96).setDepth(3);
-    const schedaImg = v2img(this, 872, 262, "scheda", 640, 520, 4);
+    const schedaImg = v2img(this, 900, 272, "scheda", 620, 485, 4);
     if (!schedaImg) {
-      codePlate(this, 636, 126, 190, 42, { selected: true, accent: 0xffd21f }).setDepth(4);
-      this.add.text(636, 126, "SCHEDA", { fontFamily: FONT, fontSize: "25px", fontStyle: "italic",
+      codePlate(this, 680, 126, 190, 42, { selected: true, accent: 0xffd21f }).setDepth(4);
+      this.add.text(680, 126, "SCHEDA", { fontFamily: FONT, fontSize: "25px", fontStyle: "italic",
         color: "#fff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(5);
     }
     const statColors = [0x22d3ee, 0xff6a1f, 0x38bdf8, 0xffd21f];
     this.statLabels = []; this.statBars = [];
     STATS.forEach(([lab], j) => {
-      const y = 176 + j * 42;
-      this.statLabels.push(this.add.text(1140, 112 + j * 65, lab, { fontFamily: FONT_UI,
-        fontSize: "19px", fontStyle: "bold", color: "#ffffff",
-        stroke:"#000", strokeThickness:3 }).setOrigin(0,.5).setDepth(5));
-      const g = this.add.graphics().setDepth(5);
-      this.statBars.push({ g, x: 760, y: 112 + j * 65, color: statColors[j] });
+      const y = 126 + j * 67;
+      this.statLabels.push(this.add.text(1162, y, lab, { fontFamily: FONT_UI,
+        fontSize: "18px", fontStyle: "bold", color: "#ffffff",
+        stroke:"#000", strokeThickness:3 }).setOrigin(0,.5).setDepth(6));
+      const cover=this.add.rectangle(982,y,352,34,0x111827,1).setDepth(5);
+      const g = this.add.graphics().setDepth(6);
+      this.statBars.push({ g, x: 812, y, color: statColors[j] });
     });
-    this.specialText = this.add.text(606, 424, "", { fontFamily: FONT_UI,
+    this.specialText = this.add.text(640, 466, "", { fontFamily: FONT_UI,
       fontSize: "20px", fontStyle: "bold", color: "#ffe45c",
-      stroke:"#000", strokeThickness:4, wordWrap: { width: 600 } })
+      stroke:"#000", strokeThickness:4, wordWrap: { width: 560 } })
       .setOrigin(0,.5).setDepth(5);
 
     this.confirmed = false;
@@ -722,7 +750,7 @@ export class SelectScene extends Phaser.Scene {
     this.cards = [];
     CHARS.forEach((c, i) => {
       const locked = !isCharUnlocked(i);
-      const x = 590 + i * 112, y = 512;
+      const x = 590 + i * 112, y = 556;
       const tex = this.textures.get("portrait-" + c.id);
       if (tex.key !== "__MISSING" && !tex.has("menu-thumb")) {
         const f = c.faceCrop;
@@ -730,8 +758,8 @@ export class SelectScene extends Phaser.Scene {
       }
       const bg = this.add.rectangle(x, y, 100, 132, 0x0b101d, .97)
         .setInteractive({ useHandCursor: true }).setDepth(4);
-      const img = this.add.image(x, y - 14, "portrait-" + c.id, "menu-thumb")
-        .setDisplaySize(98, 108).setDepth(5);
+      const img = this.add.image(x, y - 18, "portrait-" + c.id, "menu-thumb")
+        .setDisplaySize(92, 100).setDepth(5);
       if (locked) img.setTint(0x4a4a58).setAlpha(.55);
       const nameT = this.add.text(x, y + 42, c.name, { fontFamily: FONT, fontSize: "17px",
         fontStyle: "italic", color: "#fff", stroke:"#000", strokeThickness:4 })
@@ -748,11 +776,11 @@ export class SelectScene extends Phaser.Scene {
         shaking: false, x, y });
     });
 
-    codePlate(this, 872, 616, 668, 44, { accent: 0x35e6ff }).setDepth(4);
-    this.infoText = this.add.text(872, 616, "", { fontFamily: FONT_UI, fontSize: "19px",
+    codePlate(this, 872, 646, 668, 40, { accent: 0x35e6ff }).setDepth(4);
+    this.infoText = this.add.text(872, 646, "", { fontFamily: FONT_UI, fontSize: "19px",
       fontStyle: "bold", color: "#ffffff", align: "center",
       stroke:"#000", strokeThickness:4 }).setOrigin(.5).setDepth(5);
-    this.lockMsg = this.add.text(W/2, 656, "", { fontFamily: FONT, fontSize: "19px",
+    this.lockMsg = this.add.text(W/2, 620, "", { fontFamily: FONT, fontSize: "19px",
       color: "#ff5b6a", stroke: "#000", strokeThickness: 4 })
       .setOrigin(.5).setAlpha(0).setDepth(20);
     smallButton(this, 150, 676, "menu-btn-back", "◀ INDIETRO", () => this.back(), 210, 42);
@@ -897,7 +925,7 @@ export class StageSelectScene extends Phaser.Scene {
   create() {
     hideLoading();
     visibleStageIndexes().forEach(i => registerStageCard(this, i));
-    posterBg(this, this.registry.get("stageIdx"), { shade: .62 });
+    posterBg(this, this.registry.get("stageIdx"), { shade: .42, clean:true });
     voice("scegli-livello");
     const chosen = this.registry.get("chosen");
     v2img(this, W/2, 54, "titolo-stage", 520, 110, 46) || slashTitle(this,W/2,54,"SELEZIONE STAGE",52);
@@ -934,7 +962,8 @@ export class StageSelectScene extends Phaser.Scene {
         : this.add.rectangle(x, y - 72, L.posterW, L.posterH, 0x14141c, 1)
             .setStrokeStyle(2, 0x33333f);
       if (hasCard) img.setDisplaySize(L.posterW, L.posterH);
-      const stageFrame = v2img(this, x, y - 72, "cornice-stage", L.posterW + 36, L.posterH + 52, 6);
+      const stageFrame = this.add.graphics().setDepth(6);
+      stageFrame.lineStyle(3,0xffb020,.95).strokeRect(x-L.posterW/2,y-72-L.posterH/2,L.posterW,L.posterH);
       const parts = [bg, img, stageFrame].filter(Boolean);
       if (!hasCard) parts.push(this.add.text(x, y - 72, st.name,
         { fontFamily: FONT, fontSize: "25px", fontStyle: "italic", align: "center",
@@ -1070,11 +1099,7 @@ export class VersusScene extends Phaser.Scene {
       this.registry.get("stageIdx"));
     this.registry.set("stageIdx", stageIdx);
     const st = stageIdx >= 0 ? STAGES[stageIdx] : null;
-    posterBg(this, stageIdx, { shade: .52 });
-    try{ const split=this.add.graphics?.(); if(split){ split.fillStyle(0xff102e,.20); split.fillTriangle(0,0,760,0,520,H); split.fillTriangle(0,0,520,H,0,H);
-      split.fillStyle(0x00c8ff,.18); split.fillTriangle(760,0,W,0,W,H); split.fillTriangle(760,0,W,H,520,H);
-      split.lineStyle(5,0xffd21f,.9); split.lineBetween(760,0,520,H); } }catch(e){}
-    smallLogo(this,W/2,54,260);
+    posterBg(this, stageIdx, { shade: .38, clean:true });
     if (!st) {
       // Fallback senza stage giocabili: messaggio chiaro e ritorno al menu.
       this.noStage = true;
@@ -1091,18 +1116,20 @@ export class VersusScene extends Phaser.Scene {
     voice("versus");
     const themeChar = chosen[Math.random() < .5 ? 0 : 1];
     playTrack(CHARS[themeChar].theme);
-    plateText(this, W/2, 58, 620, 52, `${st.name}  ${st.sub}`, { fontSize: 28 });
+    codePlate(this,W/2,52,560,48,{accent:0xffd21f}).setDepth(18);
+    this.add.text(W/2,52,`${st.name}  •  ${st.sub}`,{fontFamily:FONT,fontSize:"27px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:5}).setOrigin(.5).setDepth(19);
     chosen.forEach((ci, side) => {
       const c = CHARS[ci], x = side === 0 ? 330 : 950;
-      codePanel(this, x, 368, 400, 500, side ? 0x35e6ff : 0xff2233, .90);
+      this.add.rectangle(x,368,392,500,0x070a16,.86).setStrokeStyle(3,side?0x35e6ff:0xff2233).setDepth(3);
       const img = fitImage(this, x, 330, "hero-" + c.id, 380, 460) ||
         this.add.image(x, 322, "portrait-" + c.id);
       if (!hasTex(this, "hero-" + c.id)) img.setScale(Math.min(360 / img.width, 400 / img.height));
       if (side === 1) img.setFlipX(true); // P2 guarda verso il centro
       v2img(this, side === 0 ? 150 : W - 150, 92, side === 0 ? "tag-p1" : "tag-p2", 170, 80, 20);
-      plateText(this, x, 552, 360, 50, c.name.toUpperCase(),
-        { fontSize: 30, selected: side === 0, stroke: side ? 0x35e6ff : 0xffd21f });
-      this.add.text(x, 600, `“${c.quote}”`, { fontFamily: FONT_UI, fontSize: "20px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.92)", padding:{x:12,y:5},
+      codePlate(this,x,552,360,52,{selected:side===0,accent:side?0x35e6ff:0xffd21f}).setDepth(18);
+      const nameT=this.add.text(x,552,c.name.toUpperCase(),{fontFamily:FONT,fontSize:"32px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:5}).setOrigin(.5).setDepth(19);
+      if(nameT.width>320)nameT.setScale(320/nameT.width);
+      this.add.text(x, 606, `“${c.quote}”`, { fontFamily: FONT_UI, fontSize: "20px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.92)", padding:{x:12,y:5},
         wordWrap: { width: 370 }, align: "center" }).setOrigin(.5);
     });
     const vsGlow=this.add.graphics().setDepth(19);
@@ -1114,12 +1141,6 @@ export class VersusScene extends Phaser.Scene {
     codePanel(this,W/2,642,430,72,0xffd21f,.96).setDepth(18);
     if(hasTex(this,"stage-"+st.id)){const th=this.add.image(W/2-150,642,"stage-"+st.id,"card"); th.setDisplaySize(112,64).setDepth(19);}
     this.add.text(W/2+42,642,st.name,{fontFamily:FONT,fontSize:"30px",color:"#fff",stroke:"#000",strokeThickness:5}).setOrigin(.5).setDepth(19);
-    const pressImg = v2img(this, W/2, 672, "press-start", 320, 76, 20);
-    const start = plateText(this, W/2, 672, 230, 42, "PRESS START", { fontSize: 22, selected: true });
-    if (pressImg) start.parts.forEach(part => part.setVisible(false));
-    start.parts.forEach(part => part.setDepth(20));
-    this.tweens.add({ targets: pressImg || start.text, alpha: .45, duration: 560,
-      ease: "Sine.easeInOut", yoyo: true, repeat: -1 });
     this.add.text(W/2, 706, "○/Invio o tocco per saltare",
       { fontFamily: FONT_UI, fontSize: "18px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.94)", padding:{x:14,y:4} }).setOrigin(.5);
   }
@@ -1143,7 +1164,7 @@ export class MatchEndScene extends Phaser.Scene {
   create() {
     hideLoading();
     registerEyesFrame(this, (this.registry.get("chosen") || [0, 1])[this.registry.get("winner") ?? 0]);
-    posterBg(this, this.registry.get("stageIdx"), { shade: .58 });
+    posterBg(this, this.registry.get("stageIdx"), { shade: .48, clean:true });
     const chosen = this.registry.get("chosen").map(resolveCharIdx);
     this.registry.set("chosen", chosen);
     const mode0 = this.registry.get("mode"), arcade0 = this.registry.get("arcade");
@@ -1156,7 +1177,7 @@ export class MatchEndScene extends Phaser.Scene {
     slashTitle(this, W/2, 214, "RISULTATI INCONTRO", 46);
     const hero = fitImage(this, 300, 486, "hero-" + w.id, 390, 390);
     if (hero) hero.setDepth(5);
-    v2img(this, 300, 560, "you-win", 380, 162, 6); v2img(this, 300, 648, "placca-nome", 470, 160, 6) || codePlate(this, 300, 642, 430, 58, { selected: true }).setDepth(6);
+    v2img(this, 300, 560, "you-win", 380, 162, 6); codePlate(this, 300, 642, 430, 58, { selected: true }).setDepth(6);
     const winT = this.add.text(300, 642, arcadeWon ? `${w.name.toUpperCase()} CAMPIONE!` : `${w.name.toUpperCase()} VINCE!`,
       { fontFamily: FONT, fontSize: "42px", fontStyle: "italic", color: "#fff",
         stroke: "#5a0a12", strokeThickness: 7 }).setOrigin(.5).setDepth(7);

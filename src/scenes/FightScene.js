@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.0.0";
-import { Match } from "../game/match.js?v=2.0.0";
-import { aiInput } from "../game/ai.js?v=2.0.0";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.0.0";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.0.0";
-import { pingpongIndex, breath } from "../game/anim.js?v=2.0.0";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.1.0";
+import { Match } from "../game/match.js?v=2.1.0";
+import { aiInput } from "../game/ai.js?v=2.1.0";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.1.0";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.1.0";
+import { pingpongIndex, breath } from "../game/anim.js?v=2.1.0";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.0.0";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.1.0";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -604,22 +604,26 @@ export class FightScene extends Phaser.Scene {
     this.hudStatic = this.add.graphics().setDepth(55);
     this.hud = this.add.graphics().setDepth(57);
     // Elementi suoi: health frame, timer, stun/guard, super MAX, danger.
-    this.hudImg(342, 58, "v2-health-p1", 540, 117, 55);
-    this.hudImg(W - 342, 58, "v2-health-p2", 540, 117, 55);
+    this.hudImg(342, 58, "v2-health-p1-clean", 540, 117, 55);
+    this.hudImg(W - 342, 58, "v2-health-p2-clean", 540, 117, 55);
     this.hudImg(W/2, 58, "v2-timer", 126, 136, 56);
     this.hudImg(232, 142, "v2-stun-piccola", 230, 54, 55);
     this.hudImg(452, 142, "v2-guard-piccola", 230, 54, 55);
-    this.hudImg(W - 232, 142, "v2-stun-piccola", 230, 54, 55);
-    this.hudImg(W - 452, 142, "v2-guard-piccola", 230, 54, 55);
+    this.hudImg(W - 232, 142, "v2-stun-piccola", 230, 54, 55)?.setFlipX(true);
+    this.hudImg(W - 452, 142, "v2-guard-piccola", 230, 54, 55)?.setFlipX(true);
     this.hudImg(268, 652, "v2-super-max", 400, 118, 55);
-    this.hudImg(W - 268, 652, "v2-super-max", 400, 118, 55);
+    this.hudImg(W - 268, 652, "v2-super-max", 400, 118, 55)?.setFlipX(true);
+    // Copri etichette specchiate P2, riscritte dritte sotto.
+    const cover=this.add.graphics().setDepth(56);
+    cover.fillStyle(0x070b14,1).fillRect(W-350,112,92,28).fillRect(W-570,112,92,28)
+      .fillRect(W-470,606,150,42).fillRect(W-190,626,150,48);
     this.dangerImgs = [0,1].map(i => this.hudImg(i===0?210:W-210, 196, "v2-danger", 220, 84, 58)?.setVisible(false));
     this.starImgs = [0,1].map(i => [0,1].map(k =>
       this.hudImg(i===0?452+k*38:W-452-k*38, 88, "v2-stella", 34, 33, 58)?.setAlpha(.25)));
     this.announceImg = this.add.image(W/2, 300, "v2-fight").setDepth(60).setVisible(false);
     this.comboImgs = [0,1].map(i => {
-      const img = this.hudImg(i===0?190:W-190, 252, "v2-combo-hits", 300, 146, 58);
-      if (img) { img.setVisible(false); if (i===1) img.setFlipX(true); }
+      const img = this.hudImg(i===0?205:W-205, 252, "v2-combo-hits-clean", 190, 156, 58);
+      if (img) img.setVisible(false); // mai specchiare testo HITS/COUNTER
       return img;
     });
     this.prevWins=[0,0]; this.prevCombo=[0,0]; this.superFull=[false,false];
@@ -649,36 +653,36 @@ export class FightScene extends Phaser.Scene {
       this.hudImg(cx, cy, i===0?"v2-volto-p1":"v2-volto-p2", 118, 120, 58);
       const tag=this.hudText(cx,14,i===0?"P1":"P2",{fontFamily:FONT,fontSize:"19px",
         color:"#fff",backgroundColor:i===0?"#d90429":"#0077b6",padding:{x:8,y:2},
-        stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59).setVisible(false);
+        stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
       return img;
     });
     this.nameTexts=[0,1].map(i=>{
       const t=this.hudText(i===0?126:W-126,88,CHARS[this.chosen[i]].name.toUpperCase(),{
-        fontFamily:FONT,fontSize:"27px",fontStyle:"italic",color:"#fff",
+        fontFamily:FONT,fontSize:"24px",fontStyle:"italic",color:"#fff",
         stroke:i===0?"#8f0a18":"#075985",strokeThickness:5})
         .setOrigin(i===0?0:1,.5).setDepth(59);
-      if(t.width>300) t.setScale(300/t.width);
+      if(t.width>260) t.setScale(260/t.width);
       return t;
     });
     this.roundTexts=[0,1].map(i=>[0,1].map(k=>
       this.hudText(i===0?452+k*38:W-452-k*38,88,"★",{fontFamily:FONT,fontSize:"30px",
         color:"#5a6274",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59)));
     for(const i of [0,1]){
-      this.hudText(i===0?126:W-126,124,"STUN",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
-        color:"#ffe45c",stroke:"#000",strokeThickness:3}).setOrigin(i===0?0:1,.5).setDepth(59).setVisible(false);
-      this.hudText(i===0?356:W-356,124,"GUARD",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
-        color:"#7ee7ff",stroke:"#000",strokeThickness:3}).setOrigin(i===0?0:1,.5).setDepth(59).setVisible(false);
+      this.hudText(i===0?150:W-150,126,"STUN",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
+        color:"#ffe45c",stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
+      this.hudText(i===0?390:W-390,126,"GUARD",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
+        color:"#7ee7ff",stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
     }
     this.timerText=this.hudText(W/2,60,"60",{fontFamily:FONT,fontSize:"42px",color:"#fff",
       stroke:"#5a2a00",strokeThickness:7}).setOrigin(.5).setDepth(59);
-    this.superLabels=[0,1].map(i=>this.hudText(i===0?76:W-76,638,
+    this.superLabels=[0,1].map(i=>this.hudText(i===0?92:W-92,626,
       (i===0?"P1":"P2")+" SUPER",{fontFamily:FONT,fontSize:"22px",fontStyle:"italic",
       color:i===0?"#ffb3ba":"#9fdcff",stroke:"#000",strokeThickness:4})
-      .setOrigin(i===0?0:1,.5).setDepth(59).setVisible(false));
-    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?476:W-476,638,"MAX",{
+      .setOrigin(i===0?0:1,.5).setDepth(59));
+    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?438:W-438,652,"MAX",{
       fontFamily:FONT,fontSize:"24px",fontStyle:"italic",color:"#5a6274",
-      stroke:"#000",strokeThickness:4}).setOrigin(i===0?1:0,.5).setDepth(59).setVisible(false));
-    this.comboTexts=[0,1].map(i=>this.hudText(i===0?42:W-42,196,"",{
+      stroke:"#000",strokeThickness:4}).setOrigin(i===0?1:0,.5).setDepth(59));
+    this.comboTexts=[0,1].map(i=>this.hudText(i===0?72:W-72,232,"",{
       fontFamily:FONT,fontSize:"52px",fontStyle:"italic",color:"#7ee7ff",
       stroke:"#5a0a12",strokeThickness:7}).setOrigin(i===0?0:1,.5).setDepth(59));
     this.counterText=this.hudText(W/2,270,"COUNTER!",{fontFamily:FONT,fontSize:"38px",
@@ -776,27 +780,13 @@ export class FightScene extends Phaser.Scene {
   drawHud(dt=1/60){
     const g=this.hud;g.clear();
     const st=this.hudStatic;st.clear();
-    // Timer rombo centrale vuoto col numero dinamico.
-    const tp=[{x:W/2,y:2},{x:W/2+62,y:58},{x:W/2,y:114},{x:W/2-62,y:58}];
-    st.fillStyle(0x000000,.45).fillPoints(tp.map(p=>({x:p.x+4,y:p.y+5})),true);
-    st.fillStyle(0x1c1005,1).fillPoints(tp,true);
-    st.lineStyle(4,0xffb020,1);tp.forEach((p,k)=>{const q=tp[(k+1)%4];st.lineBetween(p.x,p.y,q.x,q.y);});
-    st.lineStyle(1,0xffffff,.55);
-    const ti=tp.map(p=>({x:W/2+(p.x-W/2)*.86,y:58+(p.y-58)*.86}));
-    ti.forEach((p,k)=>{const q=ti[(k+1)%4];st.lineBetween(p.x,p.y,q.x,q.y);});
 
     this.match.fighters.forEach((f,i)=>{
       f.dhp+=(f.hp-f.dhp)*Math.min(1,dt*5);
       if(Math.abs(f.hp-f.dhp)<.2)f.dhp=f.hp;
       const hpFrac=clamp(f.hp/f.c.maxHp,0,1),ghostFrac=clamp(f.dhp/f.c.maxHp,0,1);
       const bx=i===0?126:W-126-424,bw=424;
-      // cornice inclinata + ghost + vita segmentata rossa/blu
-      const frame=[{x:bx-8,y:24},{x:bx+bw+14,y:24},{x:bx+bw+2,y:72},{x:bx-20,y:72}];
-      g.fillStyle(0x000000,.45).fillPoints(frame.map(p=>({x:p.x+3,y:p.y+4})),true);
-      g.fillStyle(0x0b101d,.97).fillPoints(frame,true);
       const low=hpFrac>0&&hpFrac<=.25,pulse=low&&Math.sin(this.match.time*10)>0;
-      g.lineStyle(3,pulse?0xffd21f:(i===0?0xff4657:0x35e6ff),1);
-      frame.forEach((p,k)=>{const q=frame[(k+1)%4];g.lineBetween(p.x,p.y,q.x,q.y);});
       this.segBar(g,bx,34,bw,26,ghostFrac,[0xffd23f],i===1,14);
       const hpColors=hpFrac>.25?(i===0?[0xff6a1f,0xff2233,0xffb020]:[0x35e6ff,0x1683ff,0x7ee7ff]):[0xff2233,0xb30d1e];
       // ridisegna solo segmenti vita sopra ghost
@@ -814,23 +804,19 @@ export class FightScene extends Phaser.Scene {
       // stun/guard
       const stunFrac=clamp((f.dmgWindow||0)/42,0,1);
       const guardFrac=f.blocking||f.blockT>0?1:clamp((f.blockStunT||0)/.28,0,1);
-      this.segBar(g,i===0?126:W-126-190,136,190,13,stunFrac,[0xffd21f,0xffb020],i===1,8);
-      this.segBar(g,i===0?356:W-356-190,136,190,13,guardFrac,[0x35e6ff,0x1683ff],i===1,8);
+      this.segBar(g,i===0?175:W-175-162,140,162,14,stunFrac,[0xffd21f,0xffb020],i===1,8);
+      this.segBar(g,i===0?354:W-354-196,140,196,14,guardFrac,[0x35e6ff,0x1683ff],i===1,8);
       // super segmentata + MAX
       const enFrac=clamp(f.energy/100,0,1),full=enFrac>=1;
-      const sx=i===0?76:W-76-400;
-      const sframe=[{x:sx-8,y:652},{x:sx+414,y:652},{x:sx+402,y:700},{x:sx-20,y:700}];
-      g.fillStyle(0x0b101d,.96).fillPoints(sframe,true);
-      g.lineStyle(3,full?0xffd21f:(i===0?0xff4657:0x35e6ff),1);
-      sframe.forEach((p,k)=>{const q=sframe[(k+1)%4];g.lineBetween(p.x,p.y,q.x,q.y);});
-      this.segBar(g,sx,662,400,26,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,4);
+      const sx=i===0?114:W-114-265;
+      this.segBar(g,sx,653,265,26,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,4);
       this.superLabels[i].setText((i===0?"P1":"P2")+" SUPER").setColor(full?"#ffb020":(i===0?"#ffb3ba":"#9fdcff"));
       this.superMaxTexts[i].setColor(full?"#ffd21f":"#5a6274").setScale(full?1+.06*Math.sin(this.match.time*8):1);
       if(full&&!this.superFull[i])this.tweens.add({targets:this.superMaxTexts[i],scale:1.35,duration:150,yoyo:true,ease:"Back.easeOut"});
       this.superFull[i]=full;
       const combo=this.match.combo[i];
       this.comboTexts[i].setText(combo>=2?String(combo):"")
-        .setPosition(i===0?96:W-96, 232).setFontSize(64);
+        .setPosition(i===0?72:W-72, 232).setFontSize(64);
       if (this.comboImgs?.[i]) this.comboImgs[i].setVisible(combo>=2);
       if(combo>this.prevCombo[i]&&combo>=2){
         this.tweens.killTweensOf(this.comboTexts[i]);this.comboTexts[i].setScale(1.22);
@@ -913,7 +899,7 @@ export class FightScene extends Phaser.Scene {
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=2.0.0";
+      vid.src = (src || this.stage?.video || "") + "?v=2.1.0";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
@@ -932,6 +918,21 @@ export class FightScene extends Phaser.Scene {
         if (this.stageVideo === vid) this.destroyStageVideo();
       };
       const retry = () => { if (this.stageVideo === vid && !this.paused && !document.hidden) this.playStageVideo(); };
+      let lastTime=-1,lastAdvance=Date.now(),restarts=0;
+      const watchdog=setInterval(()=>{
+        if(token!==this.stageVideoToken||this.stageVideo!==vid){clearInterval(watchdog);return;}
+        if(this.paused||document.hidden)return;
+        if(vid.ended){vid.currentTime=0;this.playStageVideo();return;}
+        if(!vid.paused&&vid.currentTime!==lastTime){lastTime=vid.currentTime;lastAdvance=Date.now();return;}
+        if(Date.now()-lastAdvance>2500){
+          lastAdvance=Date.now();restarts++;
+          console.warn("[ABA] video stage bloccato, riavvio",restarts);
+          try{vid.currentTime=Math.max(0,(vid.currentTime||0)+.05);}catch(e){}
+          if(restarts%3===0){try{vid.load?.();}catch(e){}}
+          this.playStageVideo();
+        }
+      },1000);
+      this.stageVideoWatchdog=watchdog;
       vid.addEventListener("playing", onPlaying);
       vid.addEventListener("canplay", retry);
       vid.addEventListener("error", onError);
@@ -950,6 +951,7 @@ export class FightScene extends Phaser.Scene {
         window.removeEventListener("keydown", retry);
         this.scale?.off?.("resize", sync);
         if (this.stageVideoTimeout) { clearTimeout(this.stageVideoTimeout); this.stageVideoTimeout = null; }
+        if (this.stageVideoWatchdog) { clearInterval(this.stageVideoWatchdog); this.stageVideoWatchdog = null; }
       };
       parent.appendChild(vid);
       sync();
