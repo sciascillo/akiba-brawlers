@@ -14,8 +14,8 @@ import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
   registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.36";
 
-const FONT = "AkibaBrawlers, Bangers, 'Archivo Black', sans-serif";
-const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
+const FONT = "Bangers, 'Archivo Black', sans-serif";
+const FONT_UI = "Rajdhani, sans-serif";
 const hasTex = (scene, key) => {
   try {
     if (!scene.textures?.exists?.(key)) return false;
