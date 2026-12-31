@@ -146,15 +146,15 @@ check("IntroScene rimossa dal menu", !("IntroScene" in menu));
   const title = new menu.TitleScene();
   title.create(); // sfondo/hero/bottoni esplodono: menu testuale essenziale
   failMenuAssets = false;
-  check("Title asset esplosi: menu 9 voci comunque presente", title.menu.rows.length === 9);
+  check("Title asset esplosi: menu 7 voci comunque presente", title.menu.rows.length === 7);
   title.menu.setCursor(2); title.menu.confirm();
   check("Title fallback TRAINING confermabile -> Select", title.started === "Select");
 }
 {
   const title = new menu.TitleScene();
   title.create();
-  check("Title normale: menu centrale 9 voci, nessun messaggio nessuno-stage",
-    title.menu.rows.length === 9 && !title.lockMsg.text.includes("nessuno stage"));
+  check("Title normale: menu centrale 7 voci, nessun messaggio nessuno-stage",
+    title.menu.rows.length === 7 && !title.lockMsg.text.includes("nessuno stage"));
 }
 // Training con stage su Akihabara (registry=0):
 // Versus/Fight forzano la Training Room.

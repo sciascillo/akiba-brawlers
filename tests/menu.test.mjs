@@ -62,7 +62,7 @@ check("pulsanti e scritte ritagliati dalle sheet fornite da Francesco",
 check("niente personaggi/nomi Street Fighter nel menu",
   !/Ryu|Chun-Li|Ken Masters|Guile|Blanka/.test(menu));
 const MENU_WEBP = ["menu-bg","select-bg","btn-arcade-mode","btn-versus-mode",
-  "btn-training","btn-online-battle","btn-challenges","btn-gallery",
+  "btn-training","btn-gallery",
   "btn-options","btn-exit-game","btn-start","btn-select","btn-back",
   "btn-confirm","btn-cancel","btn-next","btn-previous","arrow-left",
   "arrow-right","arrow-up","arrow-down","badge-new","badge-live",
@@ -88,12 +88,13 @@ check("Boot leggero: niente sprite/atlas/HUD/sheet in preload iniziale",
   boot.includes("queueBootAssets") && !boot.includes("assets/sprites") &&
   !boot.includes("assets/hud") && !boot.includes("assets/sheets"));
 for (const label of ["ARCADE MODE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
-  "CPU VS CPU", "ONLINE BATTLE", "CHALLENGES", "OPTIONS", "EXIT GAME",
+  "CPU VS CPU", "OPTIONS", "EXIT GAME",
   "SCEGLI IL LOTTATORE", "VITA", "POTENZA", "VELOCITA'", "SALTO",
   "menu-btn-confirm", "menu-btn-back", "menu-badge-locked", "menu-badge-in-arrivo"])
   check(`menu contiene ${label}`, menu.includes(label));
-check("online/challenges bloccati nel menu principale centrale",
-  (menu.match(/locked:true/g) || []).length === 2 && menu.includes("IN ARRIVO") &&
+check("menu principale centrale senza voci online/challenges",
+  !menu.includes("ONLINE BATTLE") && !menu.includes("CHALLENGES") &&
+  !loader.includes("btn-main-online") && !loader.includes("btn-main-challenges") &&
   menu.includes("columns: 1") && !menu.includes("columns: 2"));
 check("selezione: pannelli P1/P2, griglia e passo avversario",
   menu.includes("sidePanel(178") && menu.includes("sidePanel(1102") &&
@@ -166,19 +167,20 @@ class SceneStub {
 globalThis.Phaser = { Scene: SceneStub, Geom: { Rectangle: class { static Contains(){} } } };
 const scenes = await import("../src/scenes/MenuScenes.js");
 
-check("TITLE_MODES: 9 voci mockup in colonna centrale",
+check("TITLE_MODES: 7 voci reali in colonna centrale",
   scenes.TITLE_MODES.map(m => m.label).join("|") ===
-  "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|ONLINE BATTLE|CHALLENGES|OPTIONS|EXIT GAME");
-check("TITLE_MODES: online/challenges bloccate",
-  scenes.TITLE_MODES.filter(m => m.locked).map(m => m.mode).join() === "online,challenges");
+  "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|OPTIONS|EXIT GAME");
+check("TITLE_MODES: nessuna voce bloccata",
+  scenes.TITLE_MODES.every(m => !m.locked));
 check("VERSUS_MODES: cpu/2p/cpucpu reali",
   scenes.VERSUS_MODES.map(m => m.mode).join() === "cpu,2p,cpucpu");
 
 const title = new scenes.TitleScene(); title.create();
-check("Title crea menu centrale 9 voci testo + descrizione", title.menu.rows.length === 9 &&
-  title.descText.text.includes("mirror") && title.menu.rows.every((r, i) => r.cy === 240 + i * 41) &&
+check("Title crea menu centrale 7 voci testo ricentrato + descrizione", title.menu.rows.length === 7 &&
+  title.descText.text.includes("mirror") && title.menu.rows.every((r, i) => r.cy === 254 + i * 50) &&
+  (title.menu.rows[0].cy + title.menu.rows.at(-1).cy) / 2 === 404 &&
   title.menu.rows.map(r => r.label?.text).join("|") ===
-  "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|ONLINE BATTLE|CHALLENGES|OPTIONS|EXIT GAME");
+  "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|OPTIONS|EXIT GAME");
 check("Title pannello quasi opaco, voci Bangers leggibili, selezione evidente",
   menu.includes("textOnly: true") && menu.includes("0x05070f, .86") &&
   menu.includes("glassPanel(this, W/2, 404, 560, 392, 0xff2233, .80)") &&
@@ -194,15 +196,12 @@ check("2 GIOCATORI diretto -> Select", title.started === "Select" &&
   title.registry.get("mode") === "2p");
 const title2 = new scenes.TitleScene(); title2.create();
 title2.menu.setCursor(5); title2.menu.confirm();
-check("ONLINE BATTLE bloccata non confermabile",
-  !title2.started && !title2.menu.confirmed && title2.lockMsg.text.includes("IN ARRIVO"));
-title2.menu.setCursor(7); title2.menu.confirm();
 check("OPTIONS apre pannello e menu resta riusabile",
   title2.optionsOpen && !title2.menu.confirmed);
 title2.optCursor = 1; title2.confirmOption(); title2.closeOptions();
 check("OPTIONS chiudibile (audio/difficoltà/schermo intero presenti)",
   !title2.optionsOpen && title2.optRows.length === 4);
-title2.menu.setCursor(8); title2.menu.confirm();
+title2.menu.setCursor(6); title2.menu.confirm();
 check("EXIT GAME riavvia il menu principale (niente Intro)", title2.restarted === true && !title2.started);
 
 const sel = new scenes.SelectScene(); sel.init({ step: 0 }); sel.create();

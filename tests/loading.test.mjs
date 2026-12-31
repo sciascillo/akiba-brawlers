@@ -39,7 +39,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 18 && !keys(s).includes("intro"));
+  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 16 && !keys(s).includes("intro"));
   check(`Boot essenziale <1,2 MB con 6 hero rotazione (misurati ${(total / 1048576).toFixed(2)} MB, prima ~2,4 MB)`,
     total > 400_000 && total < 1_200_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
@@ -50,10 +50,10 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     !keys(s).some(k => k.startsWith("stage-")));
   check("Boot hero tutti e 6 per rotazione title, niente ritratti",
     keys(s).filter(k => k.startsWith("hero-")).length === 6 && !keys(s).some(k => k.startsWith("portrait-")));
-  check("Boot 9 bottoni centrali forniti/migliorati + sfondo menu WebP",
+  check("Boot 7 bottoni centrali forniti/migliorati + sfondo menu WebP",
     keys(s).includes("menu-menu-bg") && keys(s).includes("menu-btn-main-arcade") &&
     keys(s).includes("menu-btn-main-versus-cpu") && keys(s).includes("menu-btn-main-exit") &&
-    keys(s).filter(k => k.startsWith("menu-btn-main-")).length === 9);
+    keys(s).filter(k => k.startsWith("menu-btn-main-")).length === 7);
 }
 
 /* Select: ritratti tutti (visibili), sheet di nessuno. */
