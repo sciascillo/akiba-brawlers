@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.2.0";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.3.0";
 
 // Fix cache v2: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=2.2.0";
+export const ASSET_V = "?v=2.3.0";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -103,17 +103,17 @@ export function queueJson(scene, key, url) {
 // (tools/extract_v2_ui.py), verificati su contact sheet scacchiera.
 export const V2 = {
   boot: ["btn-arcade","btn-versus","btn-2giocatori","btn-cpucpu","btn-training",
-    "btn-options","press-start","placca-menu","placca-selezionata","bottoncino",
+    "btn-options","press-start","placca-menu-clean","placca-selezionata-clean","bottoncino",
     "badge","freccia-dx","freccia-sx","titolo-controlli","difficolta","slider"],
-  select: ["titolo-selezione","cornice-hero","placca-nome","scheda","card-normale",
-    "card-p1","card-p2","card-locked","card-ready","hint-frecce","hint-invio",
+  select: ["titolo-selezione","cornice-hero-clean","placca-nome","scheda-clean","card-normale-clean",
+    "card-p1-clean","card-p2-clean","card-locked-clean","card-ready-clean","hint-frecce","hint-invio",
     "hint-esc","striscia-stage","striscia-modalita","btn-back","btn-select","tag-p1","tag-p2"],
-  stage: ["titolo-stage","cornice-stage","placca-menu","placca-selezionata","btn-back","btn-select","frecce-rosse"],
-  versus: ["vs","tag-p1","tag-p2","cornice-hero"],
-  fight: ["health-p1-clean","health-p2-v22","volto-p1-clean","volto-p2-clean","timer","stun-clean",
-    "guard-clean","super-clean","combo-hits-clean","danger","stella","round1","round2",
+  stage: ["titolo-stage","cornice-stage","placca-menu-clean","placca-selezionata-clean","btn-back","btn-select","frecce-rosse"],
+  versus: ["vs","tag-p1","tag-p2","cornice-hero-clean","placca-menu-clean","placca-selezionata-clean"],
+  fight: ["health-p1-v23","health-p2-v23","volto-p1-clean","volto-p2-clean","timer","stun-clean",
+    "guard-clean","super-clean","combo-hits-v23","danger","stella","round1","round2",
     "round3","final-round","fight","ko","double-ko","perfect","time-over","you-win","climax-burst"],
-  end: ["you-win","placca-nome","placca-menu","placca-selezionata","medaglia","stella"],
+  end: ["you-win","placca-nome","placca-menu-clean","placca-selezionata-clean","medaglia","stella"],
 };
 export function queueV2(scene, group) {
   let n = 0;
@@ -134,7 +134,6 @@ export const BOOT_MENU = [];
 
 export function queueBootAssets(scene) {
   let n = queueImage(scene, "logo-brawlers", "assets/menu/logo-brawlers.webp") + queueV2(scene, "boot");
-  n += queueImage(scene, "menu-flame", versioned("assets/menu/flame.webp"));
   n += queueImage(scene, "stage-akihabara", "assets/stages/akihabara-new-poster.jpg");
   return n;
 }
@@ -328,8 +327,8 @@ export function registerPortraitFrames(scene, charIdx) {
     por.add("card", 0, (s.width - cw) / 2, 0, cw, s.height);
   }
   if (!por.has("hud")) {
-    const hh = Math.min(s.height, s.width / (76 / 64));
-    por.add("hud", 0, 0, Math.min(24, s.height - hh), s.width, hh);
+    const f = c.faceCrop || { x: 190, y: 0, w: 220, h: 240 };
+    por.add("hud", 0, f.x, f.y, f.w, f.h);
   }
   if (!por.has("menu-thumb")) {
     // Card selezione v2: primo piano del volto (crop per personaggio
