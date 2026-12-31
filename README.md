@@ -2,7 +2,7 @@
   <img src="assets/menu/logo-animato.gif" alt="Akiba Brawlers" width="760">
 </p>
 
-<h1 align="center">🥊 Akiba Brawlers — v1.36</h1>
+<h1 align="center">🥊 Akiba Brawlers — v1.36</h1>  <p align="center"><a href="https://buymeacoffee.com/sciascillo" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/%F0%9F%A5%9F_Buy_me_a_Panzerotto-FFD21F?style=for-the-badge&labelColor=FF102E" alt="🥟 Buy me a Panzerotto"></a></p>
 
 <p align="center">
   <img src="assets/menu/social-preview.png" alt="Akiba Brawlers — locandina" width="100%">
