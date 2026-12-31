@@ -7,12 +7,12 @@
 // Stage: solo i 4 reali con video-loop (v1.36), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.36";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.36";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.36";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.36.2";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.36.2";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.36.2";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.36";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.36.2";
 
 const FONT = "AkibaBrawlers, Bangers, 'Archivo Black', sans-serif";
 const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
@@ -245,7 +245,7 @@ export class MenuList {
           it.locked ? 0x1a2233 : 0x0d1830, .94)
           .setStrokeStyle(2, it.locked ? 0x8a93a3 : 0x35e6ff);
         label = scene.add.text(cx, cy, it.label, {
-          fontFamily: FONT, fontSize: Math.min(28, rowH * .68) + "px",
+          fontFamily: FONT, fontSize: Math.min(25, rowH * .62) + "px",
           fontStyle: "italic", color: it.locked ? "#c7d0df" : "#ffffff",
           stroke: "#000000", strokeThickness: 5 }).setOrigin(.5);
         label.setShadow?.(0, 3, "#000000", 4, true, true);
