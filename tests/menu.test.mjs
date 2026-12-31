@@ -21,7 +21,7 @@ check("niente maschere geometriche sulle card stage",
 check("card stage usa frame card", menu.includes('"stage-" + st.id, "card"'));
 check("frame card stage registrato lazy (loader)",
   loader.includes('tex.add("card"') && menu.includes("registerStageCard"));
-check("niente schermata Intro slop (Boot va diretto a Title)",
+check("PRESS START prima del menu",
   !menu.includes("IntroScene") && !menu.includes("intro-aislop") &&
   !loader.includes("intro-aislop"));
 check("sito: logo unico nella hero, niente duplicato in topbar",
@@ -95,7 +95,7 @@ check("menu principale 6 placche concept in colonna centrale",
   menu.includes("columns: 1") && !menu.includes("columns: 2") &&
   menu.includes("drawCodePlate") && menu.includes("liveAkihabaraBg"));
 check("selezione SFV: hero sx, scheda, card volti, passo avversario",
-  menu.includes("codePanel(this, 258, 366") && menu.includes("codePanel(this, 872, 252") &&
+  menu.includes("cornice-hero") && menu.includes('v2img(this, 900, 272, "scheda", 620, 485') &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
 check("card selezione primo piano volto faceCrop v2",
   (read("src/data.js").match(/faceCrop:\{x:/g) || []).length === 6 &&

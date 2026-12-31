@@ -12,7 +12,7 @@ const menu = read("src/scenes/MenuScenes.js"), match = read("src/game/match.js")
 check("asset v2 isolati dalle sheet di Francesco in uso",
   existsSync(new URL("assets/v2/health-p1.png", root)) &&
   existsSync(new URL("assets/v2/fight.png", root)) &&
-  loader.includes("assets/v2") && fight.includes("v2-health-p1") &&
+  loader.includes("assets/v2") && fight.includes("v2-health-p1-clean") &&
   menu.includes("v2img"));
 check("font Akiba Brawlers del logo ovunque + attribuzione",
   existsSync(new URL("assets/fonts/AkibaBrawlers-Regular.ttf", root)) &&
@@ -24,7 +24,7 @@ check("ritratti veri in rombo P1/P2", fight.includes('"portrait-"+CHARS[this.cho
   fight.includes("createGeometryMask"));
 check("nomi veri HUD, niente nomi concept", fight.includes("CHARS[this.chosen[i]].name.toUpperCase()") &&
   !/RYUJI|KAZUMA|AKIRA/.test(fight + menu));
-check("timer rombo centrale col numero dinamico", fight.includes("Timer rombo centrale") &&
+check("timer rombo centrale col numero dinamico", fight.includes("v2-timer") &&
   fight.includes("this.timerText.setText") && fight.includes("lowTime"));
 check("punti round stelle a codice", fight.includes("roundTexts") && fight.includes('"★"'));
 check("super segmentata + MAX", fight.includes("superMaxTexts") && fight.includes("enFrac>=1") &&
@@ -34,12 +34,12 @@ check("stun/guard segmentati", fight.includes("stunFrac") && fight.includes("gua
 check("annunci testo FIGHT/KO/DOUBLE/PERFECT/FINAL, niente READY",
   ["FIGHT!","K.O.!","DOUBLE K.O.","PERFECT","FINAL ROUND"].every(k => fight.includes(k)) &&
   !match.includes('"READY"') && match.includes('fx("announce", "FIGHT!")'));
-check("combo HITS sua + counter testo", fight.includes("v2-combo-hits") && fight.includes('"COUNTER!"') &&
+check("combo HITS sua + counter testo", fight.includes("v2-combo-hits-clean") && fight.includes('"COUNTER!"') &&
   fight.includes("prevCombo"));
 check("MatchEnd risultati a codice con hero vincitore", menu.includes("RISULTATI INCONTRO") &&
   menu.includes('"hero-" + w.id') && menu.includes("VINCE!"));
 check("Training mosse/combo a schermo", fight.includes("trainingMovesText") &&
   fight.includes("MOSSE —") && fight.includes("F→F→G") && fight.includes("Ultra 100%"));
-check("versione 2.0.0 coerente", read("package.json").includes('"2.0.0"') &&
-  fight.includes("?v=2.0.0"));
+check("versione 2.1.0 coerente", read("package.json").includes('"2.1.0"') &&
+  fight.includes("?v=2.1.0"));
 console.log(`\n${n} TEST HUD SUPERATI`);
