@@ -5,12 +5,12 @@
 // roster completo sbloccato, mirror inclusi.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.1.0";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.1.0";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.1.0";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.2.0";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.2.0";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.2.0";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.1.0";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.2.0";
 
 const FONT = "AkibaBrawlers, Bangers, sans-serif";
 const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
@@ -226,7 +226,7 @@ export function liveAkihabaraBg(scene){
     document.querySelectorAll(".v2-menu-video").forEach(e=>e.remove());
     const canvas=scene.game.canvas,parent=canvas.parentElement;
     const vid=document.createElement("video");vid.className="stage-video v2-menu-video";
-    vid.src="assets/stages/akihabara-new-loop.mp4?v=2.1.0";vid.muted=true;vid.loop=true;vid.autoplay=true;vid.playsInline=true;
+    vid.src="assets/stages/akihabara-new-loop.mp4?v=2.2.0";vid.muted=true;vid.loop=true;vid.autoplay=true;vid.playsInline=true;
     vid.style.objectFit="cover";
     const sync=()=>{const r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect();
       vid.style.left=(r.left-pr.left)+"px";vid.style.top=(r.top-pr.top)+"px";

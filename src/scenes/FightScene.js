@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.1.0";
-import { Match } from "../game/match.js?v=2.1.0";
-import { aiInput } from "../game/ai.js?v=2.1.0";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.1.0";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.1.0";
-import { pingpongIndex, breath } from "../game/anim.js?v=2.1.0";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.2.0";
+import { Match } from "../game/match.js?v=2.2.0";
+import { aiInput } from "../game/ai.js?v=2.2.0";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.2.0";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.2.0";
+import { pingpongIndex, breath } from "../game/anim.js?v=2.2.0";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.1.0";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.2.0";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -603,20 +603,18 @@ export class FightScene extends Phaser.Scene {
     veil.fillStyle(0x05050f,.40).fillRect(0,H-124,W,124);
     this.hudStatic = this.add.graphics().setDepth(55);
     this.hud = this.add.graphics().setDepth(57);
-    // Elementi suoi: health frame, timer, stun/guard, super MAX, danger.
+    // Elementi suoi puliti e speculari (v2.2, tools/build_hud_v22.py):
+    // nessuna etichetta incorporata, P2 e' lo specchio vero di P1 e le
+    // scritte le mette il codice una sola volta, dritte. Niente coperture.
     this.hudImg(342, 58, "v2-health-p1-clean", 540, 117, 55);
-    this.hudImg(W - 342, 58, "v2-health-p2-clean", 540, 117, 55);
+    this.hudImg(W - 342, 58, "v2-health-p2-v22", 540, 117, 55);
     this.hudImg(W/2, 58, "v2-timer", 126, 136, 56);
-    this.hudImg(232, 142, "v2-stun-piccola", 230, 54, 55);
-    this.hudImg(452, 142, "v2-guard-piccola", 230, 54, 55);
-    this.hudImg(W - 232, 142, "v2-stun-piccola", 230, 54, 55)?.setFlipX(true);
-    this.hudImg(W - 452, 142, "v2-guard-piccola", 230, 54, 55)?.setFlipX(true);
-    this.hudImg(268, 652, "v2-super-max", 400, 118, 55);
-    this.hudImg(W - 268, 652, "v2-super-max", 400, 118, 55)?.setFlipX(true);
-    // Copri etichette specchiate P2, riscritte dritte sotto.
-    const cover=this.add.graphics().setDepth(56);
-    cover.fillStyle(0x070b14,1).fillRect(W-350,112,92,28).fillRect(W-570,112,92,28)
-      .fillRect(W-470,606,150,42).fillRect(W-190,626,150,48);
+    this.hudImg(232, 147, "v2-stun-clean", 230, 23, 55);
+    this.hudImg(452, 147, "v2-guard-clean", 230, 23, 55);
+    this.hudImg(W - 232, 147, "v2-stun-clean", 230, 23, 55)?.setFlipX(true);
+    this.hudImg(W - 452, 147, "v2-guard-clean", 230, 23, 55)?.setFlipX(true);
+    this.hudImg(268, 666, "v2-super-clean", 400, 35, 55);
+    this.hudImg(W - 268, 666, "v2-super-clean", 400, 35, 55)?.setFlipX(true);
     this.dangerImgs = [0,1].map(i => this.hudImg(i===0?210:W-210, 196, "v2-danger", 220, 84, 58)?.setVisible(false));
     this.starImgs = [0,1].map(i => [0,1].map(k =>
       this.hudImg(i===0?452+k*38:W-452-k*38, 88, "v2-stella", 34, 33, 58)?.setAlpha(.25)));
@@ -650,7 +648,7 @@ export class FightScene extends Phaser.Scene {
         maskG.fillStyle(0xffffff,1).fillPoints(inner,true);
         img.setMask(maskG.createGeometryMask());
       }
-      this.hudImg(cx, cy, i===0?"v2-volto-p1":"v2-volto-p2", 118, 120, 58);
+      this.hudImg(cx, cy, i===0?"v2-volto-p1-clean":"v2-volto-p2-clean", 118, 120, 58);
       const tag=this.hudText(cx,14,i===0?"P1":"P2",{fontFamily:FONT,fontSize:"19px",
         color:"#fff",backgroundColor:i===0?"#d90429":"#0077b6",padding:{x:8,y:2},
         stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
@@ -668,9 +666,9 @@ export class FightScene extends Phaser.Scene {
       this.hudText(i===0?452+k*38:W-452-k*38,88,"★",{fontFamily:FONT,fontSize:"30px",
         color:"#5a6274",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59)));
     for(const i of [0,1]){
-      this.hudText(i===0?150:W-150,126,"STUN",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
+      this.hudText(i===0?232:W-232,126,"STUN",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
         color:"#ffe45c",stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
-      this.hudText(i===0?390:W-390,126,"GUARD",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
+      this.hudText(i===0?452:W-452,126,"GUARD",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
         color:"#7ee7ff",stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
     }
     this.timerText=this.hudText(W/2,60,"60",{fontFamily:FONT,fontSize:"42px",color:"#fff",
@@ -679,7 +677,7 @@ export class FightScene extends Phaser.Scene {
       (i===0?"P1":"P2")+" SUPER",{fontFamily:FONT,fontSize:"22px",fontStyle:"italic",
       color:i===0?"#ffb3ba":"#9fdcff",stroke:"#000",strokeThickness:4})
       .setOrigin(i===0?0:1,.5).setDepth(59));
-    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?438:W-438,652,"MAX",{
+    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?438:W-438,626,"MAX",{
       fontFamily:FONT,fontSize:"24px",fontStyle:"italic",color:"#5a6274",
       stroke:"#000",strokeThickness:4}).setOrigin(i===0?1:0,.5).setDepth(59));
     this.comboTexts=[0,1].map(i=>this.hudText(i===0?72:W-72,232,"",{
@@ -804,12 +802,12 @@ export class FightScene extends Phaser.Scene {
       // stun/guard
       const stunFrac=clamp((f.dmgWindow||0)/42,0,1);
       const guardFrac=f.blocking||f.blockT>0?1:clamp((f.blockStunT||0)/.28,0,1);
-      this.segBar(g,i===0?175:W-175-162,140,162,14,stunFrac,[0xffd21f,0xffb020],i===1,8);
+      this.segBar(g,i===0?151:W-151-162,140,162,14,stunFrac,[0xffd21f,0xffb020],i===1,8);
       this.segBar(g,i===0?354:W-354-196,140,196,14,guardFrac,[0x35e6ff,0x1683ff],i===1,8);
       // super segmentata + MAX
       const enFrac=clamp(f.energy/100,0,1),full=enFrac>=1;
-      const sx=i===0?114:W-114-265;
-      this.segBar(g,sx,653,265,26,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,4);
+      const sx=i===0?118:W-118-300;
+      this.segBar(g,sx,653,300,26,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,4);
       this.superLabels[i].setText((i===0?"P1":"P2")+" SUPER").setColor(full?"#ffb020":(i===0?"#ffb3ba":"#9fdcff"));
       this.superMaxTexts[i].setColor(full?"#ffd21f":"#5a6274").setScale(full?1+.06*Math.sin(this.match.time*8):1);
       if(full&&!this.superFull[i])this.tweens.add({targets:this.superMaxTexts[i],scale:1.35,duration:150,yoyo:true,ease:"Back.easeOut"});
@@ -899,7 +897,7 @@ export class FightScene extends Phaser.Scene {
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=2.1.0";
+      vid.src = (src || this.stage?.video || "") + "?v=2.2.0";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
