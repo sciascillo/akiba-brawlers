@@ -7,12 +7,12 @@
 // Stage: solo i 4 reali con video-loop (v1.36), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.36.2";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.36.2";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.36.2";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.36.3";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.36.3";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.36.3";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.36.2";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.36.3";
 
 const FONT = "AkibaBrawlers, Bangers, 'Archivo Black', sans-serif";
 const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
@@ -756,8 +756,13 @@ export class SelectScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true });
       const parts = [bg];
       parts.push(this.add.rectangle(x, y - 70, 116, 6, locked ? 0x33333f : c.accent));
-      const img = this.add.image(x, y - 18, "portrait-" + c.id, "menu-thumb");
-      img.setDisplaySize(104, 94);
+      const thumbKey = "thumb-" + c.id;
+      const img = hasTex(this, thumbKey)
+        ? this.add.image(x, y - 18, thumbKey)
+        : this.add.image(x, y - 18, "portrait-" + c.id, "menu-thumb");
+      // Contain: pannello intero centrato nella card, volto mai deformato/tagliato.
+      const tk = Math.min(104 / img.width, 94 / img.height);
+      img.setDisplaySize(img.width * tk, img.height * tk);
       parts.push(img);
       if (locked) {
         if (img.setTint) img.setTint(0x4a4a58);
