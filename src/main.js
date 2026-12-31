@@ -1,9 +1,9 @@
 // Akiba Brawlers — Phaser 3 (MIT, gratuito, browser).
-import { W, H } from "./data.js?v=1.36.2";
-import { BootScene } from "./scenes/BootScene.js?v=1.36.2";
-import { TitleScene, SelectScene, StageSelectScene, VersusScene, MatchEndScene } from "./scenes/MenuScenes.js?v=1.36.2";
-import { FightScene } from "./scenes/FightScene.js?v=1.36.2";
-import { installTextPadding } from "./text-padding.js?v=1.36.2";
+import { W, H } from "./data.js?v=1.36.3";
+import { BootScene } from "./scenes/BootScene.js?v=1.36.3";
+import { TitleScene, SelectScene, StageSelectScene, VersusScene, MatchEndScene } from "./scenes/MenuScenes.js?v=1.36.3";
+import { FightScene } from "./scenes/FightScene.js?v=1.36.3";
+import { installTextPadding } from "./text-padding.js?v=1.36.3";
 
 // Padding anti-ritaglio per le pennellate del font Akiba Brawlers,
 // prima che venga creato qualsiasi testo.
