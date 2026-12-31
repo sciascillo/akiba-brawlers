@@ -1,8 +1,8 @@
 // Logica di partita pura (niente Phaser): lottatori, colpi, proiettili, round.
 // Gli effetti visivi/sonori passano da hooks, forniti dalla FightScene.
-import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=2.2.0";
-import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=2.2.0";
-import { sfx, voice } from "../audio.js?v=2.2.0";
+import { W, GROUND, CHARS, ATK, DIFFICULTY, resolveCharIdx } from "../data.js?v=2.3.0";
+import { chainNext, comboScale, isHeavy, isProjectileKind, hurtDuration, pushback, isPerfectParry, updateDizzyMeter, shouldDizzy } from "../combat.js?v=2.3.0";
+import { sfx, voice } from "../audio.js?v=2.3.0";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -229,7 +229,7 @@ export class Match {
       this.fx("projectileSpawn", p, f);
     };
     if (f.c.id === "bass") {
-      add("emil", "emil", 190, f.x + f.facing * 130, f.y - 205, f.facing * 720, 0, 16, { spin: f.facing * 7 });
+      add("emil", "emil", 118, f.x + f.facing * 130, f.y - 195, f.facing * 720, 0, 16, { spin: f.facing * 7 });
       this.fx("floater", f.x + f.facing * 200, f.y - 360, "NON INDULGIAMO OLTRE", "#ffffff", 28);
     } else if (f.c.id === "momo") {
       add("tank", "renault-ft", 210, f.x - f.facing * 240, GROUND - 105, f.facing * 430, 0, 2,
@@ -409,11 +409,11 @@ export class Match {
       // Il manichino resta fermo: si sposta solo il giocatore.
       b.x = b.homeX; b.y = GROUND; b.vx = 0; b.vy = 0;
       const d = a.x - b.x;
-      if (Math.abs(d) < 112 && Math.abs(a.y - b.y) < 190)
-        a.x = clamp(b.x + (d >= 0 ? 112 : -112), 112, W - 112);
+      if (Math.abs(d) < 128 && Math.abs(a.y - b.y) < 190)
+        a.x = clamp(b.x + (d >= 0 ? 128 : -128), 112, W - 112);
       return;
     }
-    const d = b.x - a.x, min = 112;
+    const d = b.x - a.x, min = 128;
     if (Math.abs(d) < min && Math.abs(a.y - b.y) < 190) {
       const push = (min - Math.abs(d)) / 2 * (d >= 0 ? 1 : -1);
       a.x = clamp(a.x - push, 112, W - 112); b.x = clamp(b.x + push, 112, W - 112);
