@@ -17,7 +17,7 @@ sprite/stage/musiche/voci originali: progetto fan-made non commerciale.
 
 ## ▶️ Gioca ora
 
-**[https://sciascillo.github.io/akiba-brawlers-alpha/](https://sciascillo.github.io/akiba-brawlers-alpha/)**
+**[https://sciascillo.github.io/akiba-brawlers/](https://sciascillo.github.io/akiba-brawlers/)**
 
 > Con la **v1.33 siamo usciti dall'Alpha**: il nome del gioco è Akiba Brawlers.
 > Lo slug della repo resta `akiba-brawlers-alpha`, quindi l'URL non cambia.
