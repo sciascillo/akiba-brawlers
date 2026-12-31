@@ -36,9 +36,9 @@ check("Odaiba - Diver City: video/poster crowd, stage alzato piedi sul selciato"
   STAGES[2].name === "Odaiba - Diver City" &&
   STAGES[2].file === "assets/stages/odaiba-crowd-poster.jpg" &&
   STAGES[2].video === "assets/stages/odaiba-crowd-loop.mp4" &&
-  STAGES[2].groundY === 690 && STAGES[2].stageY === -92 &&
-  STAGES[2].stageZoom === 1.10 &&
-  STAGES[1].groundY === 662 && STAGES[1].stageY === -72 && [STAGES[0], STAGES[3]].every(st => st.groundY === 628 && !st.stageY));
+  STAGES[2].groundY === 612 && STAGES[2].stageY === -58 &&
+  STAGES[2].stageZoom === 1.06 &&
+  STAGES[1].groundY === 612 && STAGES[1].stageY === -38 && [STAGES[0], STAGES[3]].every(st => st.groundY === 612 && !st.stageY));
 check("Training Room: video/poster, indice 3",
   STAGES[3].name === "Training Room" && trainingStageIdx() === 3 &&
   STAGES[3].file === "assets/stages/training-room-poster.jpg" &&

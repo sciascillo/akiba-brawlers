@@ -95,7 +95,7 @@ check("menu principale 6 placche concept in colonna centrale",
   menu.includes("columns: 1") && !menu.includes("columns: 2") &&
   menu.includes("drawCodePlate") && menu.includes("liveAkihabaraBg"));
 check("selezione SFV: hero sx, scheda, card volti, passo avversario",
-  menu.includes("cornice-hero") && menu.includes('v2img(this, 900, 272, "scheda", 620, 485') &&
+  menu.includes("cornice-hero-clean") && menu.includes('v2img(this, 900, 252, "scheda-clean", 620, 408') &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
 check("card selezione primo piano volto faceCrop v2",
   (read("src/data.js").match(/faceCrop:\{x:/g) || []).length === 6 &&

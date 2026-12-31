@@ -39,7 +39,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda logo + poster Akihabara + placche sue", count === s.queued.length && count === 19 && !keys(s).includes("intro"));
+  check("Boot accoda logo + poster Akihabara + placche sue", count === s.queued.length && count === 18 && !keys(s).includes("intro"));
   check(`Boot essenziale v2 senza personaggi (misurati ${(total / 1048576).toFixed(2)} MB)`,
     total > 100_000 && total < 2_500_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
@@ -49,7 +49,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("Boot v2 niente personaggi nel menu/start",
     !keys(s).some(k => k.startsWith("hero-") || k.startsWith("portrait-")));
   check("Boot placche sue dalle sheet, niente vecchie menu-",
-    keys(s).includes("v2-btn-arcade") && keys(s).includes("menu-flame"));
+    keys(s).includes("v2-btn-arcade") && keys(s).includes("v2-placca-selezionata-clean") && !keys(s).includes("menu-flame"));
 }
 
 /* Select: ritratti tutti (visibili), sheet di nessuno. */
@@ -96,7 +96,7 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("Versus Akihabara, poster già in cache (dedup)",
     !ks.includes("stage-akihabara"));
   check("HUD v2 suo caricato in Versus, niente vecchi hud-/ann-",
-    ks.includes("v2-health-p1-clean") && ks.includes("v2-fight") &&
+    ks.includes("v2-health-p1-v23") && ks.includes("v2-fight") &&
     !ks.some(k => k.startsWith("hud-") || k.startsWith("ann-")));
   const total = bytes(s);
   check(`Versus+Fight sciascillo/Bass ~8,0 MB con fx+fg parallax (misurati ${(total / 1048576).toFixed(2)} MB)`,
@@ -214,13 +214,13 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 2.2.0 ovunque",
-    JSON.parse(read("package.json")).version === "2.2.0" &&
+  check("versione 2.3.0 ovunque",
+    JSON.parse(read("package.json")).version === "2.3.0" &&
     index.includes("v2") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=2.2.0") &&
-    index.includes("src/main.js?v=2.2.0"));
+    index.includes("lib/phaser.min.js?v=2.3.0") &&
+    index.includes("src/main.js?v=2.3.0"));
   check("nome senza Alpha e og:image social v2",
-    index.includes("<title>Akiba Brawlers — v2.2</title>") &&
+    index.includes("<title>Akiba Brawlers — v2.3</title>") &&
     !index.includes("Akiba Brawlers Alpha") && !index.includes(">ALPHA<") &&
     index.includes("assets/menu/social-preview.png") &&
     read("README.md").includes("assets/menu/logo-animato.gif") &&

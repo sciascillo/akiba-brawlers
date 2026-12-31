@@ -12,7 +12,7 @@ const menu = read("src/scenes/MenuScenes.js"), match = read("src/game/match.js")
 check("asset v2 isolati dalle sheet di Francesco in uso",
   existsSync(new URL("assets/v2/health-p1.png", root)) &&
   existsSync(new URL("assets/v2/fight.png", root)) &&
-  loader.includes("assets/v2") && fight.includes("v2-health-p1-clean") &&
+  loader.includes("assets/v2") && fight.includes("v2-health-p1-v23") &&
   menu.includes("v2img"));
 check("font Akiba Brawlers del logo ovunque + attribuzione",
   existsSync(new URL("assets/fonts/AkibaBrawlers-Regular.ttf", root)) &&
@@ -34,20 +34,20 @@ check("stun/guard segmentati", fight.includes("stunFrac") && fight.includes("gua
 check("annunci testo FIGHT/KO/DOUBLE/PERFECT/FINAL, niente READY",
   ["FIGHT!","K.O.!","DOUBLE K.O.","PERFECT","FINAL ROUND"].every(k => fight.includes(k)) &&
   !match.includes('"READY"') && match.includes('fx("announce", "FIGHT!")'));
-check("combo HITS sua + counter testo", fight.includes("v2-combo-hits-clean") && fight.includes('"COUNTER!"') &&
+check("combo HITS sua + counter testo", fight.includes("v2-combo-hits-v23") && fight.includes('"COUNTER!"') &&
   fight.includes("prevCombo"));
 check("MatchEnd risultati a codice con hero vincitore", menu.includes("RISULTATI INCONTRO") &&
   menu.includes('"hero-" + w.id') && menu.includes("VINCE!"));
 check("Training mosse/combo a schermo", fight.includes("trainingMovesText") &&
   fight.includes("MOSSE —") && fight.includes("F→F→G") && fight.includes("Ultra 100%"));
-check("HUD v2.2 pulito speculare, niente coperture nere ne' etichette duplicate",
-  ["stun-clean","guard-clean","super-clean","health-p2-v22","volto-p1-clean","volto-p2-clean"]
+check("HUD v2.3 pulito speculare, niente coperture nere ne' etichette duplicate",
+  ["stun-clean","guard-clean","super-clean","health-p2-v23","volto-p1-clean","volto-p2-clean"]
     .every(a => existsSync(new URL(`assets/v2/${a}.png`, root)) && loader.includes(`"${a}"`)) &&
-  fight.includes('"v2-health-p2-v22"') && fight.includes('"v2-stun-clean"') &&
+  fight.includes('"v2-health-p2-v23"') && fight.includes('"v2-stun-clean"') &&
   fight.includes('"v2-guard-clean"') && fight.includes('"v2-super-clean"') &&
   !fight.includes("Copri etichette") && !fight.includes("cover.fillStyle") &&
   !fight.includes("v2-stun-piccola") && !fight.includes("v2-guard-piccola") &&
   !fight.includes('"v2-super-max"') && !fight.includes("v2-health-p2-clean"));
-check("versione 2.2.0 coerente", read("package.json").includes('"2.2.0"') &&
-  fight.includes("?v=2.2.0"));
+check("versione 2.3.0 coerente", read("package.json").includes('"2.3.0"') &&
+  fight.includes("?v=2.3.0"));
 console.log(`\n${n} TEST HUD SUPERATI`);
