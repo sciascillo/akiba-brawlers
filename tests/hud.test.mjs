@@ -40,6 +40,14 @@ check("MatchEnd risultati a codice con hero vincitore", menu.includes("RISULTATI
   menu.includes('"hero-" + w.id') && menu.includes("VINCE!"));
 check("Training mosse/combo a schermo", fight.includes("trainingMovesText") &&
   fight.includes("MOSSE —") && fight.includes("F→F→G") && fight.includes("Ultra 100%"));
-check("versione 2.1.0 coerente", read("package.json").includes('"2.1.0"') &&
-  fight.includes("?v=2.1.0"));
+check("HUD v2.2 pulito speculare, niente coperture nere ne' etichette duplicate",
+  ["stun-clean","guard-clean","super-clean","health-p2-v22","volto-p1-clean","volto-p2-clean"]
+    .every(a => existsSync(new URL(`assets/v2/${a}.png`, root)) && loader.includes(`"${a}"`)) &&
+  fight.includes('"v2-health-p2-v22"') && fight.includes('"v2-stun-clean"') &&
+  fight.includes('"v2-guard-clean"') && fight.includes('"v2-super-clean"') &&
+  !fight.includes("Copri etichette") && !fight.includes("cover.fillStyle") &&
+  !fight.includes("v2-stun-piccola") && !fight.includes("v2-guard-piccola") &&
+  !fight.includes('"v2-super-max"') && !fight.includes("v2-health-p2-clean"));
+check("versione 2.2.0 coerente", read("package.json").includes('"2.2.0"') &&
+  fight.includes("?v=2.2.0"));
 console.log(`\n${n} TEST HUD SUPERATI`);

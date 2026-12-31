@@ -214,13 +214,13 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 2.1.0 ovunque",
-    JSON.parse(read("package.json")).version === "2.1.0" &&
+  check("versione 2.2.0 ovunque",
+    JSON.parse(read("package.json")).version === "2.2.0" &&
     index.includes("v2") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=2.1.0") &&
-    index.includes("src/main.js?v=2.1.0"));
+    index.includes("lib/phaser.min.js?v=2.2.0") &&
+    index.includes("src/main.js?v=2.2.0"));
   check("nome senza Alpha e og:image social v2",
-    index.includes("<title>Akiba Brawlers — v2.1</title>") &&
+    index.includes("<title>Akiba Brawlers — v2.2</title>") &&
     !index.includes("Akiba Brawlers Alpha") && !index.includes(">ALPHA<") &&
     index.includes("assets/menu/social-preview.png") &&
     read("README.md").includes("assets/menu/logo-animato.gif") &&
