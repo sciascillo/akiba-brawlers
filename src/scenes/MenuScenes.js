@@ -353,8 +353,7 @@ export class MenuList {
   }
 }
 
-// Menu principale mockup approvato: una colonna centrale verticale,
-// bottoni forniti/migliorati, ONLINE/CHALLENGES bloccate IN ARRIVO.
+// Menu principale: una colonna centrale verticale con le 7 voci reali.
 export const TITLE_MODES = [
   { mode:"arcade", label:"ARCADE MODE", asset:"menu-btn-main-arcade",
     desc:"Scala tutti e 4 gli avversari, finale mirror" },
@@ -366,10 +365,6 @@ export const TITLE_MODES = [
     desc:"Due lottatori sulla stessa tastiera" },
   { mode:"cpucpu", label:"CPU VS CPU", asset:"menu-btn-main-cpu-vs-cpu",
     desc:"Guarda le CPU picchiarsi da sole" },
-  { mode:"online", label:"ONLINE BATTLE", asset:"menu-btn-main-online", locked:true,
-    desc:"ONLINE BATTLE — bloccato, IN ARRIVO più avanti" },
-  { mode:"challenges", label:"CHALLENGES", asset:"menu-btn-main-challenges", locked:true,
-    desc:"CHALLENGES — bloccato, IN ARRIVO più avanti" },
   { mode:"options", label:"OPTIONS", asset:"menu-btn-main-options",
     desc:"Difficoltà, audio e schermo intero" },
   { mode:"exit", label:"EXIT GAME", asset:"menu-btn-main-exit",
@@ -466,7 +461,7 @@ export class TitleScene extends Phaser.Scene {
         .setAlpha(1);
     }
     const titleItems = TITLE_MODES.map(m => ({
-      label: m.label, desc: m.desc, asset: m.asset, locked: !!m.locked,
+      label: m.label, desc: m.desc, asset: m.asset,
       action: () => {
         if (m.mode === "options") { this.menu.confirmed = false; this.openOptions(); return; }
         if (m.mode === "exit") { stopVoices(); this.scene.restart(); return; }
@@ -476,14 +471,8 @@ export class TitleScene extends Phaser.Scene {
         this.scene.start("Select", { step: 0 });
       },
     }));
-    this.menu = safe("menu Title", () => new MenuList(this, titleItems, W/2, 240, 500, 41, { columns: 1, textOnly: true, depth: 12,
+    this.menu = safe("menu Title", () => new MenuList(this, titleItems, W/2, 254, 500, 50, { columns: 1, textOnly: true, depth: 12,
       onCursor: it => this.descText.setText(it.desc || ""),
-      onDenied: it => {
-        this.lockMsg.setText(`🔒 ${it.label}: bloccato, IN ARRIVO più avanti.`);
-        this.tweens.killTweensOf(this.lockMsg);
-        this.lockMsg.setAlpha(1);
-        this.tweens.add({ targets: this.lockMsg, alpha: 0, delay: 1500, duration: 450 });
-      },
       onMute: () => this.refreshFooter(),
     })) || this.buildFallbackMenu(titleItems);
     safe("footer Title", () => {
@@ -510,10 +499,6 @@ export class TitleScene extends Phaser.Scene {
       confirm: () => {
         if (menu.confirmed) return;
         const it = items[menu.cursor];
-        if (it.locked) {
-          this.lockMsg?.setText(`🔒 ${it.label}: bloccato, IN ARRIVO più avanti.`).setAlpha(1);
-          return;
-        }
         menu.confirmed = true; safe("conferma fallback", () => { stopVoices(); sfx.confirm(); });
         it.action();
       },
@@ -529,9 +514,9 @@ export class TitleScene extends Phaser.Scene {
       },
     };
     items.forEach((it, i) => {
-      const y = 240 + i * 41;
-      const bg = this.add.rectangle(W/2, y, 500, 38, 0x0d1830, .98)
-        .setStrokeStyle(2, it.locked ? 0x55555f : 0xffb020)
+      const y = 254 + i * 50;
+      const bg = this.add.rectangle(W/2, y, 500, 47, 0x0d1830, .98)
+        .setStrokeStyle(2, 0xffb020)
         .setInteractive({ useHandCursor: true });
       const text = this.add.text(W/2, y, it.label, { fontFamily: FONT,
         fontSize: "26px", fontStyle: "italic", color: "#ffffff",
