@@ -3,6 +3,11 @@ import { W, H } from "./data.js?v=1.36";
 import { BootScene } from "./scenes/BootScene.js?v=1.36";
 import { TitleScene, SelectScene, StageSelectScene, VersusScene, MatchEndScene } from "./scenes/MenuScenes.js?v=1.36";
 import { FightScene } from "./scenes/FightScene.js?v=1.36";
+import { installTextPadding } from "./text-padding.js?v=1.36";
+
+// Padding anti-ritaglio per le pennellate del font Akiba Brawlers,
+// prima che venga creato qualsiasi testo.
+installTextPadding();
 
 new Phaser.Game({
   type: Phaser.AUTO,
