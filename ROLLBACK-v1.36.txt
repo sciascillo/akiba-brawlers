@@ -1,0 +1,4 @@
+Akiba Brawlers rollback v1.36
+Commit: 0561679 v1.36: anteprima volti centrati
+Repo: sciascillo/akiba-brawlers-alpha main
+Creato prima della v3 su richiesta Francesco 2026-12-31

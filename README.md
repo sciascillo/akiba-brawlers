@@ -2,7 +2,7 @@
   <img src="assets/menu/logo-animato.gif" alt="Akiba Brawlers" width="760">
 </p>
 
-<h1 align="center">🥊 Akiba Brawlers — v1.36</h1>
+<h1 align="center">🥊 Akiba Brawlers — v2</h1>
 
 <p align="center">
   <img src="assets/menu/social-preview.png" alt="Akiba Brawlers — locandina" width="100%">
@@ -74,7 +74,7 @@ Parata perfetta con un tocco indietro al momento giusto.
 
 ## Changelog
 
-- **v1.36 — Primi piani volti nella selezione**: card di selezione personaggio con ritratti ravvicinati sul volto per tutti e 6 i lottatori, niente più mezzo busto nelle card.
+- **v2 — Primi piani volti nella selezione**: card di selezione personaggio con ritratti ravvicinati sul volto per tutti e 6 i lottatori, niente più mezzo busto nelle card.
 - **v1.35 — Barriere e musiche**: barriere di parata personalizzate per personaggio, nuova musica start menu, Select Your Hero e tema Zechs.
 - **v1.34 — Gioco in alto e menu scoperto**: pagina con hero compatta e
   sezione gioco subito sotto, a larghezza piena; su mobile niente più gioco
@@ -337,3 +337,15 @@ Progetto fan-made non commerciale.
 ## v1.35
 - Barriere di parata personalizzate per personaggio scelte da Jameson.
 - Nuova musica start menu e nuovo tema Zechs, musica Select Your Hero (171,6s) forniti da Jameson.
+
+## v2 (2.0.0)
+- UI/HUD v2 dagli elementi isolati uno a uno dalle sheet di Francesco
+  (`tools/extract_v2_ui.py`, `assets/v2/`, verificati su contact sheet):
+  menu su Akihabara live senza personaggi con le sue placche, selezione
+  SFV con scheda/cornici sue, HUD con health frame/timer/annunci suoi,
+  VS/stage/risultati dai concept.
+- Font "Akiba Brawlers" di sciascillo - Francesco Maria Mongelli
+  (pacchetto del logo, licenza in `assets/fonts/FONT-INFO.txt`) usato
+  per tutti i testi UI; attribuzione nel footer del sito.
+- Menu principale/start senza personaggi, sfondo live video Akihabara.
+- Rollback v1.36 commit 0561679 salvato prima delle modifiche.

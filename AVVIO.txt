@@ -1,0 +1,7 @@
+AKIBA BRAWLERS v2 - PROVA LOCALE
+
+1. Scompatta lo zip.
+2. Nella cartella avvia un server locale: python3 -m http.server 8000
+3. Apri http://localhost:8000
+
+In alternativa apri index.html nel browser (audio/video potrebbero richiedere server locale).
