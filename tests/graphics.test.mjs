@@ -33,9 +33,9 @@ check("niente glow/NPC a codice sugli stage video", !fight.includes("this.lights
 check("ombra a terra sempre, ancorata al suolo",
   fight.includes("view.shadow.setVisible(true)") && fight.includes("view.shadow.setPosition(0, air + 14)"));
 check("stelle stordimento senza fillStar (assente in Phaser 3.60)", fight.includes("fillPoints(pts, true)") && !fight.includes("g.fillStar"));
-check("annuncio testo svanisce", fight.includes("targets: this.announceText, alpha: 0"));
-check("titolo campione con fit", menu.includes("winT.width > 1180"));
-check("logo title animato con vincolo altezza", menu.includes("214 / 434") &&
+check("annuncio testo svanisce", fight.includes("targets:[this.announceText,this.announceFx],alpha:0"));
+check("titolo campione con fit", menu.includes("winT.width > 400"));
+check("logo title animato con vincolo altezza", menu.includes("176 / 434") &&
   menu.includes('"logo-brawlers"') && menu.includes("Back.easeOut") &&
   loader.includes("assets/menu/logo-brawlers.webp"));
 check("canvas non forzato 100%x100%", !index.includes("#game canvas{width:100%;height:100%"));

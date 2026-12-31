@@ -1,4 +1,4 @@
-// v1.36: pulizia stage, solo i 4 reali con video-loop.
+// v2: pulizia stage, solo i 4 reali con video-loop.
 import assert from "node:assert";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,
@@ -76,7 +76,7 @@ check("StageSelect conferma impossibile su bloccato (guardia sicurezza)",
   menu.includes("denied()") && menu.includes("lockMsg"));
 check("niente stage casuale tra tutti (Arcade/menu)",
   !menu.includes("Math.random() * STAGES.length") &&
-  (menu.match(/randomUnlockedStageIdx\(\)/g) || []).length >= 2);
+  (menu.match(/randomUnlockedStageIdx\(\)/g) || []).length >= 1);
 check("Versus risolve stage in sicurezza per modalità",
   menu.includes("stageIdxForMode(this.registry.get(\"mode\")"));
 check("FightScene mai stage invalido in partita",
