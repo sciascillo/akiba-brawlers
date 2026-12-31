@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.1.0";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=2.2.0";
 
 // Fix cache v2: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=2.1.0";
+export const ASSET_V = "?v=2.2.0";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -110,8 +110,8 @@ export const V2 = {
     "hint-esc","striscia-stage","striscia-modalita","btn-back","btn-select","tag-p1","tag-p2"],
   stage: ["titolo-stage","cornice-stage","placca-menu","placca-selezionata","btn-back","btn-select","frecce-rosse"],
   versus: ["vs","tag-p1","tag-p2","cornice-hero"],
-  fight: ["health-p1-clean","health-p2-clean","volto-p1","volto-p2","timer","stun-piccola",
-    "guard-piccola","super-max","combo-hits-clean","danger","stella","round1","round2",
+  fight: ["health-p1-clean","health-p2-v22","volto-p1-clean","volto-p2-clean","timer","stun-clean",
+    "guard-clean","super-clean","combo-hits-clean","danger","stella","round1","round2",
     "round3","final-round","fight","ko","double-ko","perfect","time-over","you-win","climax-burst"],
   end: ["you-win","placca-nome","placca-menu","placca-selezionata","medaglia","stella"],
 };
