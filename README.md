@@ -2,7 +2,7 @@
   <img src="assets/menu/logo-animato.gif" alt="Akiba Brawlers" width="760">
 </p>
 
-<h1 align="center">🥊 Akiba Brawlers — v2</h1>
+<h1 align="center">🥊 Akiba Brawlers — v2.1</h1>
 
 <p align="center">
   <img src="assets/menu/social-preview.png" alt="Akiba Brawlers — locandina" width="100%">
@@ -337,6 +337,12 @@ Progetto fan-made non commerciale.
 ## v1.35
 - Barriere di parata personalizzate per personaggio scelte da Jameson.
 - Nuova musica start menu e nuovo tema Zechs, musica Select Your Hero (171,6s) forniti da Jameson.
+
+## v2.1 (2.1.0)
+- Fix da screenshot Francesco: logo animato in caricamento, schermata PRESS START,
+  bottoni menu con hover e fiamme animate, angoli rossi tangibili, selezione/stage/VS
+  risistemati senza strati duplicati, volti card centrati, HUD speculare con sprite
+  ripulite (niente HITS COUNTER specchiato), Odaiba/Sensōji rialzati, watchdog video stage.
 
 ## v2 (2.0.0)
 - UI/HUD v2 dagli elementi isolati uno a uno dalle sheet di Francesco

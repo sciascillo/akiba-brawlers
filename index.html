@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Akiba Brawlers — v2</title>
+<title>Akiba Brawlers — v2.1</title>
 <link rel="icon" href="assets/favicon.png">
 <meta name="description" content="Akiba Brawlers: picchiaduro 2D giocabile nel browser. 6 lottatori, 4 stage animati, combo, parata perfetta, special e super.">
 <meta property="og:title" content="Akiba Brawlers">
@@ -67,7 +67,7 @@ h2{font-family:AkibaBrawlers,sans-serif;font-size:clamp(44px,7vw,76px);letter-sp
 #game canvas{position:relative;z-index:2;display:block;margin:0 auto;background:transparent;width:100%!important;height:100%!important}
 .stage-video{position:absolute;z-index:1;display:block;object-fit:cover;pointer-events:none;background:#0d0d14}
 #aba-loading{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;background:radial-gradient(720px 430px at 50% 38%,#3a0a18 0%,#05050c 70%);text-align:center;padding:20px}
-#aba-loading .loading-title{font-family:AkibaBrawlers,sans-serif;font-size:clamp(34px,6vw,58px);letter-spacing:3px;color:#fff;text-shadow:0 4px 0 #8f0a18,0 8px 26px #000}
+#aba-loading .loading-logo{width:min(520px,86vw);height:auto;filter:drop-shadow(0 14px 44px rgba(255,16,46,.72))}
 #aba-loading .aba-track{width:min(560px,82%);height:22px;border:2px solid var(--cyan);background:#101426;overflow:hidden;transform:skewX(-14deg)}
 #aba-loading-bar{height:100%;width:0%;background:linear-gradient(90deg,#8f0a18,#ff102e,#ffd21f);transition:width .18s ease}
 #aba-loading-pct{font-family:AkibaBrawlers,sans-serif;font-size:30px;letter-spacing:2px}
@@ -107,7 +107,7 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
 <body>
 <header class="topbar">
   <a class="home" href="#top" aria-label="Torna in alto">HOME</a>
-  <span class="version">v2</span>
+  <span class="version">v2.1</span>
   <nav><a href="#gioca">GIOCA</a><a href="#personaggi">LOTTATORI</a><a href="#stage">STAGE</a><a href="#comandi">COMANDI</a></nav>
 </header>
 
@@ -123,7 +123,7 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
     <div class="cta"><a class="btn" href="#gioca">GIOCA ORA</a><a class="btn alt" href="#personaggi">SCEGLI IL LOTTATORE</a></div>
     <div class="stats">
       <div><b>6</b><span>LOTTATORI</span></div><div><b>4</b><span>STAGE ANIMATI</span></div>
-      <div><b>2P</b><span>STESSA TASTIERA</span></div><div><b>v2</b><span>VERSIONE</span></div>
+      <div><b>2P</b><span>STESSA TASTIERA</span></div><div><b>v2.1</b><span>VERSIONE</span></div>
     </div>
   </div>
 </div>
@@ -134,7 +134,7 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
   <div class="game-shell">
     <div id="wrap"><div id="game"></div>
       <div id="aba-loading" role="status" aria-live="polite">
-        <div class="loading-title">AKIBA BRAWLERS</div>
+        <img class="loading-logo" src="assets/menu/logo-animato.gif" alt="Akiba Brawlers">
         <div class="aba-track"><div id="aba-loading-bar"></div></div>
         <div id="aba-loading-pct">0%</div>
         <div id="aba-loading-status">Caricamento motore…</div>
@@ -200,7 +200,7 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
 
 <footer>
   <div class="footer-title">AKIBA BRAWLERS</div>
-  <p>Akiba Brawlers <b>v2</b> — motore Phaser 3, gira nel browser.<br>
+  <p>Akiba Brawlers <b>v2.1</b> — motore Phaser 3, gira nel browser.<br>
   Sprite, stage, musiche e voci forniti da Francesco. Progetto fan-made non commerciale.</p>
 <p>Font "Akiba Brawlers" di sciascillo - Francesco Maria Mongelli</p>
 </footer>
@@ -244,8 +244,8 @@ footer p{font-size:18px;font-weight:700;color:#eef5ff;margin-top:12px}
     }, 1000);
   })();
 </script>
-<script src="lib/phaser.min.js?v=2.0.0"></script>
-<script type="module" src="src/main.js?v=2.0.0"></script>
+<script src="lib/phaser.min.js?v=2.1.0"></script>
+<script type="module" src="src/main.js?v=2.1.0"></script>
 <script>
   const press = code => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code }));
