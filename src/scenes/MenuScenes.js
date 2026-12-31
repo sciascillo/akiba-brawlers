@@ -5,12 +5,12 @@
 // roster completo sbloccato, mirror inclusi.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.2.0";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.2.0";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.2.0";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=2.3.0";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=2.3.0";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=2.3.0";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.2.0";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=2.3.0";
 
 const FONT = "AkibaBrawlers, Bangers, sans-serif";
 const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";
@@ -142,7 +142,7 @@ export function v2img(scene,x,y,name,w,h,depth){
 }
 /** Placchetta sua + testo dinamico col font del logo. */
 function plateText(scene, x, y, w, h, label, opts = {}) {
-  const img = v2img(scene, x, y, opts.selected ? "placca-selezionata" : "placca-menu", w + 26, h + 26);
+  const img = v2img(scene, x, y, opts.selected ? "placca-selezionata-clean" : "placca-menu-clean", w + 26, h + 26);
   const g = img || codePlate(scene, x, y, w, h, { selected: !!opts.selected,
     accent: opts.stroke ?? 0x8fa3bd, fill: opts.fill, alpha: .97 });
   const hit = scene.add.rectangle(x, y, w, h, 0xffffff, 0.001);
@@ -226,7 +226,7 @@ export function liveAkihabaraBg(scene){
     document.querySelectorAll(".v2-menu-video").forEach(e=>e.remove());
     const canvas=scene.game.canvas,parent=canvas.parentElement;
     const vid=document.createElement("video");vid.className="stage-video v2-menu-video";
-    vid.src="assets/stages/akihabara-new-loop.mp4?v=2.2.0";vid.muted=true;vid.loop=true;vid.autoplay=true;vid.playsInline=true;
+    vid.src="assets/stages/akihabara-new-loop.mp4?v=2.3.0";vid.muted=true;vid.loop=true;vid.autoplay=true;vid.playsInline=true;
     vid.style.objectFit="cover";
     const sync=()=>{const r=canvas.getBoundingClientRect(),pr=parent.getBoundingClientRect();
       vid.style.left=(r.left-pr.left)+"px";vid.style.top=(r.top-pr.top)+"px";
@@ -307,17 +307,9 @@ export class MenuList {
       glow.setVisible(false);
       const plate = scene.add.graphics();
       drawCodePlate(plate,cx,cy,w,ph,{accent:it.locked?0x667085:0x8fa3bd});
-      const btnImg = it.asset ? v2img(scene,cx,cy,it.asset,w+16,ph+14) : null;
+      const btnImg = v2img(scene,cx,cy,"placca-menu-clean",w+28,ph+24);
       if (btnImg) plate.setVisible(false);
-      const flames = hasTex(scene,"menu-flame") ? [-1,1].map(dir=>{
-        const f=scene.add.image(cx+dir*(w/2-18),cy+4,"menu-flame")
-          .setDisplaySize(74,102).setFlipX(dir>0).setAlpha(.95).setVisible(false)
-          ;
-        f.setBlendMode?.(globalThis.Phaser?.BlendModes?.ADD ?? 1);
-        scene.tweens.add({targets:f,scaleX:f.scaleX*1.18,scaleY:f.scaleY*1.28,y:cy-4,
-          alpha:.72,duration:150+Math.random()*90,ease:"Sine.easeInOut",yoyo:true,repeat:-1});
-        return f;
-      }) : [];
+      const flames = [];
       const labelY = cy - (it.desc && rowH >= 68 ? 11 : 0);
       const label = scene.add.text(cx, labelY, it.label, {
         fontFamily: FONT, fontSize: Math.min(30, rowH * .58) + "px",
@@ -332,7 +324,6 @@ export class MenuList {
         fontFamily: FONT, fontSize: "15px", color: "#ffe45c",
         backgroundColor: "#14141c", padding: { x: 7, y: 2 },
         stroke: "#000", strokeThickness: 3 }).setOrigin(.5) : null;
-      if (btnImg) label.setVisible(false);
       const arrowL = scene.add.text(cx - w/2 - 28, cy, "▶", { fontFamily: FONT,
         fontSize: "27px", color: "#ffd21f", stroke: "#000", strokeThickness: 4 }).setOrigin(.5);
       const arrowR = scene.add.text(cx + w/2 + 28, cy, "◀", { fontFamily: FONT,
@@ -364,10 +355,14 @@ export class MenuList {
       const on = i === this.cursor;
       drawCodePlate(r.plate, r.cx, r.cy, this.w * (on ? 1.025 : 1), r.ph,
         { selected: on, bolts: true, accent: this.items[i].locked ? 0x667085 : 0x8fa3bd });
-      if (r.btnImg) r.btnImg.setDisplaySize((this.w + 16) * (on ? 1.04 : 1), (r.ph + 14) * (on ? 1.10 : 1));
+      if (r.btnImg) {
+        const key = on ? "v2-placca-selezionata-clean" : "v2-placca-menu-clean";
+        if (this.scene.textures.exists(key)) r.btnImg.setTexture(key);
+        r.btnImg.setDisplaySize((this.w + 28) * (on ? 1.035 : 1), (r.ph + 24) * (on ? 1.08 : 1));
+        r.btnImg.setAlpha(on ? 1 : .88);
+      }
       if (r.glow) r.glow.setVisible(on);
-      r.flames?.forEach(f=>f.setVisible(on));
-      if (r.arrowL) r.arrowL.setVisible(on);
+            if (r.arrowL) r.arrowL.setVisible(on);
       if (r.arrowR) r.arrowR.setVisible(on);
       if (r.label) {
         r.label.setColor(on ? "#ffffff" : this.items[i].locked ? "#c7d0df" : "#eef4ff");
@@ -467,7 +462,7 @@ export class TitleScene extends Phaser.Scene {
       });
     safe("musica Title", () => playTrack("assets/musica-start-v135.mp3"));
     safe("logo Title", () => logoOrText(this, W/2, 96, 460));
-    v2img(this, W/2, 604, "placca-menu", 790, 58, 6) || codePlate(this, W/2, 604, 760, 42, { accent: 0x35e6ff }).setDepth(6);
+    v2img(this, W/2, 604, "placca-menu-clean", 790, 58, 6) || codePlate(this, W/2, 604, 760, 42, { accent: 0x35e6ff }).setDepth(6);
     this.descText = this.add.text(W/2, 604, "", { fontFamily: FONT_UI,
       fontSize: "20px", fontStyle: "bold", color: "#ffffff", align: "center",
       wordWrap: { width: 700 }, stroke:"#000", strokeThickness:4 })
@@ -614,8 +609,7 @@ export class TitleScene extends Phaser.Scene {
     this.optRows.forEach((r, i) => {
       const on = i === this.optCursor;
       if (r.glow) r.glow.setVisible(on);
-      r.flames?.forEach(f=>f.setVisible(on));
-      r.text.setText(this.optRowsData[i].label());
+            r.text.setText(this.optRowsData[i].label());
       r.text.setColor(on ? "#ffffff" : "#c9d2e0");
       r.text.setScale(on ? 1.05 : 1);
     });
@@ -685,7 +679,7 @@ export class SelectScene extends Phaser.Scene {
   }
   drawStat(g, x, y, frac, color) {
     g.clear();
-    const w = 340, seg = 12, gap = 3, sw = (w - gap * (seg - 1)) / seg;
+    const w = 306, seg = 12, gap = 3, sw = (w - gap * (seg - 1)) / seg;
     const lit = Math.round(Math.max(0, Math.min(1, frac)) * seg);
     for (let i = 0; i < seg; i++) {
       g.fillStyle(i < lit ? color : 0x1c2434, 1);
@@ -709,8 +703,8 @@ export class SelectScene extends Phaser.Scene {
 
     // Hero vero a sinistra in cornice pulita (layout SFV del concept).
     this.add.rectangle(258,360,392,488,0x070a16,.88).setDepth(3);
-    this.heroFrame = v2img(this, 258, 360, "cornice-hero", 430, 500, 6);
-    this.heroImg = fitImage(this, 258, 352, "hero-" + CHARS[0].id, 372, 452) ||
+    this.heroFrame = v2img(this, 258, 360, "cornice-hero-clean", 430, 500, 6);
+    this.heroImg = fitImage(this, 258, 348, "hero-" + CHARS[0].id, 336, 428) ||
       this.add.image(258, 352, "portrait-" + CHARS[0].id);
     if (this.heroImg) this.heroImg.setDepth(5);
     v2img(this, 112, 132, this.step ? "tag-p2" : "tag-p1", 120, 56, 9);
@@ -723,7 +717,7 @@ export class SelectScene extends Phaser.Scene {
       .setOrigin(.5).setDepth(8);
 
     // Scheda statistiche a destra, barre segmentate a codice.
-    const schedaImg = v2img(this, 900, 272, "scheda", 620, 485, 4);
+    const schedaImg = v2img(this, 900, 252, "scheda-clean", 620, 408, 4);
     if (!schedaImg) {
       codePlate(this, 680, 126, 190, 42, { selected: true, accent: 0xffd21f }).setDepth(4);
       this.add.text(680, 126, "SCHEDA", { fontFamily: FONT, fontSize: "25px", fontStyle: "italic",
@@ -736,11 +730,10 @@ export class SelectScene extends Phaser.Scene {
       this.statLabels.push(this.add.text(1162, y, lab, { fontFamily: FONT_UI,
         fontSize: "18px", fontStyle: "bold", color: "#ffffff",
         stroke:"#000", strokeThickness:3 }).setOrigin(0,.5).setDepth(6));
-      const cover=this.add.rectangle(982,y,352,34,0x111827,1).setDepth(5);
       const g = this.add.graphics().setDepth(6);
-      this.statBars.push({ g, x: 812, y, color: statColors[j] });
+      this.statBars.push({ g, x: 828, y, color: statColors[j] });
     });
-    this.specialText = this.add.text(640, 466, "", { fontFamily: FONT_UI,
+    this.specialText = this.add.text(640, 452, "", { fontFamily: FONT_UI,
       fontSize: "20px", fontStyle: "bold", color: "#ffe45c",
       stroke:"#000", strokeThickness:4, wordWrap: { width: 560 } })
       .setOrigin(0,.5).setDepth(5);
@@ -758,15 +751,15 @@ export class SelectScene extends Phaser.Scene {
       }
       const bg = this.add.rectangle(x, y, 100, 132, 0x0b101d, .97)
         .setInteractive({ useHandCursor: true }).setDepth(4);
-      const img = this.add.image(x, y - 18, "portrait-" + c.id, "menu-thumb")
-        .setDisplaySize(92, 100).setDepth(5);
+      const img = this.add.image(x, y - 20, "portrait-" + c.id, "menu-thumb")
+        .setDisplaySize(88, 104).setDepth(5);
       if (locked) img.setTint(0x4a4a58).setAlpha(.55);
       const nameT = this.add.text(x, y + 42, c.name, { fontFamily: FONT, fontSize: "17px",
         fontStyle: "italic", color: "#fff", stroke:"#000", strokeThickness:4 })
         .setOrigin(.5).setDepth(6);
       if (nameT.width > 94) nameT.setScale(94 / nameT.width);
       const frame = this.add.graphics().setDepth(7);
-      const cardImg = v2img(this, x, y, locked ? "card-locked" : "card-normale", 112, 150, 6);
+      const cardImg = v2img(this, x, y, locked ? "card-locked-clean" : "card-normale-clean", 112, 150, 6);
       const tag = this.add.text(x - 34, y - 82, "", { fontFamily: FONT, fontSize: "19px",
         color: "#ffffff", backgroundColor: "#d90429", padding: { x: 7, y: 2 },
         stroke: "#000", strokeThickness: 3 }).setOrigin(.5).setDepth(8).setVisible(false);
@@ -811,8 +804,8 @@ export class SelectScene extends Phaser.Scene {
       }
       card.frame.lineStyle(on ? 4 : 2, on ? cursorColor : chosen0 ? 0xff4657 : 0x5a6a82, 1)
         .strokeRect(card.x - 50, card.y - 66, 100, 132);
-      if (card.cardImg && this.textures.exists(on ? (this.step === 1 ? "v2-card-p2" : "v2-card-p1") : "v2-card-normale"))
-        card.cardImg.setTexture(on ? (this.step === 1 ? "v2-card-p2" : "v2-card-p1") : (card.locked ? "v2-card-locked" : "v2-card-normale"))
+      if (card.cardImg && this.textures.exists(on ? (this.step === 1 ? "v2-card-p2-clean" : "v2-card-p1-clean") : "v2-card-normale-clean"))
+        card.cardImg.setTexture(on ? (this.step === 1 ? "v2-card-p2-clean" : "v2-card-p1-clean") : (card.locked ? "v2-card-locked-clean" : "v2-card-normale-clean"))
           .setDisplaySize(on ? 122 : 112, on ? 164 : 150);
       card.tag.setVisible(on || chosen0)
         .setText(on ? cursorTag : (mode === "cpucpu" ? "CPU1" : "P1"));
@@ -822,7 +815,7 @@ export class SelectScene extends Phaser.Scene {
     const heroKey = "hero-" + c.id;
     if (this.heroImg) {
       this.heroImg.setTexture(hasTex(this, heroKey) ? heroKey : "portrait-" + c.id);
-      const k = Math.min(372 / this.heroImg.width, 452 / this.heroImg.height);
+      const k = Math.min(336 / this.heroImg.width, 428 / this.heroImg.height);
       this.heroImg.setDisplaySize(this.heroImg.width * k, this.heroImg.height * k);
       this.heroImg.setFlipX(this.step === 1);
       if (locked) this.heroImg.setTint(0x55555f).setAlpha(.55);
@@ -1120,16 +1113,17 @@ export class VersusScene extends Phaser.Scene {
     this.add.text(W/2,52,`${st.name}  •  ${st.sub}`,{fontFamily:FONT,fontSize:"27px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:5}).setOrigin(.5).setDepth(19);
     chosen.forEach((ci, side) => {
       const c = CHARS[ci], x = side === 0 ? 330 : 950;
-      this.add.rectangle(x,368,392,500,0x070a16,.86).setStrokeStyle(3,side?0x35e6ff:0xff2233).setDepth(3);
-      const img = fitImage(this, x, 330, "hero-" + c.id, 380, 460) ||
+      this.add.rectangle(x,368,392,500,0x070a16,.34).setStrokeStyle(3,side?0x35e6ff:0xff2233).setDepth(3);
+      const img = fitImage(this, x, 336, "hero-" + c.id, 348, 438) ||
         this.add.image(x, 322, "portrait-" + c.id);
-      if (!hasTex(this, "hero-" + c.id)) img.setScale(Math.min(360 / img.width, 400 / img.height));
+      if (!hasTex(this, "hero-" + c.id)) img.setScale(Math.min(348 / img.width, 438 / img.height));
+      img.setDepth(5); img.clearTint?.().setAlpha(1);
       if (side === 1) img.setFlipX(true); // P2 guarda verso il centro
       v2img(this, side === 0 ? 150 : W - 150, 92, side === 0 ? "tag-p1" : "tag-p2", 170, 80, 20);
       codePlate(this,x,552,360,52,{selected:side===0,accent:side?0x35e6ff:0xffd21f}).setDepth(18);
       const nameT=this.add.text(x,552,c.name.toUpperCase(),{fontFamily:FONT,fontSize:"32px",fontStyle:"italic",color:"#fff",stroke:"#000",strokeThickness:5}).setOrigin(.5).setDepth(19);
       if(nameT.width>320)nameT.setScale(320/nameT.width);
-      this.add.text(x, 606, `“${c.quote}”`, { fontFamily: FONT_UI, fontSize: "20px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.92)", padding:{x:12,y:5},
+      this.add.text(x, 612, `“${c.quote}”`, { fontFamily: FONT_UI, fontSize: "20px", color: "#ffffff", stroke:"#000", strokeThickness:4, backgroundColor:"rgba(5,5,12,.92)", padding:{x:12,y:5},
         wordWrap: { width: 370 }, align: "center" }).setOrigin(.5);
     });
     const vsGlow=this.add.graphics().setDepth(19);

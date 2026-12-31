@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.2.0";
-import { Match } from "../game/match.js?v=2.2.0";
-import { aiInput } from "../game/ai.js?v=2.2.0";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.2.0";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.2.0";
-import { pingpongIndex, breath } from "../game/anim.js?v=2.2.0";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=2.3.0";
+import { Match } from "../game/match.js?v=2.3.0";
+import { aiInput } from "../game/ai.js?v=2.3.0";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=2.3.0";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=2.3.0";
+import { pingpongIndex, breath } from "../game/anim.js?v=2.3.0";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.2.0";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=2.3.0";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -600,14 +600,14 @@ export class FightScene extends Phaser.Scene {
   buildHud() {
     const veil = this.add.graphics().setDepth(54);
     veil.fillStyle(0x05050f,.42).fillRect(0,0,W,164);
-    veil.fillStyle(0x05050f,.40).fillRect(0,H-124,W,124);
+    veil.fillStyle(0x05050f,.16).fillRect(0,H-96,W,96);
     this.hudStatic = this.add.graphics().setDepth(55);
     this.hud = this.add.graphics().setDepth(57);
-    // Elementi suoi puliti e speculari (v2.2, tools/build_hud_v22.py):
+    // Elementi suoi puliti e speculari (v2.3, tools/build_hud_v22.py):
     // nessuna etichetta incorporata, P2 e' lo specchio vero di P1 e le
     // scritte le mette il codice una sola volta, dritte. Niente coperture.
-    this.hudImg(342, 58, "v2-health-p1-clean", 540, 117, 55);
-    this.hudImg(W - 342, 58, "v2-health-p2-v22", 540, 117, 55);
+    this.hudImg(342, 50, "v2-health-p1-v23", 540, 92, 55);
+    this.hudImg(W - 342, 50, "v2-health-p2-v23", 540, 92, 55);
     this.hudImg(W/2, 58, "v2-timer", 126, 136, 56);
     this.hudImg(232, 147, "v2-stun-clean", 230, 23, 55);
     this.hudImg(452, 147, "v2-guard-clean", 230, 23, 55);
@@ -617,10 +617,10 @@ export class FightScene extends Phaser.Scene {
     this.hudImg(W - 268, 666, "v2-super-clean", 400, 35, 55)?.setFlipX(true);
     this.dangerImgs = [0,1].map(i => this.hudImg(i===0?210:W-210, 196, "v2-danger", 220, 84, 58)?.setVisible(false));
     this.starImgs = [0,1].map(i => [0,1].map(k =>
-      this.hudImg(i===0?452+k*38:W-452-k*38, 88, "v2-stella", 34, 33, 58)?.setAlpha(.25)));
+      this.hudImg(i===0?452+k*38:W-452-k*38, 92, "v2-stella", 34, 33, 58)?.setAlpha(.25)));
     this.announceImg = this.add.image(W/2, 300, "v2-fight").setDepth(60).setVisible(false);
     this.comboImgs = [0,1].map(i => {
-      const img = this.hudImg(i===0?205:W-205, 252, "v2-combo-hits-clean", 190, 156, 58);
+      const img = this.hudImg(i===0?188:W-188, 252, "v2-combo-hits-v23", 150, 154, 58);
       if (img) img.setVisible(false); // mai specchiare testo HITS/COUNTER
       return img;
     });
@@ -641,7 +641,7 @@ export class FightScene extends Phaser.Scene {
       if(!this.hudTex(key)) return null;
       const tex=this.textures.get(key);
       const img=this.add.image(cx,cy,key,tex.has("hud")?"hud":undefined)
-        .setDisplaySize(76,76).setDepth(57);
+        .setDisplaySize(72,78).setDepth(57);
       if(i===1) img.setFlipX(true);
       if(this.make?.graphics){
         const maskG=this.make.graphics({},false);
@@ -649,13 +649,13 @@ export class FightScene extends Phaser.Scene {
         img.setMask(maskG.createGeometryMask());
       }
       this.hudImg(cx, cy, i===0?"v2-volto-p1-clean":"v2-volto-p2-clean", 118, 120, 58);
-      const tag=this.hudText(cx,14,i===0?"P1":"P2",{fontFamily:FONT,fontSize:"19px",
+      const tag=this.hudText(cx,16,i===0?"P1":"P2",{fontFamily:FONT,fontSize:"19px",
         color:"#fff",backgroundColor:i===0?"#d90429":"#0077b6",padding:{x:8,y:2},
         stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
       return img;
     });
     this.nameTexts=[0,1].map(i=>{
-      const t=this.hudText(i===0?126:W-126,88,CHARS[this.chosen[i]].name.toUpperCase(),{
+      const t=this.hudText(i===0?126:W-126,92,CHARS[this.chosen[i]].name.toUpperCase(),{
         fontFamily:FONT,fontSize:"24px",fontStyle:"italic",color:"#fff",
         stroke:i===0?"#8f0a18":"#075985",strokeThickness:5})
         .setOrigin(i===0?0:1,.5).setDepth(59);
@@ -663,22 +663,22 @@ export class FightScene extends Phaser.Scene {
       return t;
     });
     this.roundTexts=[0,1].map(i=>[0,1].map(k=>
-      this.hudText(i===0?452+k*38:W-452-k*38,88,"★",{fontFamily:FONT,fontSize:"30px",
+      this.hudText(i===0?452+k*38:W-452-k*38,92,"★",{fontFamily:FONT,fontSize:"30px",
         color:"#5a6274",stroke:"#000",strokeThickness:4}).setOrigin(.5).setDepth(59)));
     for(const i of [0,1]){
-      this.hudText(i===0?232:W-232,126,"STUN",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
+      this.hudText(i===0?232:W-232,126,"STUN",{fontFamily:FONT_UI,fontSize:"17px",fontStyle:"bold",
         color:"#ffe45c",stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
-      this.hudText(i===0?452:W-452,126,"GUARD",{fontFamily:FONT_UI,fontSize:"15px",fontStyle:"bold",
+      this.hudText(i===0?452:W-452,126,"GUARD",{fontFamily:FONT_UI,fontSize:"17px",fontStyle:"bold",
         color:"#7ee7ff",stroke:"#000",strokeThickness:3}).setOrigin(.5).setDepth(59);
     }
     this.timerText=this.hudText(W/2,60,"60",{fontFamily:FONT,fontSize:"42px",color:"#fff",
       stroke:"#5a2a00",strokeThickness:7}).setOrigin(.5).setDepth(59);
-    this.superLabels=[0,1].map(i=>this.hudText(i===0?92:W-92,626,
-      (i===0?"P1":"P2")+" SUPER",{fontFamily:FONT,fontSize:"22px",fontStyle:"italic",
-      color:i===0?"#ffb3ba":"#9fdcff",stroke:"#000",strokeThickness:4})
+    this.superLabels=[0,1].map(i=>this.hudText(i===0?92:W-92,622,
+      (i===0?"P1":"P2")+" SUPER",{fontFamily:FONT,fontSize:"24px",fontStyle:"italic",
+      color:i===0?"#ffd7dc":"#c9f1ff",stroke:"#000",strokeThickness:4})
       .setOrigin(i===0?0:1,.5).setDepth(59));
-    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?438:W-438,626,"MAX",{
-      fontFamily:FONT,fontSize:"24px",fontStyle:"italic",color:"#5a6274",
+    this.superMaxTexts=[0,1].map(i=>this.hudText(i===0?438:W-438,622,"MAX",{
+      fontFamily:FONT,fontSize:"26px",fontStyle:"italic",color:"#aeb9ca",
       stroke:"#000",strokeThickness:4}).setOrigin(i===0?1:0,.5).setDepth(59));
     this.comboTexts=[0,1].map(i=>this.hudText(i===0?72:W-72,232,"",{
       fontFamily:FONT,fontSize:"52px",fontStyle:"italic",color:"#7ee7ff",
@@ -704,13 +704,21 @@ export class FightScene extends Phaser.Scene {
       .setOrigin(0,0).setDepth(58).setVisible(this.mode==="training");
     this.hitboxG=this.add.graphics().setDepth(38);
     this.pauseDim=this.add.rectangle(W/2,H/2,W,H,0x050418,.66).setDepth(69).setVisible(false);
-    this.pausePanel=this.add.rectangle(W/2,H/2,560,300,0x070a16,.94)
-      .setStrokeStyle(3,0x00d8ff).setDepth(69).setVisible(false);
+    this.pausePanel=this.add.graphics().setDepth(69).setVisible(false);
+    { const g=this.pausePanel, x=W/2, y=H/2, w=520, h=270;
+      const pts=[{x:x-w/2+34,y:y-h/2},{x:x+w/2,y:y-h/2},{x:x+w/2-34,y:y+h/2},{x:x-w/2,y:y+h/2}];
+      g.fillStyle(0x000000,.5).fillPoints(pts.map(q=>({x:q.x+6,y:q.y+8})),true);
+      g.fillStyle(0x120812,.97).fillPoints(pts,true);
+      g.lineStyle(4,0xff2233,1); pts.forEach((q,k)=>{const n=pts[(k+1)%4];g.lineBetween(q.x,q.y,n.x,n.y);});
+      g.lineStyle(2,0xffd21f,.95).lineBetween(x-w/2+42,y-h/2+8,x+w/2-12,y-h/2+8);
+      g.lineStyle(3,0xffd21f,.9).lineBetween(x-w/2+18,y+h/2-8,x+w/2-42,y+h/2-8); }
     this.pauseLogo=this.textures.exists("logo-brawlers")
-      ? this.add.image(W/2,H/2-92,"logo-brawlers").setDepth(70).setVisible(false):null;
-    if(this.pauseLogo) this.pauseLogo.setScale(300/this.pauseLogo.width);
-    this.pauseText=this.add.text(W/2,H/2+52,"PAUSA",{fontFamily:FONT,fontSize:"64px",
+      ? this.add.image(W/2,H/2-78,"logo-brawlers").setDepth(70).setVisible(false):null;
+    if(this.pauseLogo) this.pauseLogo.setScale(270/this.pauseLogo.width);
+    this.pauseText=this.add.text(W/2,H/2+42,"PAUSA",{fontFamily:FONT,fontSize:"64px",
       fontStyle:"italic",color:"#fff",stroke:"#8f0a18",strokeThickness:8})
+      .setOrigin(.5).setDepth(70).setVisible(false);
+    this.pauseHint=this.add.text(W/2,H/2+104,"P / INVIO: RIPRENDI  •  Q: MENU",{fontFamily:FONT_UI,fontSize:"19px",fontStyle:"bold",color:"#ffe45c",stroke:"#000",strokeThickness:4})
       .setOrigin(.5).setDepth(70).setVisible(false);
   }
   segBar(g,x,y,w,h,frac,colors,reverse=false,segments=14){
@@ -809,7 +817,7 @@ export class FightScene extends Phaser.Scene {
       const sx=i===0?118:W-118-300;
       this.segBar(g,sx,653,300,26,enFrac,full?[0xffd21f,0xff7a00]:[0x35e6ff,0x1683ff,0xffb020],i===1,4);
       this.superLabels[i].setText((i===0?"P1":"P2")+" SUPER").setColor(full?"#ffb020":(i===0?"#ffb3ba":"#9fdcff"));
-      this.superMaxTexts[i].setColor(full?"#ffd21f":"#5a6274").setScale(full?1+.06*Math.sin(this.match.time*8):1);
+      this.superMaxTexts[i].setColor(full?"#ffd21f":"#aeb9ca").setScale(full?1+.06*Math.sin(this.match.time*8):1);
       if(full&&!this.superFull[i])this.tweens.add({targets:this.superMaxTexts[i],scale:1.35,duration:150,yoyo:true,ease:"Back.easeOut"});
       this.superFull[i]=full;
       const combo=this.match.combo[i];
@@ -897,7 +905,7 @@ export class FightScene extends Phaser.Scene {
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=2.2.0";
+      vid.src = (src || this.stage?.video || "") + "?v=2.3.0";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
@@ -1016,7 +1024,7 @@ export class FightScene extends Phaser.Scene {
   }
   setPaused(on) {
     this.paused = on;
-    this.pauseText.setVisible(on); this.pauseDim.setVisible(on); this.pausePanel?.setVisible(on); this.pauseLogo?.setVisible(on);
+    this.pauseText.setVisible(on); this.pauseDim.setVisible(on); this.pausePanel?.setVisible(on); this.pauseLogo?.setVisible(on); this.pauseHint?.setVisible(on);
     if (on) { pauseBgm(); this.tweens.pauseAll(); this.pauseStageVideo(); }
     else { resumeBgm(); this.tweens.resumeAll(); this.resumeStageVideo(); }
   }
