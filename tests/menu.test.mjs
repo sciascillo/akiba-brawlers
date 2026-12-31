@@ -21,7 +21,7 @@ check("niente maschere geometriche sulle card stage",
 check("card stage usa frame card", menu.includes('"stage-" + st.id, "card"'));
 check("frame card stage registrato lazy (loader)",
   loader.includes('tex.add("card"') && menu.includes("registerStageCard"));
-check("PRESS START prima del menu",
+check("niente schermata Intro slop (Boot va diretto a Title)",
   !menu.includes("IntroScene") && !menu.includes("intro-aislop") &&
   !loader.includes("intro-aislop"));
 check("sito: logo unico nella hero, niente duplicato in topbar",
@@ -45,7 +45,7 @@ check("guardia doppia conferma Select/StageSelect",
 // così il browser non tiene moduli vecchi dopo una pubblicazione.
 check("index carica main.js e phaser con ?v=" + v,
   index.includes(`src/main.js?v=${v}`) && index.includes(`lib/phaser.min.js?v=${v}`));
-check("versione in pagina allineata", index.includes("v2"));
+check("versione in pagina allineata", index.includes("v" + v));
 for (const f of ["src/main.js", "src/input.js", "src/combat.js", "src/game/ai.js",
   "src/game/match.js", "src/loader.js", "src/scenes/BootScene.js", "src/scenes/MenuScenes.js",
   "src/scenes/FightScene.js"]) {
@@ -81,23 +81,24 @@ for (const id of ["sciascillo","bass","zechs","momo","enigmimmo"]) {
   check(`hero a figura intera ${id}.webp trasparente/leggero`,
     buf.subarray(0, 4).toString() === "RIFF" && buf.length > 30000 && buf.length < 120000);
 }
-check("hero vero dinamico in selezione SFV secondo cursore",
-  menu.includes('"hero-" + c.id') && menu.includes("this.heroImg.setTexture") &&
-  menu.includes("SCHEDA") && menu.includes("drawStat"));
+check("hero dinamici in selezione secondo cursore/avversario",
+  menu.includes('"hero-" + c.id') && menu.includes("setPanel(this.leftPanel, this.cursor") &&
+  menu.includes("setPanel(this.rightPanel, this.cursor"));
 check("Boot leggero: niente sprite/atlas/HUD/sheet in preload iniziale",
   boot.includes("queueBootAssets") && !boot.includes("assets/sprites") &&
   !boot.includes("assets/hud") && !boot.includes("assets/sheets"));
-for (const label of ["ARCADE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
-  "CPU VS CPU", "OPTIONS",
-  "SELEZIONE PERSONAGGIO", "VITA", "POTENZA", "VELOCITA'", "SALTO"])
+for (const label of ["ARCADE MODE", "VERSUS CPU", "2 GIOCATORI", "TRAINING",
+  "CPU VS CPU", "ONLINE BATTLE", "CHALLENGES", "OPTIONS", "EXIT GAME",
+  "SCEGLI IL LOTTATORE", "VITA", "POTENZA", "VELOCITA'", "SALTO",
+  "menu-btn-confirm", "menu-btn-back", "menu-badge-locked", "menu-badge-in-arrivo"])
   check(`menu contiene ${label}`, menu.includes(label));
-check("menu principale 6 placche concept in colonna centrale",
-  menu.includes("columns: 1") && !menu.includes("columns: 2") &&
-  menu.includes("drawCodePlate") && menu.includes("liveAkihabaraBg"));
-check("selezione SFV: hero sx, scheda, card volti, passo avversario",
-  menu.includes("cornice-hero-clean") && menu.includes('v2img(this, 900, 252, "scheda-clean", 620, 408') &&
+check("online/challenges bloccati nel menu principale centrale",
+  (menu.match(/locked:true/g) || []).length === 2 && menu.includes("IN ARRIVO") &&
+  menu.includes("columns: 1") && !menu.includes("columns: 2"));
+check("selezione: pannelli P1/P2, griglia e passo avversario",
+  menu.includes("sidePanel(178") && menu.includes("sidePanel(1102") &&
   menu.includes('this.scene.start("Select", { step: 1 })'));
-check("card selezione primo piano volto faceCrop v2",
+check("card selezione primo piano volto faceCrop v1.36",
   (read("src/data.js").match(/faceCrop:\{x:/g) || []).length === 6 &&
   loader.includes("c.faceCrop") && menu.includes("c.faceCrop"));
 check("voce scegli-eroe solo step0", menu.includes('if (this.step === 0) voice("scegli-eroe")'));
@@ -131,7 +132,7 @@ class Obj {
   setFlipX() { return this; } setTint() { return this; } clearTint() { return this; }
   setAngle(a) { this.angle = a; return this; } setTintFill() { return this; }
   setStrokeStyle() { return this; } setFillStyle() { return this; }
-  fillStyle(){return this;} fillPoints(){return this;} strokePoints(){return this;} lineStyle(){return this;} lineBetween(){return this;} fillTriangle(){return this;} clear(){return this;} fillRect(){return this;} strokeRect(){return this;} fillCircle(){return this;} fillGradientStyle(){return this;} setBackgroundColor(){return this;}
+  fillStyle(){return this;} fillPoints(){return this;} strokePoints(){return this;} lineStyle(){return this;} lineBetween(){return this;} fillTriangle(){return this;}
   setInteractive() { return this; } setColor() { return this; }
   setText(t) { this.text = t; this.width = t.length * 10; return this; }
   setTexture(k) { this.key = k; this.texture = { key: k }; return this; }
@@ -165,37 +166,44 @@ class SceneStub {
 globalThis.Phaser = { Scene: SceneStub, Geom: { Rectangle: class { static Contains(){} } } };
 const scenes = await import("../src/scenes/MenuScenes.js");
 
-check("TITLE_MODES: 6 voci concept in colonna centrale",
+check("TITLE_MODES: 9 voci mockup in colonna centrale",
   scenes.TITLE_MODES.map(m => m.label).join("|") ===
-  "ARCADE|VERSUS CPU|2 GIOCATORI|CPU VS CPU|TRAINING|OPTIONS");
-check("TITLE_MODES: nessuna voce bloccata/inventata",
-  scenes.TITLE_MODES.every(m => !m.locked));
+  "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|ONLINE BATTLE|CHALLENGES|OPTIONS|EXIT GAME");
+check("TITLE_MODES: online/challenges bloccate",
+  scenes.TITLE_MODES.filter(m => m.locked).map(m => m.mode).join() === "online,challenges");
 check("VERSUS_MODES: cpu/2p/cpucpu reali",
   scenes.VERSUS_MODES.map(m => m.mode).join() === "cpu,2p,cpucpu");
 
 const title = new scenes.TitleScene(); title.create();
-check("Title crea menu centrale 6 placche + descrizione", title.menu.rows.length === 6 &&
-  title.descText.text.includes("mirror") && title.menu.rows.every((r, i) => r.cy === 232 + i * 56) &&
+check("Title crea menu centrale 9 voci testo + descrizione", title.menu.rows.length === 9 &&
+  title.descText.text.includes("mirror") && title.menu.rows.every((r, i) => r.cy === 240 + i * 41) &&
   title.menu.rows.map(r => r.label?.text).join("|") ===
-  "ARCADE|VERSUS CPU|2 GIOCATORI|CPU VS CPU|TRAINING|OPTIONS");
-check("Title placche a codice, selezionata rossa con fulmini",
-  menu.includes("drawCodePlate") && menu.includes("0xc40f27") &&
-  menu.includes("bolts: true") && menu.includes("liveAkihabaraBg(this)"));
+  "ARCADE MODE|VERSUS CPU|TRAINING|2 GIOCATORI|CPU VS CPU|ONLINE BATTLE|CHALLENGES|OPTIONS|EXIT GAME");
+check("Title pannello quasi opaco, voci Bangers leggibili, selezione evidente",
+  menu.includes("textOnly: true") && menu.includes("0x05070f, .86") &&
+  menu.includes("glassPanel(this, W/2, 404, 560, 392, 0xff2233, .80)") &&
+  menu.includes("on ? 0xc40f27") && menu.includes("0x0d1830, .94") && menu.includes("depth: 12") &&
+  !menu.includes("glassPanel(this,W/2,430,560,430,0xff2233,.86)"));
 check("Title descrizione e istruzioni complete non tagliate",
-  menu.includes("codePlate(this, W/2, 604, 760, 42") &&
-  menu.includes("wordWrap: { width: 700 }") &&
+  menu.includes("this.add.rectangle(W/2, 634, 920, 40, 0x05070f, .98)") &&
+  menu.includes("wordWrap: { width: 880 }") &&
+  menu.includes("this.add.rectangle(W/2, 692, W, 56, 0x05050c, 1)") &&
   menu.includes("Frecce scegli"));
-title.menu.setCursor(2); title.menu.confirm();
+title.menu.setCursor(3); title.menu.confirm();
 check("2 GIOCATORI diretto -> Select", title.started === "Select" &&
   title.registry.get("mode") === "2p");
 const title2 = new scenes.TitleScene(); title2.create();
 title2.menu.setCursor(5); title2.menu.confirm();
+check("ONLINE BATTLE bloccata non confermabile",
+  !title2.started && !title2.menu.confirmed && title2.lockMsg.text.includes("IN ARRIVO"));
+title2.menu.setCursor(7); title2.menu.confirm();
 check("OPTIONS apre pannello e menu resta riusabile",
   title2.optionsOpen && !title2.menu.confirmed);
 title2.optCursor = 1; title2.confirmOption(); title2.closeOptions();
 check("OPTIONS chiudibile (audio/difficoltà/schermo intero presenti)",
   !title2.optionsOpen && title2.optRows.length === 4);
-check("OPTIONS non avvia scene", !title2.started);
+title2.menu.setCursor(8); title2.menu.confirm();
+check("EXIT GAME riavvia il menu principale (niente Intro)", title2.restarted === true && !title2.started);
 
 const sel = new scenes.SelectScene(); sel.init({ step: 0 }); sel.create();
 check("Select step0: 6 card, tutte sbloccate",

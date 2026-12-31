@@ -1,4 +1,4 @@
-// Caricamento a gruppi v2: Boot leggero, lazy per schermata,
+// Caricamento a gruppi v1.36: Boot leggero, lazy per schermata,
 // mirror/bloccati/legacy solo quando servono, overlay con percentuale.
 import assert from "node:assert";
 import { readFileSync, statSync } from "node:fs";
@@ -39,17 +39,21 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   const s = stubScene();
   const count = queueBootAssets(s);
   const total = bytes(s);
-  check("Boot accoda logo + poster Akihabara + placche sue", count === s.queued.length && count === 18 && !keys(s).includes("intro"));
-  check(`Boot essenziale v2 senza personaggi (misurati ${(total / 1048576).toFixed(2)} MB)`,
-    total > 100_000 && total < 2_500_000);
+  check("Boot accoda solo asset menu essenziale", count === s.queued.length && count === 18 && !keys(s).includes("intro"));
+  check(`Boot essenziale <1,2 MB con 6 hero rotazione (misurati ${(total / 1048576).toFixed(2)} MB, prima ~2,4 MB)`,
+    total > 400_000 && total < 1_200_000);
   check("Boot niente sheet/legacy/HUD/annunci/speciali/occhi",
     !keys(s).some(k => /^(sheet-|sprites|atlas|hud-|ann-|spec-|eyes-)/.test(k)));
-  check("Boot v2 poster Akihabara live, logo title incluso",
-    keys(s).includes("stage-akihabara") && keys(s).includes("logo-brawlers"));
-  check("Boot v2 niente personaggi nel menu/start",
-    !keys(s).some(k => k.startsWith("hero-") || k.startsWith("portrait-")));
-  check("Boot placche sue dalle sheet, niente vecchie menu-",
-    keys(s).includes("v2-btn-arcade") && keys(s).includes("v2-placca-selezionata-clean") && !keys(s).includes("menu-flame"));
+  check("Boot niente stage/decorazioni che bloccano il menu, logo title incluso",
+    !keys(s).some(k => k.startsWith("stage-")) && keys(s).includes("logo-brawlers") &&
+    s.queued.some(([k, u]) => k === "logo-brawlers" && u === "assets/menu/logo-brawlers.webp") &&
+    !keys(s).some(k => k.startsWith("stage-")));
+  check("Boot hero tutti e 6 per rotazione title, niente ritratti",
+    keys(s).filter(k => k.startsWith("hero-")).length === 6 && !keys(s).some(k => k.startsWith("portrait-")));
+  check("Boot 9 bottoni centrali forniti/migliorati + sfondo menu WebP",
+    keys(s).includes("menu-menu-bg") && keys(s).includes("menu-btn-main-arcade") &&
+    keys(s).includes("menu-btn-main-versus-cpu") && keys(s).includes("menu-btn-main-exit") &&
+    keys(s).filter(k => k.startsWith("menu-btn-main-")).length === 9);
 }
 
 /* Select: ritratti tutti (visibili), sheet di nessuno. */
@@ -60,7 +64,8 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     keys(s).filter(k => k.startsWith("portrait-")).length === 6);
   check("Select niente sheet personaggi bloccati", !keys(s).some(k => k.startsWith("sheet-")));
   check("Select hero tutti e 6 inclusi bloccati scuri",
-    keys(s).filter(k => k.startsWith("hero-")).length === 6);
+    keys(s).filter(k => k.startsWith("hero-")).length === 6 &&
+    keys(s).includes("menu-select-bg"));
 }
 
 /* StageSelect: poster card dei 4 stage reali, niente extra/video. */
@@ -82,7 +87,8 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
 /* Versus/Fight sciascillo vs Bass su Akihabara. */
 {
   // Ritratti/poster/placche già in cache da Boot/Select/StageSelect.
-  const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara"]);
+  const s = stubScene(["portrait-sciascillo", "portrait-bass", "stage-akihabara",
+    "menu-btn-start", "menu-plate-main", "menu-plate-wide", "menu-flame"]);
   queueVersusAssets(s, [0, 1], 0);
   const ks = keys(s);
   check("Versus prepara sheet soli lottatori scelti",
@@ -95,12 +101,12 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
     !ks.includes("spec-zaku") && !ks.includes("spec-renault-ft") && !ks.includes("spec-lettera"));
   check("Versus Akihabara, poster già in cache (dedup)",
     !ks.includes("stage-akihabara"));
-  check("HUD v2 suo caricato in Versus, niente vecchi hud-/ann-",
-    ks.includes("v2-health-p1-v23") && ks.includes("v2-fight") &&
-    !ks.some(k => k.startsWith("hud-") || k.startsWith("ann-")));
+  check("HUD fight senza ready/you-win/player", ks.includes("hud-health-p1") &&
+    !ks.includes("hud-ready") && !ks.includes("hud-you-win") && !ks.includes("hud-player1"));
+  check("annunci vecchi solo ann-vs", ks.filter(k => k.startsWith("ann-")).join() === "ann-vs");
   const total = bytes(s);
   check(`Versus+Fight sciascillo/Bass ~8,0 MB con fx+fg parallax (misurati ${(total / 1048576).toFixed(2)} MB)`,
-    total > 5_500_000 && total < 8_700_000);
+    total > 7_500_000 && total < 8_700_000);
   // Dedup: secondo giro (Fight dopo Versus) zero file.
   const again = queueFightAssets(s, [0, 1], 0);
   check("Fight dopo Versus: dedup, zero attese", again === 0);
@@ -208,19 +214,19 @@ const bytes = scene => scene.queued.reduce((sum, [, url]) => {
   check("overlay sempre vivo: secondi, ricarica 8s, scadenza Boot 7s",
     index.includes("secs >= 8") && index.includes("location.reload()") &&
     LOAD_WATCHDOG_MS === 8000 && loader.includes("onDeadline") &&
-    read("src/scenes/BootScene.js").includes('this.leaveBoot("Start")'));
+    read("src/scenes/BootScene.js").includes('this.leaveBoot("Title")'));
   check("timeout per file e parallelismo moderato",
     main.includes("timeout: 8000") && main.includes("maxParallelDownloads: 6"));
   check("voci annunciatore lazy, niente metadata in competizione",
     read("src/audio.js").includes("function voiceEl") &&
     !read("src/audio.js").includes('a.preload = "metadata"; a.volume = .9'));
-  check("versione 2.3.0 ovunque",
-    JSON.parse(read("package.json")).version === "2.3.0" &&
-    index.includes("v2") && !index.includes("v1.2.8") &&
-    index.includes("lib/phaser.min.js?v=2.3.0") &&
-    index.includes("src/main.js?v=2.3.0"));
-  check("nome senza Alpha e og:image social v2",
-    index.includes("<title>Akiba Brawlers — v2.3</title>") &&
+  check("versione 1.36 ovunque",
+    JSON.parse(read("package.json")).version === "1.36" &&
+    index.includes("v1.36") && !index.includes("v1.2.8") &&
+    index.includes("lib/phaser.min.js?v=1.36") &&
+    index.includes("src/main.js?v=1.36"));
+  check("nome senza Alpha e og:image social v1.36",
+    index.includes("<title>Akiba Brawlers — v1.36</title>") &&
     !index.includes("Akiba Brawlers Alpha") && !index.includes(">ALPHA<") &&
     index.includes("assets/menu/social-preview.png") &&
     read("README.md").includes("assets/menu/logo-animato.gif") &&

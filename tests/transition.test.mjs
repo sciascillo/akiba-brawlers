@@ -34,7 +34,7 @@ class FakeVideo {
   remove() { this.removed = true; }
 }
 globalThis.document = {
-  hidden: false, addEventListener() {}, removeEventListener() {}, querySelectorAll: () => [],
+  hidden: false, addEventListener() {}, removeEventListener() {},
   createElement: () => { if (failCreateVideo) throw new Error("createElement video esploso"); return new FakeVideo(); },
 };
 Object.defineProperty(globalThis, "navigator", { value: { getGamepads: () => [] } });
@@ -82,7 +82,7 @@ class Obj {
   strokeCircle() { return this; } fillRoundedRect() { return this; }
   strokeRoundedRect() { return this; } beginPath() { return this; }
   arc() { return this; } strokePath() { return this; }
-  fillPoints() { return this; } lineBetween() { return this; } fillTriangle() { return this; } setStroke() { return this; } setFontSize() { return this; } setBackgroundColor() { return this; } setShadow() { return this; }
+  fillPoints() { return this; } lineBetween() { return this; }
 }
 
 let failAnnVs = false, failMenuAssets = false;
@@ -96,7 +96,7 @@ class Scene {
     this.cameras = { main: { setBackgroundColor() {}, shake() {}, flash() {} } };
     this.add = {
       image: (x, y, k, f) => {
-        if (failAnnVs && k.startsWith("hero-")) throw new Error("hero-vs esploso");
+        if (failAnnVs && k === "ann-vs") throw new Error("ann-vs esploso");
         if (failMenuAssets && (k.startsWith("menu-") || k.startsWith("hero-")))
           throw new Error("asset menu esploso " + k);
         return new Obj("image", x, y, k, f);
@@ -136,7 +136,7 @@ globalThis.Phaser = { Scene, BlendModes: { ADD: 1 },
 
 const menu = await import("../src/scenes/MenuScenes.js");
 const fightMod = await import("../src/scenes/FightScene.js");
-const data = await import("../src/data.js?v=2.3.0");
+const data = await import("../src/data.js?v=1.36");
 const tick = () => new Promise(r => setTimeout(r, 10));
 
 // 0) Niente schermata Intro slop: Boot va diretto a Title.
@@ -146,15 +146,15 @@ check("IntroScene rimossa dal menu", !("IntroScene" in menu));
   const title = new menu.TitleScene();
   title.create(); // sfondo/hero/bottoni esplodono: menu testuale essenziale
   failMenuAssets = false;
-  check("Title asset esplosi: menu 6 voci comunque presente", title.menu.rows.length === 6);
-  title.menu.setCursor(4); title.menu.confirm();
+  check("Title asset esplosi: menu 9 voci comunque presente", title.menu.rows.length === 9);
+  title.menu.setCursor(2); title.menu.confirm();
   check("Title fallback TRAINING confermabile -> Select", title.started === "Select");
 }
 {
   const title = new menu.TitleScene();
   title.create();
   check("Title normale: menu centrale 9 voci, nessun messaggio nessuno-stage",
-    title.menu.rows.length === 6 && !title.lockMsg.text.includes("nessuno stage"));
+    title.menu.rows.length === 9 && !title.lockMsg.text.includes("nessuno stage"));
 }
 // Training con stage su Akihabara (registry=0):
 // Versus/Fight forzano la Training Room.
@@ -196,12 +196,12 @@ check("data condivisa: 4 stage reali, tutti sbloccati",
   check("update Versus dopo leaving è sicuro", versus.started === "Fight");
 }
 
-// 2) Fault injection: hero VS esplode in create DOPO l'armamento timer.
+// 2) Fault injection: ann-vs esplode in create DOPO l'armamento timer.
 //    Prima del fix timer/goFight non esistevano: VS bloccato per sempre.
 {
   failAnnVs = true;
   const versus = new menu.VersusScene();
-  versus.create(); // hero esploso: fallback, VS non si blocca
+  assert.throws(() => versus.create(), /ann-vs/);
   failAnnVs = false;
   check("eccezione asset VS: timer già armato", versus.timers.some(t => t.ms === 2600));
   check("eccezione asset VS: goFight già definito", typeof versus.goFight === "function");
@@ -218,7 +218,7 @@ check("data condivisa: 4 stage reali, tutti sbloccati",
   await tick();
   check("video DOM differito muto loop playsInline",
     !!fight.stageVideo && fight.stageVideo.muted && fight.stageVideo.loop &&
-    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=2.3.0"));
+    fight.stageVideo.playsInline && fight.stageVideo.src.includes("training-room-loop.mp4?v=1.36"));
   check("video DOM playing: opaco, poster/cielo nascosti",
     fight.stageVideo.style.opacity === "1" && !fight.stageImg.visible && !fight.stageSky.visible);
   check("video DOM posizionato su area stage", !!fight.stageVideo.style.width && !!fight.stageVideo.style.left);

@@ -1,4 +1,4 @@
-// v2: pulizia stage, solo i 4 reali con video-loop.
+// v1.36: pulizia stage, solo i 4 reali con video-loop.
 import assert from "node:assert";
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { STAGES, isStageUnlocked, isStageHidden, visibleStageIndexes,
@@ -36,9 +36,9 @@ check("Odaiba - Diver City: video/poster crowd, stage alzato piedi sul selciato"
   STAGES[2].name === "Odaiba - Diver City" &&
   STAGES[2].file === "assets/stages/odaiba-crowd-poster.jpg" &&
   STAGES[2].video === "assets/stages/odaiba-crowd-loop.mp4" &&
-  STAGES[2].groundY === 612 && STAGES[2].stageY === -58 &&
-  STAGES[2].stageZoom === 1.06 &&
-  STAGES[1].groundY === 612 && STAGES[1].stageY === -38 && [STAGES[0], STAGES[3]].every(st => st.groundY === 612 && !st.stageY));
+  STAGES[2].groundY === 676 && STAGES[2].stageY === -50 &&
+  STAGES[2].stageZoom === 1.07 &&
+  [STAGES[0], STAGES[1], STAGES[3]].every(st => st.groundY === 628 && !st.stageY));
 check("Training Room: video/poster, indice 3",
   STAGES[3].name === "Training Room" && trainingStageIdx() === 3 &&
   STAGES[3].file === "assets/stages/training-room-poster.jpg" &&
@@ -76,7 +76,7 @@ check("StageSelect conferma impossibile su bloccato (guardia sicurezza)",
   menu.includes("denied()") && menu.includes("lockMsg"));
 check("niente stage casuale tra tutti (Arcade/menu)",
   !menu.includes("Math.random() * STAGES.length") &&
-  (menu.match(/randomUnlockedStageIdx\(\)/g) || []).length >= 1);
+  (menu.match(/randomUnlockedStageIdx\(\)/g) || []).length >= 2);
 check("Versus risolve stage in sicurezza per modalità",
   menu.includes("stageIdxForMode(this.registry.get(\"mode\")"));
 check("FightScene mai stage invalido in partita",
