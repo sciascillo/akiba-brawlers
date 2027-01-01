@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.36.4";
-import { Match } from "../game/match.js?v=1.36.4";
-import { aiInput } from "../game/ai.js?v=1.36.4";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.36.4";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.36.4";
-import { pingpongIndex, breath } from "../game/anim.js?v=1.36.4";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.36.5";
+import { Match } from "../game/match.js?v=1.36.5";
+import { aiInput } from "../game/ai.js?v=1.36.5";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.36.5";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.36.5";
+import { pingpongIndex, breath } from "../game/anim.js?v=1.36.5";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.36.4";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.36.5";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -161,7 +161,7 @@ export class FightScene extends Phaser.Scene {
     this.stageBaseX = img.x; this.parallaxX = 0;
     this.groundOffset = (st.groundY ?? GROUND) - GROUND;
     this.stageFg = this.textures.exists("stage-fg-" + st.id)
-      ? this.add.image(-32, st.stageY ?? 0, "stage-fg-" + st.id).setOrigin(0, 0).setDepth(35).setAlpha(.9)
+      ? this.add.image(-32, st.stageY ?? 0, "stage-fg-" + st.id).setOrigin(0, 0).setDepth(18).setAlpha(.9)
       : null;
     this.stageVideo = null;
     this.stageVideoToken = (this.stageVideoToken || 0) + 1;
@@ -191,8 +191,8 @@ export class FightScene extends Phaser.Scene {
     return { texKey, atlas };
   }
   makeFighterView(side) {
-    const shadow = this.add.image(0, 14, "shadow").setAlpha(.55);
-    shadow.setDisplaySize(192, 30);
+    const shadow = this.add.image(0, 2, "shadow").setAlpha(.62);
+    shadow.setDisplaySize(190, 34);
     const charId = CHARS[this.chosen[side]].id;
     const mirror = side === 1 && this.chosen[0] === this.chosen[1];
     const texKey = "sheet-" + charId + (mirror ? "-mirror" : "");
@@ -284,32 +284,38 @@ export class FightScene extends Phaser.Scene {
       const st = clamp(Math.abs(f.vy) / 1600, 0, .14);
       sy = 1 + st; sx = 1 - st * .6; lean = f.facing * clamp(f.vx / 5200, -.08, .08);
     } else if (f.state === "walk" || f.state === "walkback") {
-      bobY = -Math.abs(Math.sin(f.walkPhase * 2)) * 4;
+      bobY = 0; // suole ancorate: niente bob che solleva i piedi
       // Il lean principale e' gia' nei frame walk/walkback delle sheet.
       lean = (f.state === "walk" ? f.facing : -f.facing) * .03;
       sy = 1 + Math.sin(f.walkPhase * 4) * .016; sx = 1 - Math.sin(f.walkPhase * 4) * .012;
     } else if (f.crouch) {
       const [rate, amp] = BREATH[f.c.id] || [2.2, .018];
       const br = breath(t, rate * .8, f.side * 2.1);
-      sy = .97 * (1 + br * amp * .6); sx = 1.02 * (1 - br * amp * .35); bobY = br * .8;
+      sy = .97 * (1 + br * amp * .6); sx = 1.02 * (1 - br * amp * .35); bobY = Math.max(0, br * .8);
     } else if (f.blockPose || f.blockT > 0) {
       const [rate, amp] = BREATH[f.c.id] || [2.2, .018];
       const br = breath(t, rate * 1.3, f.side * 2.1); // respiro trattenuto in guardia
-      sy = 1 + br * amp * .5; sx = 1 - br * amp * .3; bobY = br * .7;
+      sy = 1 + br * amp * .5; sx = 1 - br * amp * .3; bobY = Math.max(0, br * .7);
     } else {
       // Respiro idle vero: espansione torace + bob sottile, piedi fermi
       // (origine ai piedi, scala dal basso: hitbox/piedi non si spostano).
       const [rate, amp, bob] = BREATH[f.c.id] || [2.2, .018, 1.6];
       const br = breath(t, rate, f.side * 2.1);
-      sy = 1 + br * amp; sx = 1 - br * amp * .55; bobY = -Math.abs(br) * bob * .5;
+      sy = 1 + br * amp; sx = 1 - br * amp * .55; bobY = 0; // respiro in scala dal basso, piedi fermi sul suolo
       lean = Math.sin(t * rate * .5 + f.side) * .008;
     }
     if (f.landT > 0) { const k = f.landT / .16; sy *= 1 - .06 * k; sx *= 1 + .05 * k; }
     if (f.dashT > 0 && !sheet) { lean = f.facing * .14; sx *= 1.08; sy *= .94; }
+    // Contatto suolo: le sheet sono tagliate sulle suole (origin y=1),
+    // ma lean/bob sollevavano un piede. A terra compensiamo la rotazione
+    // e vietiamo bob negativi: suole appoggiate, senza affondare.
+    const contactLift = grounded && sheet
+      ? Math.abs(Math.sin(lean)) * Math.max(ax, w - ax) * f.c.scale : 0;
+    const footY = grounded ? Math.max(0, bobY) + contactLift : bobY;
     for (const spr of [view.sprite, view.glow]) {
       spr.setTexture(texKey, frameName);
       spr.setOrigin(ax / w, 1);
-      spr.setPosition(0, bobY);
+      spr.setPosition(0, footY);
       spr.setScale(f.facing * f.c.scale * sx, f.c.scale * sy);
       spr.setRotation(lean);
     }
@@ -327,12 +333,16 @@ export class FightScene extends Phaser.Scene {
     view.root.setPosition(f.x, f.y + (this.groundOffset || 0));
     // Ombra solo in aria (a terra la sprite ha già la sua) e ancorata al
     // suolo, non incollata sotto il lottatore che salta.
-    const air = GROUND - f.y;
+    const air = Math.max(0, GROUND - f.y);
     view.shadow.setVisible(true); // ombra a terra sempre: niente piedi galleggianti
-    view.shadow.setPosition(0, air + 14);
-    view.shadow.setAlpha(air > 10 ? clamp(.4 - air / 1100, .1, .4) : .5);
-    const shScale = clamp(1 - air / 700, .4, 1);
-    view.shadow.setDisplaySize(172 * shScale, 28);
+    // Centro ombra sulle suole (ground stage), non 14px sotto: in salto
+    // resta ancorata al suolo e si restringe/sbiadisce con l'altezza.
+    const contactX = (w / 2 - ax) * f.c.scale * f.facing;
+    view.shadow.setPosition(contactX, air + 2);
+    view.shadow.setAlpha(air > 10 ? clamp(.58 - air / 900, .18, .58) : .62);
+    const shScale = clamp(1 - air / 650, .42, 1);
+    const stanceW = clamp(w * f.c.scale * 1.18, 150, f.ko ? 260 : 225);
+    view.shadow.setDisplaySize(stanceW * shScale, 34 * shScale);
     const g = view.shield; g.clear();
     if (view.shieldImg) {
       const on = (f.blockPose || f.blockT > 0) && !f.ko;
@@ -1006,7 +1016,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.36.4";
+      vid.src = (src || this.stage?.video || "") + "?v=1.36.5";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
