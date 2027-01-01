@@ -49,6 +49,17 @@ check("barrette STUN/GUARD ripristinate come v1.36.5",
   fight.includes('"STUN"') && fight.includes('"GUARD"') &&
   loader.includes('"stun-bar"') && loader.includes('"guard-bar"'));
 check("niente super in basso", !fight.includes("684") && !fight.includes("677"));
+// Regressione v1.36.7: riempimento disegnato su graphics depth 57 sotto
+// l'asset super depth 58 = barra sempre piena/inutile. Deve stare sopra.
+check("riempimento super sopra asset e proporzionale P1/P2",
+  fight.includes("this.superFill = this.add.graphics().setDepth(59)") &&
+  fight.includes('"hud-super-bar", 413, 26, 58') &&
+  fight.includes("const enW = bw * enFrac, ex = i === 0 ? bx : bx + bw - enW") &&
+  fight.includes("sg.fillStyle(0x29b6ff, 1).fillRect(ex, 87, enW, 9)") &&
+  !fight.includes("\n          g.fillStyle(0x29b6ff, 1).fillRect(ex, 87, enW, 9)"));
+check("MAX super solo a energia 100 con label coerente",
+  fight.includes("const full = enFrac >= 1") &&
+  fight.includes('(full ? " SUPER MAX!" : " SUPER")'));
 check("fallback HUD senza asset", fight.includes("Fallback senza asset") && fight.includes("hudTex"));
 check("annunci FIGHT/KO/DOUBLE/PERFECT/FINAL (niente READY)",
   ["hud-fight","hud-ko","hud-double-ko","hud-perfect","hud-final-round"].every(k => fight.includes(k)) &&
@@ -92,8 +103,8 @@ check("piastra nome copre PLAYER 1/2 stampato e ombra",
 check("nome reale centrato su piastra con shrink nomi lunghi",
   fight.includes("i === 0 ? 176 : W - 176, 32") &&
   fight.includes("if (t.width > 154 && t.setFontSize)"));
-check("versione 1.36.7 coerente", read("package.json").includes('"1.36.7"') &&
-  read("index.html").includes("v1.36") && fight.includes("?v=1.36.7"));
+check("versione 1.36.8 coerente", read("package.json").includes('"1.36.8"') &&
+  read("index.html").includes("v1.36") && fight.includes("?v=1.36.8"));
 check("Training: mosse e combo a schermo con speciale/ultra del personaggio",
   fight.includes("trainingMovesText") && fight.includes("MOSSE —") &&
   fight.includes("COMBO") && fight.includes("F→F→G") &&
