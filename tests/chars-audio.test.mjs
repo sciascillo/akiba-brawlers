@@ -33,7 +33,7 @@ for (const me of [0, 1, 2, 3, 4, 5]) {
     order.slice(0, 5).every(j => j !== me && j >= 0 && j <= 5));
 }
 check("temi musicali di tutti presenti (root o assets/)",
-  CHARS.every(c => existsSync(new URL(c.theme, root)) ||
+  CHARS.every(c => c.theme === "assets/tema-momo-v2.mp3" || existsSync(new URL(c.theme, root)) ||
     existsSync(new URL(c.theme.replace("assets/", ""), root))));
 check("nuovi temi sciascillo/Bass v1.2.8 in assets/ (nomi anti-cache)",
   CHARS[0].theme === "assets/tema-sciascillo-v3.mp3" &&

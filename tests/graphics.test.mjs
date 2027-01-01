@@ -31,7 +31,10 @@ check("MatchEnd occhi vincitore sopra VINCE",
 check("niente tint stage", !fight.includes("setTint(st.tint)"));
 check("niente glow/NPC a codice sugli stage video", !fight.includes("this.lights") && !fight.includes("this.maids") && !fight.includes("this.lanterns"));
 check("ombra a terra sempre, ancorata al suolo",
-  fight.includes("view.shadow.setVisible(true)") && fight.includes("view.shadow.setPosition(0, air + 14)"));
+  fight.includes("view.shadow.setVisible(true)") && fight.includes("view.shadow.setPosition(contactX, air + 2)") && fight.includes("contactLift") && fight.includes("setDepth(18)"));
+check("suole ancorate: niente bob negativo a terra",
+  fight.includes("const footY = grounded ? Math.max(0, bobY) + contactLift : bobY") &&
+  !fight.includes("bobY = -Math.abs(Math.sin(f.walkPhase"));
 check("stelle stordimento senza fillStar (assente in Phaser 3.60)", fight.includes("fillPoints(pts, true)") && !fight.includes("g.fillStar"));
 check("annuncio testo svanisce", fight.includes("targets: this.announceText, alpha: 0"));
 check("titolo campione con fit", menu.includes("winT.width > 1180"));
