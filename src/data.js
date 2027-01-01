@@ -90,22 +90,22 @@ export const STAGES = [
   // Akihabara: video-loop fornito da Francesco (maid piccole a figura
   // intera alla palizzata ai lati, centro libero, treno Yamanote,
   // passanti sullo sfondo, luci/schermi anime), senza audio.
-  { id:"akihabara", unlocked:true, hidden:false, playable:true, name:"Akihabara", sub:"AKIHABARA • TOKYO", desc:"Neon, maid alla palizzata e treno Yamanote sul ponte.", file:"assets/stages/akihabara-new-poster.jpg", video:"assets/stages/akihabara-new-loop.mp4", groundY:628, fg:"assets/stages/akihabara-fg.png", rain:0, tint:0xffffff },
+  { id:"akihabara", unlocked:true, hidden:false, playable:true, name:"Akihabara", sub:"AKIHABARA • TOKYO", desc:"Neon, maid alla palizzata e treno Yamanote sul ponte.", file:"assets/stages/akihabara-new-poster.jpg", video:"assets/stages/akihabara-new-loop.mp4", groundY:640, fg:"assets/stages/akihabara-fg.png", rain:0, tint:0xffffff },
   // Sensōji: video-sfondo 3D in loop senza audio approvato da
   // Francesco (braciere/fumo, ciliegi/petali, gente alle bancarelle,
   // bambino matsuri in basso a destra). frameScale/focusX tengono il
   // bambino visibile nel canvas 1280x720 senza deformare la scena.
-  { id:"sensoji", unlocked:true, hidden:false, playable:true, name:"Tempio Sensoji", sub:"ASAKUSA • TOKYO", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.18, groundY:628, fg:"assets/stages/sensoji-fg.png", focusX:1, rain:0, tint:0xffffff },
+  { id:"sensoji", unlocked:true, hidden:false, playable:true, name:"Tempio Sensoji", sub:"ASAKUSA • TOKYO", desc:"Il tempio al tramonto, tra i ciliegi e il fumo dell'incenso.", file:"assets/stages/sensoji-3d-poster.jpg", video:"assets/stages/sensoji-3d-loop.mp4", frameScale:1.18, groundY:640, fg:"assets/stages/sensoji-fg.png", focusX:1, rain:0, tint:0xffffff },
   // Odaiba - Diver City: video-loop con folla e Gundam che si
   // trasforma davanti al Diver City, senza audio. Stage alzato
-  // (stageY -50, zoom 1.07) e groundY 676: i piedi stanno quasi
+  // (stageY -50, zoom 1.07) e groundY 668: i piedi stanno quasi
   // al bordo inferiore, sul selciato in primo piano, non in alto davanti alle siepi.
-  { id:"odaiba", unlocked:true, hidden:false, playable:true, name:"Odaiba - Diver City", sub:"ODAIBA • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", groundY:676, stageY:-50, stageZoom:1.07, fg:"assets/stages/odaiba-fg.png", rain:0, tint:0xffffff },
+  { id:"odaiba", unlocked:true, hidden:false, playable:true, name:"Odaiba - Diver City", sub:"ODAIBA • TOKYO", desc:"Il Gundam si trasforma davanti al Diver City.", file:"assets/stages/odaiba-crowd-poster.jpg", video:"assets/stages/odaiba-crowd-loop.mp4", groundY:668, stageY:-50, stageZoom:1.07, fg:"assets/stages/odaiba-fg.png", rain:0, tint:0xffffff },
   // Training Room: video fornito da Francesco (palestra bianca,
   // attrezzi ai lati, sparring in fondo, centro libero), senza audio.
   // Selezionabile normalmente in StageSelect, ma obbligatoria e
   // automatica in modalità Training (niente scelta del livello).
-  { id:"training-room", unlocked:true, hidden:false, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", groundY:628, fg:"assets/stages/training-room-fg.png", rain:0, tint:0xffffff },
+  { id:"training-room", unlocked:true, hidden:false, playable:true, name:"Training Room", sub:"ALLENAMENTO • TRAINING", desc:"La palestra bianca: attrezzi ai lati, sparring in fondo.", file:"assets/stages/training-room-poster.jpg", video:"assets/stages/training-room-loop.mp4", groundY:640, fg:"assets/stages/training-room-fg.png", rain:0, tint:0xffffff },
 ];
 
 // I 4 stage reali sono tutti visibili, sbloccati e selezionabili.
