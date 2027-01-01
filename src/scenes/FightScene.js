@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.36.5";
-import { Match } from "../game/match.js?v=1.36.5";
-import { aiInput } from "../game/ai.js?v=1.36.5";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.36.5";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.36.5";
-import { pingpongIndex, breath } from "../game/anim.js?v=1.36.5";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.36.6";
+import { Match } from "../game/match.js?v=1.36.6";
+import { aiInput } from "../game/ai.js?v=1.36.6";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.36.6";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.36.6";
+import { pingpongIndex, breath } from "../game/anim.js?v=1.36.6";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.36.5";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.36.6";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -669,15 +669,6 @@ export class FightScene extends Phaser.Scene {
       if (img) img.setAlpha(.30).setTint(0x8a93a3);
       return img;
     }));
-    // Stun/guard discreti ma leggibili sotto le barre vita.
-    this.stunImgs = [0, 1].map(i => this.hudImg(i === 0 ? 176 : W - 176, 136, "hud-stun-bar", 116, 22, 56));
-    this.guardImgs = [0, 1].map(i => this.hudImg(i === 0 ? 292 : W - 292, 136, "hud-guard-bar", 116, 22, 56));
-    for (const i of [0, 1]) {
-      this.add.text(i === 0 ? 176 : W - 176, 116, "STUN", { fontFamily: FONT, fontSize: "14px",
-        color: "#ffe45c", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(58);
-      this.add.text(i === 0 ? 292 : W - 292, 116, "GUARD", { fontFamily: FONT, fontSize: "14px",
-        color: "#7ee7ff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(58);
-    }
     // Super per entrambi in basso, nella fascia centrale libera dai
     // pulsanti touch agli angoli; bagliore arancio quando è MAX.
     this.superGlows = [0, 1].map(i => {
@@ -891,15 +882,6 @@ export class FightScene extends Phaser.Scene {
         g.fillStyle(enFrac >= 1 ? 0xff7a00 : 0xffb020, 1)
           .fillRect(i === 0 ? x : x + w - enW, 676, enW, 14);
       }
-      // Stun (accumulo verso stordimento) e guard (blockstun/parata).
-      const stunFrac = clamp((f.dmgWindow || 0) / 42, 0, 1);
-      const guardFrac = f.blocking || f.blockT > 0 ? 1 : clamp((f.blockStunT || 0) / .28, 0, 1);
-      const sx = i === 0 ? 128 : W - 224, gx = i === 0 ? 244 : W - 340;
-      g.fillStyle(0x07070f, .9).fillRect(sx, 129, 96, 14).fillRect(gx, 129, 96, 14);
-      g.fillStyle(0xffd21f, 1).fillRect(i === 0 ? sx : sx + 96 - 96 * stunFrac, 129, 96 * stunFrac, 14);
-      g.fillStyle(0xffffff, .28).fillRect(i === 0 ? sx : sx + 96 - 96 * stunFrac, 129, 96 * stunFrac, 4);
-      g.fillStyle(0x29b6ff, 1).fillRect(i === 0 ? gx : gx + 96 - 96 * guardFrac, 129, 96 * guardFrac, 14);
-      g.fillStyle(0xffffff, .28).fillRect(i === 0 ? gx : gx + 96 - 96 * guardFrac, 129, 96 * guardFrac, 4);
       // Combo: contatore dinamico + badge grafico 3/10 HIT, pop a ogni colpo.
       const combo = this.match.combo[i];
       this.comboTexts[i].setText(combo >= 2 ? combo + " COLPI!" : "");
@@ -1016,7 +998,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.36.5";
+      vid.src = (src || this.stage?.video || "") + "?v=1.36.6";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
