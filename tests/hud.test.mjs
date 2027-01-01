@@ -16,7 +16,7 @@ const extract = read("tools/extract_hud.py");
 
 const assets = ["health-p1","health-p2","timer-frame","medal","star","fight","ko",
   "double-ko","perfect","you-win","you-lose","player1","player2","round1","round2","round3",
-  "final-round","super-bar","super-max","combo3","combo10","counter","stun-bar","guard-bar"];
+  "final-round","super-bar","super-max","combo3","combo10","counter"];
 for (const a of assets) {
   const p = new URL(`assets/hud/${a}.png`, root);
   check(`asset hud/${a}.png presente e non vuoto`, existsSync(p) && statSync(p).size > 500);
@@ -44,7 +44,10 @@ check("ritratti reali nel rombo HUD", fight.includes('"portrait-" + CHARS[this.c
 check("timer cornice sheet + numero dinamico", fight.includes("hud-timer-frame") && fight.includes("this.timerText.setText"));
 check("punti round medaglie/stelle", fight.includes("hud-medal") && fight.includes("hud-star") && fight.includes("roundIcons"));
 check("super in basso con MAX a energia piena", fight.includes("hud-super-bar") && fight.includes("hud-super-max") && fight.includes("enFrac >= 1"));
-check("stun/guard piccoli", fight.includes("hud-stun-bar") && fight.includes("hud-guard-bar"));
+check("niente barrette STUN/GUARD sotto la vita",
+  !fight.includes("hud-stun-bar") && !fight.includes("hud-guard-bar") &&
+  !fight.includes('"STUN"') && !fight.includes('"GUARD"') &&
+  !loader.includes('"stun-bar"') && !loader.includes('"guard-bar"'));
 check("fallback HUD senza asset", fight.includes("Fallback senza asset") && fight.includes("hudTex"));
 check("annunci FIGHT/KO/DOUBLE/PERFECT/FINAL (niente READY)",
   ["hud-fight","hud-ko","hud-double-ko","hud-perfect","hud-final-round"].every(k => fight.includes(k)) &&
@@ -88,8 +91,8 @@ check("piastra nome copre PLAYER 1/2 stampato e ombra",
 check("nome reale centrato su piastra con shrink nomi lunghi",
   fight.includes("i === 0 ? 176 : W - 176, 32") &&
   fight.includes("if (t.width > 154 && t.setFontSize)"));
-check("versione 1.36.5 coerente", read("package.json").includes('"1.36.5"') &&
-  read("index.html").includes("v1.36") && fight.includes("?v=1.36.5"));
+check("versione 1.36.6 coerente", read("package.json").includes('"1.36.6"') &&
+  read("index.html").includes("v1.36") && fight.includes("?v=1.36.6"));
 check("Training: mosse e combo a schermo con speciale/ultra del personaggio",
   fight.includes("trainingMovesText") && fight.includes("MOSSE —") &&
   fight.includes("COMBO") && fight.includes("F→F→G") &&
