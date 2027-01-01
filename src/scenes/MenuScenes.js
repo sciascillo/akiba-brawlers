@@ -7,12 +7,12 @@
 // Stage: solo i 4 reali con video-loop (v1.36), tutti giocabili.
 import { W, H, CHARS, STAGES, DIFFICULTY, isStageUnlocked, resolveStageIdx, randomUnlockedStageIdx,
   visibleStageIndexes, hasPlayableStage, stageIdxForMode,
-  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.36.7";
-import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.36.7";
-import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.36.7";
+  isCharUnlocked, resolveCharIdx, arcadeOrderFor } from "../data.js?v=1.36.8";
+import { wasPressed, pollPads, clearPressed } from "../input.js?v=1.36.8";
+import { audioInit, playTrack, voice, stopVoices, sfx, toggleMute, audioState } from "../audio.js?v=1.36.8";
 import { beginSceneLoad, queueSelectAssets, queueStageSelectAssets,
   queueVersusAssets, queueMatchEndAssets, registerStageCard,
-  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.36.7";
+  registerPortraitFrames, registerEyesFrame, hideLoading } from "../loader.js?v=1.36.8";
 
 const FONT = "AkibaBrawlers, Bangers, 'Archivo Black', sans-serif";
 const FONT_UI = "AkibaBrawlers, Rajdhani, sans-serif";

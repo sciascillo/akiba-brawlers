@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.36.7";
-import { Match } from "../game/match.js?v=1.36.7";
-import { aiInput } from "../game/ai.js?v=1.36.7";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.36.7";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.36.7";
-import { pingpongIndex, breath } from "../game/anim.js?v=1.36.7";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.36.8";
+import { Match } from "../game/match.js?v=1.36.8";
+import { aiInput } from "../game/ai.js?v=1.36.8";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.36.8";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.36.8";
+import { pingpongIndex, breath } from "../game/anim.js?v=1.36.8";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.36.7";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.36.8";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -688,10 +688,14 @@ export class FightScene extends Phaser.Scene {
       if (img && i === 1) img.setFlipX(true);
       return img;
     });
+    // Riempimento SOPRA l'asset super (depth 58): l'asset è già pieno
+    // di suo, quindi il livello energia va disegnato sopra l'interno,
+    // altrimenti resta nascosto e la barra sembra sempre piena.
+    this.superFill = this.add.graphics().setDepth(59);
     this.superLabels = [0, 1].map(i => this.hudText(i === 0 ? 245 : W - 245, 82,
       (i === 0 ? "P1" : "P2") + " SUPER", {
         fontFamily: FONT, fontSize: "15px", color: "#ffffff", stroke: "#000", strokeThickness: 4,
-      }).setOrigin(.5).setDepth(59));
+      }).setOrigin(.5).setDepth(60));
     this.comboTexts = [0, 1].map(i => this.hudText(i === 0 ? 48 : W - 48, 190, "", {
       fontFamily: FONT, fontSize: "44px", fontStyle: "italic", color: "#ff4657",
       stroke: "#5a0a12", strokeThickness: 6 }).setOrigin(i === 0 ? 0 : 1, .5).setDepth(59));
@@ -796,6 +800,7 @@ export class FightScene extends Phaser.Scene {
   }
   drawHud(dt = 1/60) {
     const g = this.hud; g.clear();
+    const sg = this.superFill; if (sg) sg.clear();
     this.match.fighters.forEach((f, i) => {
       f.dhp += (f.hp - f.dhp) * Math.min(1, dt * 5);
       if (Math.abs(f.hp - f.dhp) < .2) f.dhp = f.hp;
@@ -863,17 +868,20 @@ export class FightScene extends Phaser.Scene {
         this.superFull[i] = full;
         if (this.superGlows[i]) this.superGlows[i]
           .setAlpha(full ? .34 + .18 * Math.sin(this.match.time * 8) : 0);
-        if (!full) {
+        if (!full && sg) {
+          // Interno dell'asset 413x26 centrato x327: riempimento vero
+          // proporzionale all'energia, P1 cresce da sinistra, P2 da destra.
           const bx = i === 0 ? 161 : W - 491, bw = 330;
-          g.fillStyle(0x07070f, .92).fillRect(bx, 87, bw, 9);
+          sg.fillStyle(0x07070f, .96).fillRect(bx, 87, bw, 9);
           const enW = bw * enFrac, ex = i === 0 ? bx : bx + bw - enW;
-          g.fillStyle(0x29b6ff, 1).fillRect(ex, 87, enW, 9);
-          g.fillStyle(0x0b5f9e, .9).fillRect(ex, 93, enW, 3);
-          g.fillStyle(0xffffff, .34).fillRect(ex, 87, enW, 3);
-          if (enW > 3) g.fillStyle(0xd8f6ff, .95)
+          sg.fillStyle(0x29b6ff, 1).fillRect(ex, 87, enW, 9);
+          sg.fillStyle(0x0b5f9e, .9).fillRect(ex, 93, enW, 3);
+          sg.fillStyle(0xffffff, .34).fillRect(ex, 87, enW, 3);
+          if (enW > 3) sg.fillStyle(0xd8f6ff, .95)
             .fillRect(i === 0 ? bx + enW - 3 : bx + bw - enW, 87, 3, 9);
-          g.fillStyle(0x000000, .82);
-          for (let k = 1; k < 4; k++) g.fillRect(bx + bw * k / 4, 87, 3, 9);
+          sg.fillStyle(0x000000, .82);
+          for (const frac of [.288, .536, .803])
+            sg.fillRect(bx + bw * (i === 0 ? frac : 1 - frac), 87, 3, 9);
         }
         this.superLabels[i].x = i === 0 ? 245 : full ? W - 410 : W - 245;
         this.superLabels[i]
@@ -1012,7 +1020,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.36.7";
+      vid.src = (src || this.stage?.video || "") + "?v=1.36.8";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
