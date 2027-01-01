@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.36.5";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.36.6";
 
 // Fix cache v1.36: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=1.36.5";
+export const ASSET_V = "?v=1.36.6";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -138,7 +138,7 @@ export function queueSelectAssets(scene) {
     "arrow-left", "arrow-right"]);
   // Ritratti + hero di tutti e 5 (griglia e pannelli selezione).
   for (const c of CHARS) n += queueImage(scene, "portrait-" + c.id, versioned(c.portrait));
-  // Miniature card v1.36.5: pannelli centrati forniti da Francesco.
+  // Miniature card v1.36.6: pannelli centrati forniti da Francesco.
   for (const c of CHARS) if (c.thumb) n += queueImage(scene, "thumb-" + c.id, versioned(c.thumb));
   for (let i = 0; i < CHARS.length; i++) n += queueHero(scene, i);
   return n;
@@ -157,8 +157,7 @@ export function queueStageSelectAssets(scene) {
 
 export const FIGHT_HUD = ["health-p1", "health-p2", "timer-frame", "medal", "star",
   "fight", "ko", "double-ko", "perfect", "round1", "round2", "round3",
-  "final-round", "super-bar", "super-max", "combo3", "combo10", "counter",
-  "stun-bar", "guard-bar"];
+  "final-round", "super-bar", "super-max", "combo3", "combo10", "counter"];
 
 const SPECIALS = {
   sciascillo: ["cart-0", "cart-1", "cart-2", "cart-3", "cart-4", "cart-5"],
