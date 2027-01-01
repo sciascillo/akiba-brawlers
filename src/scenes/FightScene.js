@@ -1,14 +1,14 @@
 // Scena di combattimento Phaser: rendering stage/NPC/lottatori, HUD, effetti,
 // pausa, touch. La logica pura sta in src/game/match.js.
-import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.36.6";
-import { Match } from "../game/match.js?v=1.36.6";
-import { aiInput } from "../game/ai.js?v=1.36.6";
-import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.36.6";
-import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.36.6";
-import { pingpongIndex, breath } from "../game/anim.js?v=1.36.6";
+import { W, H, GROUND, CHARS, STAGES, ATK, stageIdxForMode, resolveCharIdx } from "../data.js?v=1.36.7";
+import { Match } from "../game/match.js?v=1.36.7";
+import { aiInput } from "../game/ai.js?v=1.36.7";
+import { P1, P2, humanInput, emptyInput, invertInput, wasPressed, pollPads, clearPressed, touchState } from "../input.js?v=1.36.7";
+import { audioInit, pauseBgm, resumeBgm, stopVoices, toggleMute } from "../audio.js?v=1.36.7";
+import { pingpongIndex, breath } from "../game/anim.js?v=1.36.7";
 import { beginSceneLoad, queueFightAssets, registerSheetFrames,
   registerPortraitFrames,
-  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.36.6";
+  ensureGeneratedTextures, hideLoading } from "../loader.js?v=1.36.7";
 // Respiro idle per personaggio: [rate, ampiezza scala, bob px]
 const BREATH = { sciascillo:[2.0,.020,2.0], bass:[2.6,.016,1.6], zechs:[1.7,.024,2.4],
   momo:[2.9,.018,1.8], enigmimmo:[1.5,.013,1.2], ciel:[2.4,.017,1.7] };
@@ -612,8 +612,6 @@ export class FightScene extends Phaser.Scene {
     const veil = this.add.graphics().setDepth(54);
     veil.fillGradientStyle(0x05050f, 0x05050f, 0x05050f, 0x05050f, .62, .62, 0, 0)
       .fillRect(0, 0, W, 168);
-    veil.fillGradientStyle(0x05050f, 0x05050f, 0x05050f, 0x05050f, 0, 0, .58, .58)
-      .fillRect(0, H - 132, W, 132);
     this.hud = this.add.graphics().setDepth(57);
     this.prevWins = [0, 0]; this.prevCombo = [0, 0]; this.superFull = [false, false];
     // Cornici vita Player1/Player2 più presenti (532x99) con ombra.
@@ -669,22 +667,31 @@ export class FightScene extends Phaser.Scene {
       if (img) img.setAlpha(.30).setTint(0x8a93a3);
       return img;
     }));
-    // Super per entrambi in basso, nella fascia centrale libera dai
-    // pulsanti touch agli angoli; bagliore arancio quando è MAX.
+    // Stun/guard discreti ma leggibili sotto le barre vita (v1.36.5).
+    this.stunImgs = [0, 1].map(i => this.hudImg(i === 0 ? 176 : W - 176, 136, "hud-stun-bar", 116, 22, 56));
+    this.guardImgs = [0, 1].map(i => this.hudImg(i === 0 ? 292 : W - 292, 136, "hud-guard-bar", 116, 22, 56));
+    for (const i of [0, 1]) {
+      this.add.text(i === 0 ? 176 : W - 176, 116, "STUN", { fontFamily: FONT, fontSize: "14px",
+        color: "#ffe45c", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(58);
+      this.add.text(i === 0 ? 292 : W - 292, 116, "GUARD", { fontFamily: FONT, fontSize: "14px",
+        color: "#7ee7ff", stroke: "#000", strokeThickness: 4 }).setOrigin(.5).setDepth(58);
+    }
+    // Super vera nello slot sottile subito sotto la vita (anteprima
+    // approvata): niente super in basso, bagliore arancio quando è MAX.
     this.superGlows = [0, 1].map(i => {
-      const img = this.hudImg(i === 0 ? 520 : W - 520, 684, "hud-super-max", 262, 62, 55);
+      const img = this.hudImg(i === 0 ? 327 : W - 327, 91, "hud-super-max", 430, 34, 55);
       if (img) img.setTint(0xff7a00).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
       return img;
     });
     this.superImgs = [0, 1].map(i => {
-      const img = this.hudImg(i === 0 ? 520 : W - 520, 684, "hud-super-bar", 238, 48, 56);
+      const img = this.hudImg(i === 0 ? 327 : W - 327, 91, "hud-super-bar", 413, 26, 58);
       if (img && i === 1) img.setFlipX(true);
       return img;
     });
-    this.superLabels = [0, 1].map(i => this.hudText(i === 0 ? 520 : W - 520, 650,
+    this.superLabels = [0, 1].map(i => this.hudText(i === 0 ? 245 : W - 245, 82,
       (i === 0 ? "P1" : "P2") + " SUPER", {
-        fontFamily: FONT, fontSize: "17px", color: "#ffffff", stroke: "#000", strokeThickness: 4,
-      }).setOrigin(.5).setDepth(58));
+        fontFamily: FONT, fontSize: "15px", color: "#ffffff", stroke: "#000", strokeThickness: 4,
+      }).setOrigin(.5).setDepth(59));
     this.comboTexts = [0, 1].map(i => this.hudText(i === 0 ? 48 : W - 48, 190, "", {
       fontFamily: FONT, fontSize: "44px", fontStyle: "italic", color: "#ff4657",
       stroke: "#5a0a12", strokeThickness: 6 }).setOrigin(i === 0 ? 0 : 1, .5).setDepth(59));
@@ -792,15 +799,13 @@ export class FightScene extends Phaser.Scene {
     this.match.fighters.forEach((f, i) => {
       f.dhp += (f.hp - f.dhp) * Math.min(1, dt * 5);
       if (Math.abs(f.hp - f.dhp) < .2) f.dhp = f.hp;
-      const hpFrac = clamp(f.hp / f.c.maxHp, 0, 1), ghostFrac = clamp(f.dhp / f.c.maxHp, 0, 1);
+      const hpFrac = clamp(f.hp / f.c.maxHp, 0, 1);
       if (this.healthFrames[i]) {
         // Interno barra nella cornice 532x99: P1 x120..533, P2 x747..1160.
         const bx = i === 0 ? 120 : W - 533, bw = 413, by = 54, bh = 18;
         g.fillStyle(0x07070f, .96).fillRect(bx, by, bw, bh); // copre il verde stampato
-        const ghostW = bw * ghostFrac, hpW = bw * hpFrac;
-        const gx0 = i === 0 ? bx : bx + bw - ghostW;
+        const hpW = bw * hpFrac;
         const hx0 = i === 0 ? bx : bx + bw - hpW;
-        g.fillStyle(0xffd23f, .62).fillRect(gx0, by, ghostW, bh);
         const hpCol = hpFrac > .5 ? 0x39d353 : hpFrac > .25 ? 0xffb020 : 0xff2233;
         const hpDark = hpFrac > .5 ? 0x159947 : hpFrac > .25 ? 0xd97706 : 0xb30d1e;
         g.fillStyle(hpCol, 1).fillRect(hx0, by, hpW, bh);
@@ -836,11 +841,10 @@ export class FightScene extends Phaser.Scene {
         const w = 500, x = i === 0 ? 24 : W - 24 - w;
         g.fillStyle(0x000000, .65).fillRect(x, 48, w, 20);
         g.lineStyle(2, 0xffffff, .8).strokeRect(x, 48, w, 20);
-        const ghostW = w * ghostFrac, hpW = w * hpFrac;
-        g.fillStyle(0xffd23f, .55).fillRect(i === 0 ? x : x + w - ghostW, 50, ghostW, 16);
+        const hpW = w * hpFrac;
         g.fillStyle(0xff2233, 1).fillRect(i === 0 ? x : x + w - hpW, 50, hpW, 16);
       }
-      // Super in basso: riempimento dinamico, grafica MAX a energia piena.
+      // Super nello slot sotto vita: riempimento dinamico, MAX a energia piena.
       const enFrac = clamp(f.energy / 100, 0, 1);
       const simg = this.superImgs[i];
       if (simg) {
@@ -848,7 +852,7 @@ export class FightScene extends Phaser.Scene {
         const want = full ? "hud-super-max" : "hud-super-bar";
         if (simg.texture.key !== want) {
           simg.setTexture(want);
-          simg.setDisplaySize(full ? 254 : 238, full ? 58 : 48);
+          simg.setDisplaySize(full ? 413 : 413, full ? 30 : 26);
           // MAX mai specchiato (testo illeggibile): flip solo barra base P2.
           simg.setFlipX(i === 1 && !full);
         }
@@ -860,28 +864,38 @@ export class FightScene extends Phaser.Scene {
         if (this.superGlows[i]) this.superGlows[i]
           .setAlpha(full ? .34 + .18 * Math.sin(this.match.time * 8) : 0);
         if (!full) {
-          const bx = i === 0 ? 420 : W - 610, bw = 190;
-          g.fillStyle(0x07070f, .92).fillRect(bx, 677, bw, 14);
+          const bx = i === 0 ? 161 : W - 491, bw = 330;
+          g.fillStyle(0x07070f, .92).fillRect(bx, 87, bw, 9);
           const enW = bw * enFrac, ex = i === 0 ? bx : bx + bw - enW;
-          g.fillStyle(0x29b6ff, 1).fillRect(ex, 677, enW, 14);
-          g.fillStyle(0x0b5f9e, .9).fillRect(ex, 686, enW, 5);
-          g.fillStyle(0xffffff, .34).fillRect(ex, 677, enW, 4);
+          g.fillStyle(0x29b6ff, 1).fillRect(ex, 87, enW, 9);
+          g.fillStyle(0x0b5f9e, .9).fillRect(ex, 93, enW, 3);
+          g.fillStyle(0xffffff, .34).fillRect(ex, 87, enW, 3);
           if (enW > 3) g.fillStyle(0xd8f6ff, .95)
-            .fillRect(i === 0 ? bx + enW - 3 : bx + bw - enW, 677, 3, 14);
+            .fillRect(i === 0 ? bx + enW - 3 : bx + bw - enW, 87, 3, 9);
           g.fillStyle(0x000000, .82);
-          for (let k = 1; k < 4; k++) g.fillRect(bx + bw * k / 4, 677, 3, 14);
+          for (let k = 1; k < 4; k++) g.fillRect(bx + bw * k / 4, 87, 3, 9);
         }
+        this.superLabels[i].x = i === 0 ? 245 : full ? W - 410 : W - 245;
         this.superLabels[i]
           .setText((i === 0 ? "P1" : "P2") + (full ? " SUPER MAX!" : " SUPER"))
           .setColor(full ? "#ffb020" : "#9fdcff");
       } else {
-        const w = 238, x = i === 0 ? 401 : W - 401 - w;
-        g.fillStyle(0x000000, .65).fillRect(x, 675, w, 16);
-        g.lineStyle(1, 0xffffff, .6).strokeRect(x, 675, w, 16);
+        const w = 413, x = i === 0 ? 120 : W - 120 - w;
+        g.fillStyle(0x000000, .65).fillRect(x, 84, w, 14);
+        g.lineStyle(1, 0xffffff, .6).strokeRect(x, 84, w, 14);
         const enW = w * enFrac;
         g.fillStyle(enFrac >= 1 ? 0xff7a00 : 0xffb020, 1)
-          .fillRect(i === 0 ? x : x + w - enW, 676, enW, 14);
+          .fillRect(i === 0 ? x : x + w - enW, 85, enW, 12);
       }
+      // Stun (accumulo verso stordimento) e guard (blockstun/parata).
+      const stunFrac = clamp((f.dmgWindow || 0) / 42, 0, 1);
+      const guardFrac = f.blocking || f.blockT > 0 ? 1 : clamp((f.blockStunT || 0) / .28, 0, 1);
+      const sx = i === 0 ? 128 : W - 224, gx = i === 0 ? 244 : W - 340;
+      g.fillStyle(0x07070f, .9).fillRect(sx, 129, 96, 14).fillRect(gx, 129, 96, 14);
+      g.fillStyle(0xffd21f, 1).fillRect(i === 0 ? sx : sx + 96 - 96 * stunFrac, 129, 96 * stunFrac, 14);
+      g.fillStyle(0xffffff, .28).fillRect(i === 0 ? sx : sx + 96 - 96 * stunFrac, 129, 96 * stunFrac, 4);
+      g.fillStyle(0x29b6ff, 1).fillRect(i === 0 ? gx : gx + 96 - 96 * guardFrac, 129, 96 * guardFrac, 14);
+      g.fillStyle(0xffffff, .28).fillRect(i === 0 ? gx : gx + 96 - 96 * guardFrac, 129, 96 * guardFrac, 4);
       // Combo: contatore dinamico + badge grafico 3/10 HIT, pop a ogni colpo.
       const combo = this.match.combo[i];
       this.comboTexts[i].setText(combo >= 2 ? combo + " COLPI!" : "");
@@ -998,7 +1012,7 @@ Ultima mossa: ${this.match.lastMove}
       vid.setAttribute("muted", ""); vid.setAttribute("playsinline", "");
       vid.setAttribute("aria-hidden", "true");
       vid.style.opacity = "0"; // poster finché non gioca davvero
-      vid.src = (src || this.stage?.video || "") + "?v=1.36.6";
+      vid.src = (src || this.stage?.video || "") + "?v=1.36.7";
       this.stageVideo = vid;
       this.stageVideoBox = { bw, bh, imgX, imgY };
       const sync = () => this.syncStageVideoPosition();
