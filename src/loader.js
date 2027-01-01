@@ -13,13 +13,13 @@
 //   MatchEnd    occhi del vincitore + grafiche risultato
 // Sheet mirror solo per il mirror match, legacy solo se una sheet
 // manca davvero (loaderror).
-import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.36.7";
+import { W, H, CHARS, STAGES, resolveCharIdx, resolveStageIdx, visibleStageIndexes } from "./data.js?v=1.36.8";
 
 // Fix cache v1.36: sheet/ritratti/hero/occhi/speciali caricati con
 // query di versione. Senza, il browser riusava la sheet vecchia in cache
 // tagliata con le coordinate JSON nuove (Bass rotto dopo v1.3.7).
 // Da aggiornare a ogni bump insieme agli import ?v=.
-export const ASSET_V = "?v=1.36.7";
+export const ASSET_V = "?v=1.36.8";
 const versioned = url => url + ASSET_V;
 
 export const LOAD_WATCHDOG_MS = 8000;
@@ -138,7 +138,7 @@ export function queueSelectAssets(scene) {
     "arrow-left", "arrow-right"]);
   // Ritratti + hero di tutti e 5 (griglia e pannelli selezione).
   for (const c of CHARS) n += queueImage(scene, "portrait-" + c.id, versioned(c.portrait));
-  // Miniature card v1.36.7: pannelli centrati forniti da Francesco.
+  // Miniature card v1.36.8: pannelli centrati forniti da Francesco.
   for (const c of CHARS) if (c.thumb) n += queueImage(scene, "thumb-" + c.id, versioned(c.thumb));
   for (let i = 0; i < CHARS.length; i++) n += queueHero(scene, i);
   return n;
